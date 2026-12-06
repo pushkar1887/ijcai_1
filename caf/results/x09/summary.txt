@@ -1,0 +1,54 @@
+X9 Sleep-EDF-20, 5 subject folds, 39 test nights, 42307 labelled test epochs; 30-s steps; h = log 1000; alpha = 0.01, beta = 0.05; bound 0.120 alarm events per channel-hour. 1 seed.
+  fold 0: head val acc [0.737, 0.793, 0.855]; critic val AUROC [0.92, 0.94, 0.886]; c* {'ERASE v3.1 (critic)': 1.0, 'ERASE v3 (z)': 0.7, 'Recon-FD': 1.0}; tempering {'critic': 0.466, 'recon': 0.182, 'z': 0.385}
+  fold 1: head val acc [0.829, 0.823, 0.744]; critic val AUROC [0.973, 0.968, 0.936]; c* {'ERASE v3.1 (critic)': 1.0, 'ERASE v3 (z)': 0.35, 'Recon-FD': 1.0}; tempering {'critic': 0.773, 'recon': 0.288, 'z': 0.523}
+  fold 2: head val acc [0.858, 0.819, 0.766]; critic val AUROC [0.986, 0.981, 0.944]; c* {'ERASE v3.1 (critic)': 1.0, 'ERASE v3 (z)': 0.12, 'Recon-FD': 0.25}; tempering {'critic': 0.83, 'recon': 0.231, 'z': 0.63}
+  fold 3: head val acc [0.854, 0.841, 0.818]; critic val AUROC [0.991, 0.985, 0.954]; c* {'ERASE v3.1 (critic)': 1.0, 'ERASE v3 (z)': 0.25, 'Recon-FD': 0.12}; tempering {'critic': 0.798, 'recon': 0.453, 'z': 0.786}
+  fold 4: head val acc [0.779, 0.762, 0.762]; critic val AUROC [0.991, 0.984, 0.953]; c* {'ERASE v3.1 (critic)': 1.0, 'ERASE v3 (z)': 0.18, 'Recon-FD': 0.12}; tempering {'critic': 0.851, 'recon': 0.393, 'z': 0.522}
+
+X9-1 clean staging accuracy: HMM fused 0.836 (macro-F1 0.792); ERASE v3.1 (critic) 0.842; single channel (HMM) Fpz-Cz 0.805, Pz-Oz 0.795, EOG 0.781
+
+X9-5 false alarms on clean test copies, events per channel-hour (bound 0.120; 2x = 0.240), labelled steps:
+    ERASE v3.1 (critic)    0.0794   (subjects: median 0.0000, max 1.5723)
+    ERASE v3 (z)           0.2297   (subjects: median 0.0981, max 1.2717)
+    Recon-FD               0.2657   (subjects: median 0.0410, max 2.5434)
+
+X9-2 channel-local faults (351 episodes): per-step AUROC, faulty channel-steps vs clean channel-steps
+    ERASE v3.1 (critic)    all 0.782 [0.763, 0.802]   pop 0.796  flatline 0.866  sweat 0.683  emg 0.788
+    ERASE v3 (z)           all 0.779   pop 0.581  flatline 0.819  sweat 0.761  emg 0.934
+    Recon-FD               all 0.860   pop 0.914  flatline 0.690  sweat 0.846  emg 0.965
+  episodes: detect / isolate (of alarmed) / correct isolations per episode / median delay min
+    ERASE v3.1 (critic)    pop 0.42/0.85/0.41/12   flatline 0.91/1.00/0.91/4   sweat 0.31/0.90/0.31/10   emg 0.79/0.96/0.78/6
+    ERASE v3 (z)           pop 0.20/0.42/0.15/12   flatline 0.70/0.85/0.62/10   sweat 0.61/0.78/0.57/9   emg 0.89/0.80/0.73/8
+    Recon-FD               pop 0.59/0.65/0.44/20   flatline 0.10/0.28/0.09/16   sweat 0.29/0.43/0.22/17   emg 0.80/0.82/0.68/12
+    ERASE v3.1 (critic) all families: detect 0.613, isolate 0.947, per episode 0.607, median delay 7.0 min
+  exogenous q AUROC per family: pop 0.624  flatline 0.979  sweat 0.807  emg 0.947
+  staging accuracy on corrupted epochs, ERASE v3.1 (critic): 0.776 (clean copy, same epochs: 0.830)
+  staging accuracy on corrupted epochs, HMM fused: 0.641 (clean copy, same epochs: 0.825)
+  ERASE v3.1 (critic) - HMM fused accuracy on corrupted epochs (episode means, subject bootstrap): +0.133 [+0.109, +0.158]
+
+X9-3 / X9-4 paired transplants (780 events): per-step AUROC vs clean channel-steps (common: all 3 channel-steps; local: the replaced channel) [subject bootstrap 95% CI]
+    codeword-common  ERASE v3.1 (critic)    0.500 [0.485, 0.516]   alarm within 3 steps 0.003 (clean copy 0.004)
+    codeword-common  ERASE v3 (z)           0.265 [0.226, 0.285]   alarm within 3 steps 0.013 (clean copy 0.015)
+    codeword-common  Recon-FD               0.498   alarm within 3 steps 0.019 (clean copy 0.024)
+    codeword-local   ERASE v3.1 (critic)    0.938 [0.926, 0.950]   alarm within 3 steps 0.004 (clean copy 0.004)
+    codeword-local   ERASE v3 (z)           0.840 [0.800, 0.876]   alarm within 3 steps 0.026 (clean copy 0.015)
+    codeword-local   Recon-FD               0.601   alarm within 3 steps 0.026 (clean copy 0.024)
+    movement-common  ERASE v3.1 (critic)    0.373 [0.332, 0.413]   alarm within 3 steps 0.000 (clean copy 0.004)
+    movement-common  ERASE v3 (z)           0.288 [0.254, 0.301]   alarm within 3 steps 0.008 (clean copy 0.015)
+    movement-common  Recon-FD               0.546   alarm within 3 steps 0.014 (clean copy 0.024)
+    movement-local   ERASE v3.1 (critic)    0.942 [0.929, 0.956]   alarm within 3 steps 0.003 (clean copy 0.004)
+    movement-local   ERASE v3 (z)           0.787 [0.770, 0.804]   alarm within 3 steps 0.015 (clean copy 0.015)
+    movement-local   Recon-FD               0.758   alarm within 3 steps 0.023 (clean copy 0.024)
+  natural movement epochs in place (n = 61), AUROC vs clean channel-steps: ERASE v3.1 (critic) 0.356  ERASE v3 (z) 0.321  Recon-FD 0.587
+  exogenous q AUROC (epoch level, max over channels, vs clean epochs): codeword-common 0.520  codeword-local 0.536  movement-common 0.769  movement-local 0.665  natural movement 0.763
+  exogenous q AUROC, movement epochs pooled (transplanted + natural, n = 841): 0.769
+  A2 check: exogenous q AUROC for clean Wake vs clean sleep epochs: 0.763 (0.5 = quality independent of the stage)
+
+X9-6 DEFER-SENSOR case: Fpz-Cz pops for the second half of each of 39 nights
+    alarm on Fpz-Cz 0.795 of nights, median delay 13.5 min; first alarm isolated to Fpz-Cz 0.969; share of failure steps with DEFER-SENSOR(Fpz-Cz) 0.503; alarms on the other channels 0.0142 per channel-hour
+    staging accuracy on the failure halves: ERASE v3.1 (critic) 0.810, HMM fused 0.801; clean copy, same epochs: ERASE v3.1 (critic) 0.829, HMM fused 0.822
+    ERASE v3.1 (critic) - HMM fused: +0.011 [-0.001, +0.025]; ERASE v3.1 (critic) faulted - clean: -0.018 [-0.026, -0.010] (subject means, subject bootstrap)
+
+X9-7 per-step isolation of the replaced channel (its log e strictly largest in the subset), ERASE v3.1:
+    codeword-local    M = 3: 0.855   M = 2: 0.486   (n = 780)
+    movement-local    M = 3: 0.869   M = 2: 0.526   (n = 780)

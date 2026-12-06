@@ -1,0 +1,27 @@
+X11 PAMAP2 ablations: LOSO [101, 102, 103, 104, 105, 106, 107, 108]; cached X3 folds; X3's 10 fault schedules per subject (seed 0); c = 1, h = log 1000 (as X3). Differences are row - A0 (negative = removing the part hurts), subject bootstrap.
+row                                   clean-stable    corrupted-stable      clean-changing  corrupted-changing          attr_AUROC              detect             isolate
+A0 full v3.1 (critic)                        0.874               0.860               0.380               0.429               0.734               0.367               0.851
+A1 no syndrome (flags-only)                  0.867               0.840               0.376               0.428                 nan                 nan                 nan
+A2 z syndrome only                           0.869               0.837               0.366               0.394               0.684               0.434               0.590
+A3 no explain-away (v3)                      0.878               0.861               0.377               0.422               0.737               0.414               0.846
+A4 no exogenous flags                        0.874               0.853               0.380               0.426               0.687               0.369               0.869
+A5 no time decoder                           0.836               0.814               0.416               0.475               0.734               0.367               0.851
+A6 gated HMM fused                           0.867               0.750               0.376               0.350                 nan                 nan                 nan
+A8 pairwise Recon-FD                         0.877               0.860               0.389               0.431               0.759               0.266               0.653
+clean-stream alarm events (all subjects; 14995 labelled windows x 3 IMUs): A0 173, A2 924, A3 450, A4 173, A5 173, A8 120
+
+X11-1 primary metric per row (row - A0) [95% CI]; a part earns its place if the CI is below 0
+    A1 no syndrome (flags-only)    corrupted-changing acc   -0.001 [-0.014, +0.015]  does not earn
+    A2 z syndrome only             corrupted-changing acc   -0.035 [-0.057, -0.012]  earns
+    A3 no explain-away (v3)        corrupted-changing acc   -0.006 [-0.018, +0.001]  does not earn
+    A5 no time decoder             clean-changing acc       +0.037 [+0.016, +0.060]  does not earn
+    A6 gated HMM fused             corrupted-changing acc   -0.079 [-0.105, -0.047]  earns
+    A8 pairwise Recon-FD           corrupted-changing acc   +0.002 [-0.017, +0.033]  does not earn
+    A5 no time decoder             corrupted-stable acc     -0.046 [-0.056, -0.036]  (secondary)
+    A8 pairwise Recon-FD           attr_AUROC               +0.026 [-0.003, +0.052]  (secondary)
+    A4 no exogenous flags          acc in stuck+saturation  -0.025 [-0.055, -0.004]  earns
+    A4 no exogenous flags          acc in mimic (control)   +0.000 [+0.000, +0.000]  (expected ~0)
+    A7 per-step test               detection rate           -0.035 [-0.206, +0.084]  does not earn (CUSUM 0.367 vs per-step 0.331; median delay 17.2 vs 11.2 windows; clean test alarms CUSUM 173 vs per-step 121)
+    matched per-step thresholds: 101: 1.14 (1 alarms), 102: 0.93 (3 alarms), 103: 0.97 (3 alarms), 104: 0.75 (15 alarms), 105: 1.20 (6 alarms), 106: 0.73 (7 alarms), 107: 0.63 (2 alarms), 108: 1.24 (0 alarms)
+
+for information: X3 fold JSONs come from X3's own fit (never cached); these models are X4's retrain (cached 2026-11-29 18:20), so rows X3 also ran differ: max |difference| in per-schedule cell accuracy = 0.179

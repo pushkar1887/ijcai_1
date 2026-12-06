@@ -1,0 +1,45 @@
+  extracted 0/750 (1 s)
+  extracted 100/750 (49 s)
+  extracted 200/750 (99 s)
+  extracted 300/750 (151 s)
+  extracted 400/750 (208 s)
+  extracted 500/750 (255 s)
+  extracted 600/750 (308 s)
+  extracted 700/750 (354 s)
+  beats 0/750 (0 s)
+  beats 150/750 (65 s)
+  beats 300/750 (132 s)
+  beats 450/750 (204 s)
+  beats 600/750 (271 s)
+fold 0: train 444 val 153 test 153
+  X10 fold 0: L_hat ECG -0.281 (8676), ABP -0.611 (3819), PLETH -0.215 (6954)
+  heads T [np.float64(1.4), np.float64(1.9), np.float64(1.2)]; temper beat [0.092, 0.832] z [0.119, 0.787]
+  X11 fold 0: c* {'with exogenous flags': 0.35, 'no exogenous flags': 0.7}, tau {'with exogenous flags': 0.805, 'no exogenous flags': 0.774} (18 s)
+fold 1: train 448 val 149 test 153
+  X10 fold 1: L_hat ECG 0.230 (8246), ABP -0.270 (3933), PLETH -0.154 (6723)
+  heads T [np.float64(1.2), np.float64(2.1), np.float64(1.1)]; temper beat [0.085, 0.843] z [0.157, 0.728]
+  X11 fold 1: c* {'with exogenous flags': 0.18, 'no exogenous flags': 0.25}, tau {'with exogenous flags': 0.44, 'no exogenous flags': 0.441} (25 s)
+fold 2: train 453 val 148 test 149
+  X10 fold 2: L_hat ECG -0.121 (8265), ABP -0.727 (3990), PLETH -0.176 (6840)
+  heads T [np.float64(1.2), np.float64(1.8), np.float64(1.2)]; temper beat [0.082, 0.848] z [0.181, 0.693]
+  X11 fold 2: c* {'with exogenous flags': 0.25, 'no exogenous flags': 0.25}, tau {'with exogenous flags': 0.172, 'no exogenous flags': 0.172} (23 s)
+fold 3: train 455 val 147 test 148
+  X10 fold 3: L_hat ECG 0.070 (8322), ABP -0.860 (3135), PLETH -0.218 (7353)
+  heads T [np.float64(1.2), np.float64(1.1), np.float64(1.4)]; temper beat [0.086, 0.842] z [0.184, 0.689]
+  X11 fold 3: c* {'with exogenous flags': 0.5, 'no exogenous flags': 0.5}, tau {'with exogenous flags': 0.753, 'no exogenous flags': 0.872} (19 s)
+fold 4: train 450 val 153 test 147
+  X10 fold 4: L_hat ECG -0.085 (8430), ABP -0.639 (3648), PLETH -0.346 (7421)
+  heads T [np.float64(1.3), np.float64(1.5), np.float64(1.5)]; temper beat [0.095, 0.827] z [0.159, 0.725]
+  X11 fold 4: c* {'with exogenous flags': 0.35, 'no exogenous flags': 0.35}, tau {'with exogenous flags': 0.373, 'no exogenous flags': 0.412} (21 s)
+X10 CinC half: lag mimic (role shows its own beats from 3 s later); PTT syndrome, minimum over partners, exact (untempered), c = 1; L_hat on validation records' 30-90 s; delays on test records' 240-300 s (CUSUM from the segment start, warm-up from 180 s).
+role       L_hat  episodes  det h=3.0  det h=4.6  det h=6.9  det h=9.2  n all-h   slope  slope*L      C
+ECG       -0.040       743       0.78       0.72       0.67       0.64      473    1.19    -0.05    6.4
+ABP       -0.611       325       0.63       0.54       0.49       0.44      142    1.37    -0.84    6.8
+PLETH     -0.224       622       0.74       0.69       0.62       0.57      357    1.34    -0.30    5.4
+dataset-level slope x L_hat (median over channels with >= 10 episodes detected at every h): -0.30 (3 channels)
+
+X11 CinC half: ERASE v3.1 (PTT) with vs without X6's exogenous flags; each with its own c* and tau (TPR >= 0.95 on the validation fold); keep iff P(present) >= tau (X6 decision).
+    with exogenous flags   TPR 0.952  TNR 0.507  score 63.4  (n 294 true / 456 false)
+    no exogenous flags     TPR 0.935  TNR 0.529  score 62.5  (n 294 true / 456 false)
+    no flags - with flags: score -0.93 [-3.07, +0.97], TNR +0.022 [+0.009, +0.038] (record bootstrap); does not earn its place on score
+    decisions differ on 17 of 750 records

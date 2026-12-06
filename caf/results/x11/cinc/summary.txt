@@ -1,0 +1,5 @@
+X11 CinC half: ERASE v3.1 (PTT) with vs without X6's exogenous flags; each with its own c* and tau (TPR >= 0.95 on the validation fold); keep iff P(present) >= tau (X6 decision).
+    with exogenous flags   TPR 0.952  TNR 0.507  score 63.4  (n 294 true / 456 false)
+    no exogenous flags     TPR 0.935  TNR 0.529  score 62.5  (n 294 true / 456 false)
+    no flags - with flags: score -0.93 [-3.07, +0.97], TNR +0.022 [+0.009, +0.038] (record bootstrap); does not earn its place on score
+    decisions differ on 17 of 750 records

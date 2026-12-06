@@ -1,0 +1,55 @@
+fold test=101 val=102
+  fold 101: pairwise Recon-FD fitted; per-step threshold 1.139 matched to 1 CUSUM alarms on 3491 clean validation windows (65 s)
+  fold 101 done (188 s)
+fold test=102 val=103
+  fold 102: pairwise Recon-FD fitted; per-step threshold 0.927 matched to 3 CUSUM alarms on 1974 clean validation windows (65 s)
+  fold 102 done (211 s)
+fold test=103 val=104
+  fold 103: pairwise Recon-FD fitted; per-step threshold 0.968 matched to 3 CUSUM alarms on 2573 clean validation windows (69 s)
+  fold 103 done (142 s)
+fold test=104 val=105
+  fold 104: pairwise Recon-FD fitted; per-step threshold 0.754 matched to 15 CUSUM alarms on 2926 clean validation windows (64 s)
+  fold 104 done (166 s)
+fold test=105 val=106
+  fold 105: pairwise Recon-FD fitted; per-step threshold 1.197 matched to 6 CUSUM alarms on 2825 clean validation windows (65 s)
+  fold 105 done (181 s)
+fold test=106 val=107
+  fold 106: pairwise Recon-FD fitted; per-step threshold 0.728 matched to 7 CUSUM alarms on 2448 clean validation windows (64 s)
+  fold 106 done (177 s)
+fold test=107 val=108
+  fold 107: pairwise Recon-FD fitted; per-step threshold 0.628 matched to 2 CUSUM alarms on 3186 clean validation windows (60 s)
+  fold 107 done (152 s)
+fold test=108 val=101
+  fold 108: pairwise Recon-FD fitted; per-step threshold 1.236 matched to 0 CUSUM alarms on 2939 clean validation windows (61 s)
+  fold 108 done (189 s)
+D:\ijcai\caf\exp\x11_ablate.py:215: RuntimeWarning: Mean of empty slice
+  return {r["subject"]: float(np.nanmean([st[row][key] for k, st in r["streams"].items()
+D:\ijcai\caf\exp\x11_ablate.py:250: RuntimeWarning: Mean of empty slice
+  L.append(f"{row:<30}" + "".join(f"{np.nanmean(list(tab[row][c].values())):>20.3f}" for c in cells))
+X11 PAMAP2 ablations: LOSO [101, 102, 103, 104, 105, 106, 107, 108]; cached X3 folds; X3's 10 fault schedules per subject (seed 0); c = 1, h = log 1000 (as X3). Differences are row - A0 (negative = removing the part hurts), subject bootstrap.
+row                                   clean-stable    corrupted-stable      clean-changing  corrupted-changing          attr_AUROC              detect             isolate
+A0 full v3.1 (critic)                        0.874               0.860               0.380               0.429               0.734               0.367               0.851
+A1 no syndrome (flags-only)                  0.867               0.840               0.376               0.428                 nan                 nan                 nan
+A2 z syndrome only                           0.869               0.837               0.366               0.394               0.684               0.434               0.590
+A3 no explain-away (v3)                      0.878               0.861               0.377               0.422               0.737               0.414               0.846
+A4 no exogenous flags                        0.874               0.853               0.380               0.426               0.687               0.369               0.869
+A5 no time decoder                           0.836               0.814               0.416               0.475               0.734               0.367               0.851
+A6 gated HMM fused                           0.867               0.750               0.376               0.350                 nan                 nan                 nan
+A8 pairwise Recon-FD                         0.877               0.860               0.389               0.431               0.759               0.266               0.653
+clean-stream alarm events (all subjects; 14995 labelled windows x 3 IMUs): A0 173, A2 924, A3 450, A4 173, A5 173, A8 120
+
+X11-1 primary metric per row (row - A0) [95% CI]; a part earns its place if the CI is below 0
+    A1 no syndrome (flags-only)    corrupted-changing acc   -0.001 [-0.014, +0.015]  does not earn
+    A2 z syndrome only             corrupted-changing acc   -0.035 [-0.057, -0.012]  earns
+    A3 no explain-away (v3)        corrupted-changing acc   -0.006 [-0.018, +0.001]  does not earn
+    A5 no time decoder             clean-changing acc       +0.037 [+0.016, +0.060]  does not earn
+    A6 gated HMM fused             corrupted-changing acc   -0.079 [-0.105, -0.047]  earns
+    A8 pairwise Recon-FD           corrupted-changing acc   +0.002 [-0.017, +0.033]  does not earn
+    A5 no time decoder             corrupted-stable acc     -0.046 [-0.056, -0.036]  (secondary)
+    A8 pairwise Recon-FD           attr_AUROC               +0.026 [-0.003, +0.052]  (secondary)
+    A4 no exogenous flags          acc in stuck+saturation  -0.025 [-0.055, -0.004]  earns
+    A4 no exogenous flags          acc in mimic (control)   +0.000 [+0.000, +0.000]  (expected ~0)
+    A7 per-step test               detection rate           -0.035 [-0.206, +0.084]  does not earn (CUSUM 0.367 vs per-step 0.331; median delay 17.2 vs 11.2 windows; clean test alarms CUSUM 173 vs per-step 121)
+    matched per-step thresholds: 101: 1.14 (1 alarms), 102: 0.93 (3 alarms), 103: 0.97 (3 alarms), 104: 0.75 (15 alarms), 105: 1.20 (6 alarms), 106: 0.73 (7 alarms), 107: 0.63 (2 alarms), 108: 1.24 (0 alarms)
+
+regression vs X3 fold JSONs (rows A1 no syndrome (flags-only), A2 z syndrome only, A3 no explain-away (v3), A6 gated HMM fused, A0 full v3.1 (critic)): max |difference| in per-schedule cell accuracy = 1.79e-01

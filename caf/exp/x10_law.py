@@ -48,13 +48,19 @@ def delays(seg):
     return out
 
 
-def cut(le, rng):
-    """Non-overlapping EP-step episodes at a random phase, up to MAXEP; returns their delay lists."""
+EPL = []                                        # post-hoc diagnostic: mean log e of each test episode (in-sample L)
+
+
+def cut(le, rng, keep_mean=False):
+    """Non-overlapping EP-step episodes at a random phase, up to MAXEP; returns their delay lists. With keep_mean,
+    the episode's own mean log e is appended to EPL (post hoc; does not change the delays or the rng stream)."""
     n = len(le)
     k = min(MAXEP, n // EP)
     if k == 0:
         return []
     ph = int(rng.integers(0, n - k * EP + 1))
+    if keep_mean:
+        EPL.extend(float(np.nanmean(le[ph + i * EP: ph + (i + 1) * EP])) for i in range(k))
     return [delays(le[ph + i * EP: ph + (i + 1) * EP]) for i in range(k)]
 
 
@@ -92,10 +98,10 @@ def run_pamap2(log):
                 if kind == "L":
                     rec["L"][m].append(le[~np.isnan(le)])
                 else:
-                    rec["eps"][m] += cut(le, rng)
+                    EPL.clear(); rec["eps"][m] += cut(le, rng, True); rec.setdefault("Lin", {}).setdefault(m, []).extend(EPL)
         log(f"  PAMAP2 fold {test}: D = {D} windows")
     return {f"IMU{m}": dict(L=float(np.concatenate(rec["L"][m]).mean()), n_steps=int(sum(map(len, rec["L"][m]))),
-                            episodes=rec["eps"][m]) for m in range(x3.M)}
+                            episodes=rec["eps"][m], L_test=float(np.mean(rec["Lin"][m])), L_eps=rec["Lin"][m]) for m in range(x3.M)}
 
 
 def run_tep(log):
@@ -119,6 +125,7 @@ def run_tep(log):
     rng = np.random.default_rng(10001)
     out = {}
     for m in range(x8.M):
+        EPL.clear()
         res = {}
         for name, W in (("L", Wv), ("eps", Wt)):
             Ws = shift(W, m, D, axis=1)
@@ -128,7 +135,8 @@ def run_tep(log):
             res[name] = le
         v = res["L"][~np.isnan(res["L"])]
         out[x8.GROUPS[m]] = dict(L=float(v.mean()), n_steps=int(len(v)),
-                                 episodes=[d for row in res["eps"] for d in cut(row, rng)])
+                                 episodes=[d for row in res["eps"] for d in cut(row, rng, True)], L_test=float(np.mean(EPL)), L_eps=list(EPL))
+        EPL.clear()
         log(f"  TEP group {x8.GROUPS[m]}: L_hat {v.mean():.3f}")
     return out
 
@@ -157,12 +165,12 @@ def run_sleep(log):
                 else:
                     o = 0
                     for n_ in lens:
-                        rec["eps"][m] += cut(le[o:o + n_], rng)
+                        EPL.clear(); rec["eps"][m] += cut(le[o:o + n_], rng, True); rec.setdefault("Lin", {}).setdefault(m, []).extend(EPL)
                         o += n_
         log(f"  Sleep-EDF fold {k} done")
         del model
     return {x9.CH[m]: dict(L=float(np.concatenate(rec["L"][m]).mean()), n_steps=int(sum(map(len, rec["L"][m]))),
-                           episodes=rec["eps"][m]) for m in range(x9.M)}
+                           episodes=rec["eps"][m], L_test=float(np.mean(rec["Lin"][m])), L_eps=rec["Lin"][m]) for m in range(x9.M)}
 
 
 # ------------------------------------------------------------------------------------------------ summary
@@ -194,6 +202,24 @@ def summarize(data, cinc_pts):
         pts.append(p)
         L.append(f"{'CinC':<10}{p['channel']:<18}{p['L']:>8.3f}{p['n']:>10}{'(see cinc/summary.txt)':>44}"
                  f"{p['n_allh']:>9}{p['slope']:>8.2f}{p['slope'] * p['L']:>9.2f}{p['C']:>8.1f}")
+    L.append("")
+    L.append("post hoc (not registered): slope x L_test, with L_test = mean log e over the test episodes themselves "
+             "(separates the law from the validation-to-test transfer of L_hat)")
+    for ds, chans in data.items():
+        v = [fit_channel(d["episodes"])[0] * d["L_test"] for d in chans.values() if "L_test" in d]
+        lt = [round(d["L_test"], 3) for d in chans.values() if "L_test" in d]
+        if v:
+            L.append(f"    {ds:<10} L_test {lt}; slope x L_test per channel {[round(x, 2) for x in v]}; median {np.median(v):.2f}")
+        jr = []
+        for d in chans.values():
+            if "L_eps" not in d:
+                continue
+            sl = fit_channel(d["episodes"])[0]
+            inv = [1.0 / l for e, l in zip(d["episodes"], d["L_eps"]) if all(x is not None for x in e) and l > 0]
+            jr.append(sl / np.mean(inv) if inv else float("nan"))
+        if jr:
+            L.append(f"    {ds:<10} slope / mean(1 / L_episode) per channel {[round(float(x), 2) for x in jr]}; median {np.nanmedian(jr):.2f} "
+                     "(Jensen check: = 1 if the law holds episode by episode)")
     L.append("")
     passes, rows = 0, []
     for ds in dict.fromkeys(p["dataset"] for p in pts):

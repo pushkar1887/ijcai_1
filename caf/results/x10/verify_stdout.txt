@@ -1,0 +1,100 @@
+OK  X10 PAMAP2 IMU0: delays and L_hat identical to the registered first run
+OK  X10 PAMAP2 IMU0: slope 1.81, slope x L 1.01
+OK  X10 PAMAP2 IMU0: one in-sample L per episode
+OK  X10 PAMAP2 IMU1: delays and L_hat identical to the registered first run
+OK  X10 PAMAP2 IMU1: slope 1.69, slope x L 1.05
+OK  X10 PAMAP2 IMU1: one in-sample L per episode
+OK  X10 PAMAP2 IMU2: delays and L_hat identical to the registered first run
+OK  X10 PAMAP2 IMU2: slope 2.17, slope x L 1.21
+OK  X10 PAMAP2 IMU2: one in-sample L per episode
+OK  X10 PAMAP2 dataset median 1.05
+OK  X10 TEP feed: delays and L_hat identical to the registered first run
+OK  X10 TEP feed: slope 2.34, slope x L 0.96
+OK  X10 TEP feed: one in-sample L per episode
+OK  X10 TEP reactor: delays and L_hat identical to the registered first run
+OK  X10 TEP reactor: slope 1.80, slope x L 0.98
+OK  X10 TEP reactor: one in-sample L per episode
+OK  X10 TEP separator: delays and L_hat identical to the registered first run
+OK  X10 TEP separator: slope 1.89, slope x L 1.00
+OK  X10 TEP separator: one in-sample L per episode
+OK  X10 TEP stripper: delays and L_hat identical to the registered first run
+OK  X10 TEP stripper: slope 2.58, slope x L 1.17
+OK  X10 TEP stripper: one in-sample L per episode
+OK  X10 TEP compressor_purge: delays and L_hat identical to the registered first run
+OK  X10 TEP compressor_purge: slope 2.68, slope x L 1.15
+OK  X10 TEP compressor_purge: one in-sample L per episode
+OK  X10 TEP analysers: delays and L_hat identical to the registered first run
+OK  X10 TEP analysers: slope 1.69, slope x L 1.00
+OK  X10 TEP analysers: one in-sample L per episode
+OK  X10 TEP dataset median 1.00
+OK  X10 Sleep-EDF Fpz-Cz: delays and L_hat identical to the registered first run
+OK  X10 Sleep-EDF Fpz-Cz: slope 2.21, slope x L 1.71
+OK  X10 Sleep-EDF Fpz-Cz: one in-sample L per episode
+OK  X10 Sleep-EDF Pz-Oz: delays and L_hat identical to the registered first run
+OK  X10 Sleep-EDF Pz-Oz: slope 2.55, slope x L 1.43
+OK  X10 Sleep-EDF Pz-Oz: one in-sample L per episode
+OK  X10 Sleep-EDF EOG: delays and L_hat identical to the registered first run
+OK  X10 Sleep-EDF EOG: slope 2.55, slope x L 1.27
+OK  X10 Sleep-EDF EOG: one in-sample L per episode
+OK  X10 Sleep-EDF dataset median 1.43
+OK  X11: 8 LOSO folds
+OK  X11: clean + 10 faulted schedules per subject
+OK  X11 A0 corrupted-changing 0.429
+OK  X11 A2 z syndrome only - A0 = -0.035
+OK  X11 A6 gated HMM fused - A0 = -0.079
+OK  X11 A1 no syndrome (flags-only) - A0 = -0.001
+OK  X11 A4 = A0 on clean streams (no flat/clip flags fire on clean data)
+OK  X10 CinC test-episode mean log e 0.155 / -0.322 / -0.073 quoted
+OK  X10 CinC positive share 0.30-0.53
+OK  X10 CinC detected-episode mean 0.62-0.85
+OK  plan quotes: Median slope × L̂: PAMAP2 **1.05**, TEP **1.00** (in band); Sleep-EDF 
+OK     S10 has: PAMAP2     median slope x L_hat 1.05
+OK     S10 has: TEP        median slope x L_hat 1.00
+OK     S10 has: Sleep-EDF  median slope x L_hat 1.43
+OK     S10 has: CinC       median slope x L_hat -0.30
+OK     S10 has: X10-1 delay law: 2 of 4 datasets in band
+OK  plan quotes: Spearman(1 / L̂, slope) = **0.61** over 12 points
+OK     S10 has: Spearman(1 / L_hat, slope) = 0.61 over 12
+OK  plan quotes: Offsets C: PAMAP2 4.9, TEP 1.4, Sleep-EDF 4.3, CinC 6.4 steps
+OK     S10 has: median C 4.9 steps
+OK     S10 has: median C 1.4 steps
+OK     S10 has: median C 4.3 steps
+OK     S10 has: median C 6.4 steps
+OK  plan quotes: PAMAP2 1.13, TEP 0.96, Sleep-EDF 1.33
+OK     S10 has: median 1.13
+OK     S10 has: median 0.96
+OK     S10 has: median 1.33
+OK  plan quotes: PAMAP2 **0.82**, TEP **0.81**, Sleep-EDF **0.91**
+OK     S10 has: [0.82, 0.82, 0.69]; median 0.82
+OK     S10 has: median 0.81 (Jensen
+OK     S10 has: [0.93, 0.91, 0.7]; median 0.91
+OK  plan quotes: corrupted-changing **−0.001 [−0.014, +0.015]**
+OK     S11 has: A1 no syndrome (flags-only)    corrupted-changing acc   -0.001 [-0.014
+OK  plan quotes: corrupted-changing **−0.035 [−0.057, −0.012]**
+OK     S11 has: A2 z syndrome only             corrupted-changing acc   -0.035 [-0.057
+OK  plan quotes: 924 clean alarms vs 173
+OK     S11 has: A0 173, A2 924, A3 450
+OK  plan quotes: corrupted-changing −0.006 [−0.018, +0.001]
+OK     S11 has: -0.006 [-0.018, +0.001]
+OK  plan quotes: **−0.025 [−0.055, −0.004]**; mimic control +0.000
+OK     S11 has: acc in stuck+saturation  -0.025 [-0.055, -0.004]
+OK     S11 has: acc in mimic (control)   +0.000
+OK  plan quotes: clean-changing **+0.037 [+0.016, +0.060]**; corrupted-stable −0.046 [−
+OK     S11 has: clean-changing acc       +0.037 [+0.016, +0.060]
+OK     S11 has: corrupted-stable acc     -0.046 [-0.056, -0.036]
+OK  plan quotes: corrupted-changing **−0.079 [−0.105, −0.047]**
+OK     S11 has: A6 gated HMM fused             corrupted-changing acc   -0.079 [-0.105
+OK  plan quotes: detection −0.035 [−0.206, +0.084]; median delay 17.2 → 11.2 windows; c
+OK     S11 has: detection rate           -0.035 [-0.206, +0.084]
+OK     S11 has: median delay 17.2 vs 11.2 windows
+OK     S11 has: CUSUM 173 vs per-step 121
+OK  plan quotes: corrupted-changing +0.002 [−0.017, +0.033]; attribution AUROC +0.026 [
+OK     S11 has: +0.002 [-0.017, +0.033]
+OK     S11 has: attr_AUROC               +0.026 [-0.003, +0.052]
+OK  plan quotes: score **−0.93 [−3.07, +0.97]**; TNR +0.022 [+0.009, +0.038]; 17 of 750
+OK     S11c has: score -0.93 [-3.07, +0.97], TNR +0.022 [+0.009, +0.038]
+OK     S11c has: decisions differ on 17 of 750 records
+OK  plan quotes: Differences reach 0.179
+OK     S11 has: per-schedule cell accuracy = 0.179
+
+0 failure(s)

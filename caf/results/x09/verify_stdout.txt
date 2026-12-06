@@ -1,0 +1,77 @@
+OK  5 folds, 39 distinct test nights (39)
+OK  fold 0: test subjects [2, 4, 6, 19] disjoint from train/val
+OK  fold 1: test subjects [3, 11, 13, 16] disjoint from train/val
+OK  fold 2: test subjects [0, 8, 10, 12] disjoint from train/val
+OK  fold 3: test subjects [5, 7, 17, 18] disjoint from train/val
+OK  fold 4: test subjects [1, 9, 14, 15] disjoint from train/val
+OK  X9-1 HMM fused 0.836, ERASE 0.842 match summary
+OK  X9-5 ERASE v3.1 (critic): 0.0794 per channel-hour (84 events)
+OK  X9-5 ERASE v3 (z): 0.2297 per channel-hour (243 events)
+OK  X9-5 Recon-FD: 0.2657 per channel-hour (281 events)
+OK  negatives: one log e per labelled channel-step
+OK  20 transplant events per night (780)
+OK  every codeword source has a different stage from its target
+OK  codeword-common ERASE v3.1 (critic) AUROC 0.500 matches summary
+OK  codeword-common ERASE v3 (z) AUROC 0.265 matches summary
+OK  codeword-local ERASE v3.1 (critic) AUROC 0.938 matches summary
+OK  codeword-local ERASE v3 (z) AUROC 0.840 matches summary
+OK  movement-common ERASE v3.1 (critic) AUROC 0.373 matches summary
+OK  movement-common ERASE v3 (z) AUROC 0.288 matches summary
+OK  movement-local ERASE v3.1 (critic) AUROC 0.942 matches summary
+OK  movement-local ERASE v3 (z) AUROC 0.787 matches summary
+OK  X9-2 ERASE v3.1 (critic) pooled local AUROC 0.782
+OK  X9-2 ERASE v3 (z) pooled local AUROC 0.779
+OK  X9-2 Recon-FD pooled local AUROC 0.860
+OK  3 schedules x 3 episodes per night (351)
+OK  local episodes 20-120 epochs
+OK  X9-6 failure-half accuracy ERASE 0.810, HMM fused 0.801
+OK  X9-7 codeword-local M = 3 isolation 0.855
+OK     run log has: fold 4 done (2554 s)
+OK  plan quotes: HMM fused **0.836** (macro-F1 0.792), ERASE v3.1 0.842; single channel
+OK     source has: HMM fused 0.836 (macro-F1 0.792); ERASE v3.1 (critic) 0.842
+OK     source has: Fpz-Cz 0.805
+OK     source has: EOG 0.781
+OK  plan quotes: **0.782 [0.763, 0.802]**: pop 0.796, flatline 0.866, sweat 0.683, EMG 
+OK     source has: all 0.782 [0.763, 0.802]   pop 0.796  flatline 0.866  sweat 0.683  emg
+OK  plan quotes: detect 0.613, isolate 0.947, median delay 7 min
+OK     source has: detect 0.613, isolate 0.947, per episode 0.607, median delay 7.0 min
+OK  plan quotes: Recon-FD 0.860
+OK     source has: Recon-FD               all 0.860
+OK  plan quotes: codeword-common **0.500 [0.485, 0.516]**, codeword-local **0.938 [0.92
+OK     source has: codeword-common  ERASE v3.1 (critic)    0.500 [0.485, 0.516]
+OK     source has: codeword-local   ERASE v3.1 (critic)    0.938 [0.926, 0.950]
+OK  plan quotes: Movement-common **0.373 [0.332, 0.413]**
+OK     source has: movement-common  ERASE v3.1 (critic)    0.373 [0.332, 0.413]
+OK  plan quotes: natural movement in place 0.356
+OK     source has: ERASE v3.1 (critic) 0.356
+OK  plan quotes: Exogenous q on movement **0.769**
+OK     source has: movement epochs pooled (transplanted + natural, n = 841): 0.769
+OK  plan quotes: clean Wake from sleep at 0.763
+OK     source has: clean Wake vs clean sleep epochs: 0.763
+OK  plan quotes: ERASE v3.1 **0.079**, z 0.230, Recon-FD 0.266
+OK     source has: ERASE v3.1 (critic)    0.0794
+OK     source has: ERASE v3 (z)           0.2297
+OK     source has: Recon-FD               0.2657
+OK  plan quotes: median 0 but a maximum of 1.57
+OK     source has: (subjects: median 0.0000, max 1.5723)
+OK  plan quotes: ERASE v3.1 − HMM fused **+0.011 [−0.001, +0.025]**; ERASE faulted − cl
+OK     source has: HMM fused: +0.011 [-0.001, +0.025]
+OK     source has: faulted - clean: -0.018 [-0.026, -0.010]
+OK  plan quotes: Alarm on Fpz-Cz in 0.795 of nights (median 13.5 min); first alarm isol
+OK     source has: alarm on Fpz-Cz 0.795 of nights, median delay 13.5 min; first alarm is
+OK  plan quotes: M = 2 **0.486**, M = 3 **0.855**; movement-local 0.526 / 0.869
+OK     source has: codeword-local    M = 3: 0.855   M = 2: 0.486
+OK     source has: movement-local    M = 3: 0.869   M = 2: 0.526
+OK  plan quotes: ERASE v3.1 0.776 vs HMM fused 0.641, so **+0.133 [+0.109, +0.158]**
+OK     source has: ERASE v3.1 (critic): 0.776 (clean copy, same epochs: 0.830)
+OK     source has: HMM fused: 0.641
+OK     source has: +0.133 [+0.109, +0.158]
+OK  plan quotes: (codeword 0.265, movement 0.288)
+OK     source has: codeword-common  ERASE v3 (z)           0.265
+OK     source has: movement-common  ERASE v3 (z)           0.288
+OK  plan quotes: critic val AUROC 0.89–0.99
+OK     source has: [0.92, 0.94, 0.886]
+OK     source has: [0.991, 0.985, 0.954]
+OK  plan quotes: 2,554 s for 5 folds
+
+0 failure(s)

@@ -2,7 +2,8 @@
 
 Same cached X3 folds, the same 10 fault schedules per subject (rng seeded exactly as X3, seed 0), the same windows.
 One part of ERASE v3.1 (critic) is removed or replaced at a time (rows A0-A8 of the plan). Decoders run at c = 1,
-as in X3, so A1/A2/A3/A6 must reproduce X3's stored numbers (a regression check in the summary).
+as in X3. The cached models are X4's retrain of X3's (X3 itself never cached its fit), so rows that X3 also ran are
+NOT expected to reproduce X3's stored numbers; the comparison is printed for information only.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\x11_ablate.py [--folds 101,102] [--summary]
 Per-fold JSON goes to caf/results/x11/folds/ (resumable).
@@ -301,7 +302,8 @@ def summarize(results, x3_results):
                         a, b = r["streams"][k][row][c], r3["streams"][k][name][c]
                         if not (np.isnan(a) and np.isnan(b)):
                             worst = max(worst, abs(a - b))
-        L.append(f"regression vs X3 fold JSONs (rows {', '.join(X3_NAME)}): max |difference| in per-schedule cell accuracy = {worst:.2e}")
+        L.append(f"for information: X3 fold JSONs come from X3's own fit (never cached); these models are X4's retrain (cached 2026-11-29 18:20), "
+                 f"so rows X3 also ran differ: max |difference| in per-schedule cell accuracy = {worst:.3f}")
     return "\n".join(L)
 
 
