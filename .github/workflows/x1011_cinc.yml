@@ -1,0 +1,40 @@
+name: x10-x11-cinc
+# X10 and X11, CinC halves (plan §10). CPU only. The CinC 2015 training set is downloaded from PhysioNet inside the
+# runner (never committed); results come back as a workflow artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      folds:
+        description: "folds, comma-separated (empty = all 5)"
+        default: ""
+jobs:
+  cinc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install dependencies
+        run: pip install numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2 wfdb==4.3.1
+      - name: Download the CinC 2015 training set from PhysioNet
+        run: |
+          set -e
+          mkdir -p data/raw/cinc2015/training
+          cd data/raw/cinc2015/training
+          BASE=https://physionet.org/files/challenge-2015/1.0.0/training
+          wget -q "$BASE/RECORDS"
+          { sed 's/$/.hea/' RECORDS; sed 's/$/.mat/' RECORDS; } > files.txt
+          xargs -P 8 -I{} wget -q -nc -t 5 "$BASE/{}" < files.txt
+          echo "files: $(ls | wc -l)"; du -sh .
+      - name: Run X10 + X11 CinC halves
+        run: python -I caf/exp/x1011_cinc.py --folds "${{ github.event.inputs.folds }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x1011-cinc-results
+          path: |
+            caf/results/x10/cinc/
+            caf/results/x11/cinc/
+            caf/results/x10/x1011_cinc_log.txt

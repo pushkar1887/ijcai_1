@@ -2060,6 +2060,37 @@ Also reported (no criterion):
   - *Neither:* drop the figure; novelty 6.5.
 - **Time / compute.** 0.5 days; under 1 CPU-hour.
 
+#### X10 lean design: registered 2026-12-07, before any X10 run (run in parallel with X11, at the user's request)
+
+> **In plain words.** For each of the four datasets, we predict from clean data alone how much evidence per step a "copycat" channel gives. Then we check whether the detection delay grows with the alarm threshold at exactly the rate that prediction implies.
+
+**The fault (the same idea on every dataset).** A *lag mimic*. From the episode onset on, channel m shows its **own** signal from Δ steps later in the same recording. It is a clean, realistic signal of the right kind, only from the wrong time. Consecutive mimic steps are consecutive real windows, so the mimic's temporal correlation is real (X1: the law must use the conditional rate). Δ = 2× the critic's negative gap: PAMAP2 60 s, TEP 4 h, Sleep-EDF 20 epochs. On CinC the pulse beat train of the role is shifted by 3 s.
+
+**Syndromes (decoder-free, as in X7).** Per-step tempered conformal log e at c = 1, per channel, minimum over partners:
+- the learned critic on PAMAP2 (X3 cached folds), TEP (X8 main model) and Sleep-EDF (X9 cached folds);
+- the PTT syndrome on CinC (X6 pipeline, refitted per fold, CPU).
+
+**Prediction from clean data only.** L̂_cond(m) = mean per-step log e of channel m under the lag mimic, over the **validation / calibration** recordings. The test recordings never enter it.
+
+**Observation.** Lag-mimic episodes on the test recordings: as many non-overlapping episodes as fit, at a random phase, up to 20 per channel per recording. *Amended before any run:* "3 per channel per recording" would give PAMAP2 only 72 episodes. The syndrome is per step (no decoder state), so all episodes of a channel are cut from one copy in which that channel is shifted throughout.
+- Length: 120 steps (PAMAP2, TEP, Sleep-EDF), or the whole decision segment (CinC).
+- A CUSUM restarted at onset runs on channel m's log e. Delay is measured at h ∈ {log 20, log 100, log 1000, log 10⁴}.
+- Slope of mean delay against h (least squares) over the episodes detected at every h. The censored share is reported.
+
+**Criteria** (§9.4, criterion 3).
+
+| # | Criterion | Pass if |
+|---|---|---|
+| X10-1 | Delay law | Dataset-level slope × L̂_cond ∈ [0.8, 1.2] on ≥ 3 of 4 datasets. Dataset-level = median over channels of the per-channel slope × L̂_cond, over channels with ≥ 10 episodes detected at every h (fixed before any run) |
+| X10-2 | Ranking | Otherwise: Spearman ≥ 0.7 between 1 / L̂_cond and the fitted slope over the (dataset, channel) points |
+
+The offset C per dataset is reported. X1 predicts C large for task-level syndromes on persistent states and small for physical ones.
+
+**Run.**
+- `.venv\Scripts\python -I caf\exp\x10_law.py` (PAMAP2, TEP and Sleep-EDF, local, cached models).
+- The CinC part runs on GitHub Actions CPU, with CinC downloaded from PhysioNet inside the runner; no data is committed.
+- Results go to `caf/results/x10/`.
+
 ### X11. Ablations
 
 - **What (plain).** Remove one part at a time and see what breaks, so that every part of the method has to earn its place.
@@ -2082,6 +2113,35 @@ Also reported (no criterion):
 
 - **What it means for us.** Any part that does not move a number gets cut from the paper.
 - **Time / compute.** 2 days; 2 GPU-hours; 3 CPU-hours.
+
+#### X11 lean design: registered 2026-12-07, before any X11 run (in parallel with X10)
+
+> **In plain words.** Same data, same faults and same trained models as X3 and X6. We switch one part of the method off at a time and see which numbers move.
+
+**PAMAP2 half** (X3 cached folds, the same 10 fault schedules per subject, and the same seeds; LOSO over 8 subjects).
+
+| Row | What is removed or replaced | Primary metric |
+|---|---|---|
+| A0 | Nothing: ERASE v3.1 (critic), the reference | — |
+| A1 | No syndrome: flags-only HMM per sensor | corrupted-changing accuracy |
+| A2 | Learned critic → z syndrome only | corrupted-changing accuracy; clean false alarms |
+| A3 | No explain-away (v3.1 → v3) | corrupted-changing accuracy |
+| A4 | No exogenous quality: no flat/clip flags (NaN erasures kept) | corrupted accuracy on flatline/saturation episodes |
+| A5 | No time decoder: memoryless transitions (A = uniform) | clean-changing and corrupted accuracy |
+| A6 | One contamination on the fused stream (gated HMM) | corrupted-changing accuracy |
+| A7 | Per-step test instead of CUSUM; threshold matched to the CUSUM's clean alarm rate on the validation subject | detection rate and median delay at matched false-alarm rate |
+| A8 | Recon-FD → **pairwise** Recon-FD with the minimum over partners (the fair version X2 promised) | attribution AUROC; corrupted-changing accuracy |
+
+**CinC half** (X6 pipeline, CPU, GitHub Actions). ERASE v3.1 (PTT) compared with no exogenous checks (π_exo = erasures only), each with its own c* and τ as in X6. The outcome is X6's score and TNR at TPR ≥ 0.95, with a record bootstrap. *Amended before any run:* the per-step-test row is dropped on CinC. X6's keep/silence decision uses beliefs and π only, never the CUSUM alarms, so that row cannot change the outcome there.
+
+**Criterion X11-1.** A part *earns its place* if removing it worsens its primary metric with a 95% bootstrap CI that excludes 0: subject bootstrap on PAMAP2, record bootstrap on CinC. A part that does not earn its place is cut from the paper or reported as neutral.
+
+**Dropped from the X11 text above, with reasons.**
+- ω = 1: the v3 decoder has no pooling exponent.
+- The common-mode term: tested directly in X9.
+- Supervised π and KalmanNet: a new training pipeline each; stretch.
+
+**Run.** `.venv\Scripts\python -I caf\exp\x11_ablate.py` (PAMAP2, local). The CinC half runs on GitHub Actions. Results go to `caf/results/x11/`.
 
 ### X12. Guarantee checks
 
