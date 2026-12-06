@@ -1,0 +1,22 @@
+X4 PAMAP2, LOSO subjects [101, 102, 103, 104, 105, 106, 107, 108], seed 0; supervised fault model trained on set A = ('mimic', 'stuck', 'spikes') injected into the validation subject; test: 5 set-A and 5 set-B schedules per subject.
+Attribution AUROC at the window-sensor level (mean over subjects); per family: that family's windows vs all clean window-sensors.
+
+Set A overall: supervised (trained on A) 0.860  ERASE v3 (critic), label-free 0.828  Recon-FD 0.812
+Set B overall: supervised (trained on A) 0.728  ERASE v3 (critic), label-free 0.689  Recon-FD 0.718
+
+Set A: label-free - supervised -0.032 CI [-0.046, -0.016];  label-free - Recon-FD +0.016 CI [-0.012, 0.042]  (subject bootstrap)
+Set B: label-free - supervised -0.040 CI [-0.069, -0.012];  label-free - Recon-FD -0.029 CI [-0.063, 0.01]  (subject bootstrap)
+
+Per family, set A (AUROC: supervised / label-free / Recon-FD; isolation of label-free ERASE among alarmed episodes, n):
+    mimic        0.900 / 0.950 / 0.801   isolation 0.92 (n=151)
+    stuck        0.999 / 1.000 / 1.000   isolation 0.82 (n=127)
+    spikes       0.710 / 0.577 / 0.677   isolation 0.46 (n=35)
+Per family, set B (AUROC: supervised / label-free / Recon-FD; isolation of label-free ERASE among alarmed episodes, n):
+    drift        0.710 / 0.673 / 0.718   isolation 0.68 (n=25)
+    gain         0.617 / 0.512 / 0.673   isolation 0.31 (n=13)
+    rotation     0.610 / 0.735 / 0.597   isolation 0.64 (n=28)
+    saturation   0.736 / 0.785 / 0.730   isolation 0.39 (n=23)
+    axis_swap    0.819 / 0.848 / 0.724   isolation 0.82 (n=60)
+    noise_burst  0.898 / 0.572 / 0.884   isolation 0.43 (n=21)
+
+supervised model coefficients (standardised; Gamma, crit_min, recon, z, flag, logSD, logMAD): [0.39, 0.66, 0.55, -0.1, 1.81, -0.23, 1.29]

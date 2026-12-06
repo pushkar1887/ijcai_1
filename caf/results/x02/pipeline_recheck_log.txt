@@ -1,0 +1,29 @@
+generated 8 subjects x 30 min (4 s)
+  head 0: val acc 0.916, T 0.50, epochs 14 (8 s)
+  head 1: val acc 0.974, T 0.52, epochs 24 (11 s)
+  head 2: val acc 0.974, T 0.64, epochs 19 (15 s)
+  critic: val AUROC aligned vs >= 30 s misaligned [0.9816296133959952, 0.9842209072978303, 0.9835532990803646] (45 s)
+  calibration on subject 5: 703 windows; tempering (factor, lag-1 rho) {'z': (0.684, 0.187), 'critic': (0.688, 0.185), 'recon': (0.653, 0.21)} (54 s)
+test critic AUROC per sensor: {6: [0.9798148453033776, 0.9748483428528008, 0.982530109801041], 7: [0.9692926887957346, 0.9719714795911907, 0.9727308418079813]}
+subject 6 done (73 s)
+subject 7 done (87 s)
+X2 part 2: raw-signal pipeline test (synthetic, known answers), 8 subjects x 30 min, 3 sensors x 6 signals,
+4 classes, train 0-4 / val 5 / test 6-7, 3 fault schedules per test subject (7 families, 20% coverage).
+
+head val acc per sensor: [0.916, 0.974, 0.974]
+critic AUROC aligned vs >= 30 s misaligned: val [0.982, 0.984, 0.984], test [[0.98, 0.975, 0.983], [0.969, 0.972, 0.973]]  (registered: >= 0.95)
+
+method                            clean-stable acc    corrupted-stable acc      clean-changing acc  corrupted-changing acc                 macroF1  attr AUROC  detect isolate  delay clean alarms
+PoE (static)                                 0.958                   0.885                   0.971                   0.841                   0.943
+HMM fused                                    0.984                   0.911                   0.985                   0.849                   0.966
+Gated HMM fused                              0.984                   0.813                   0.985                   0.697                   0.948
+Flags-only HMM (per sensor)                   0.984                   0.933                   0.985                   0.895                   0.974
+Vote L-of-M                                  0.979                   0.941                   0.949                   0.859                   0.962
+ERASE v3 (z)                                 0.971                   0.943                   0.792                   0.615                   0.937       0.743   0.887   0.630   11.1          230
+ERASE v3 (critic)                            0.983                   0.958                   0.987                   0.906                   0.979       0.822   0.510   0.778    9.0            5
+ERASE v3 (z+critic)                          0.992                   0.972                   0.941                   0.780                   0.976       0.840   0.694   0.790   15.5           19
+Recon-FD (same decoder)                      0.982                   0.834                   0.962                   0.325                   0.931       0.866   0.773   0.664    5.7            1
+
+delay law (critic, mimic episodes, CUSUM restarted at onset): L_hat = 1.353 nats/step; mean delay {'3.00': 2.5, '4.61': 3.5, '6.91': 5.0} (detected {'3.00': 1.0, '4.61': 1.0, '6.91': 1.0}); slope x L_hat = 0.87 (theory 1); level ratio delay/(h/L) at h = log 1000: 0.98
+delay law (z+critic, mimic episodes, CUSUM restarted at onset): L_hat = 1.091 nats/step; mean delay {'3.00': 3.0, '4.61': 4.5, '6.91': 7.0} (detected {'3.00': 1.0, '4.61': 1.0, '6.91': 1.0}); slope x L_hat = 1.12 (theory 1); level ratio delay/(h/L) at h = log 1000: 1.11
+runtime 111 s

@@ -1,0 +1,521 @@
+{
+ "nights": {
+  "SC4001": {
+   "epochs_kept": 841,
+   "stage_counts": {
+    "W": 188,
+    "N1": 58,
+    "N2": 250,
+    "N3": 220,
+    "REM": 125
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4002": {
+   "epochs_kept": 1128,
+   "stage_counts": {
+    "W": 183,
+    "N1": 59,
+    "N2": 373,
+    "N3": 297,
+    "REM": 215
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4011": {
+   "epochs_kept": 1103,
+   "stage_counts": {
+    "W": 157,
+    "N1": 109,
+    "N2": 562,
+    "N3": 105,
+    "REM": 170
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4012": {
+   "epochs_kept": 1186,
+   "stage_counts": {
+    "W": 162,
+    "N1": 92,
+    "N2": 660,
+    "N3": 96,
+    "REM": 176
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4021": {
+   "epochs_kept": 1025,
+   "stage_counts": {
+    "W": 128,
+    "N1": 94,
+    "N2": 545,
+    "N3": 95,
+    "REM": 163
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4022": {
+   "epochs_kept": 1010,
+   "stage_counts": {
+    "W": 125,
+    "N1": 184,
+    "N2": 402,
+    "N3": 119,
+    "REM": 179
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4031": {
+   "epochs_kept": 952,
+   "stage_counts": {
+    "W": 140,
+    "N1": 61,
+    "N2": 485,
+    "N3": 57,
+    "REM": 209
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4032": {
+   "epochs_kept": 911,
+   "stage_counts": {
+    "W": 136,
+    "N1": 45,
+    "N2": 400,
+    "N3": 131,
+    "REM": 199
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4041": {
+   "epochs_kept": 1236,
+   "stage_counts": {
+    "W": 200,
+    "N1": 166,
+    "N2": 620,
+    "N3": 53,
+    "REM": 196
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4042": {
+   "epochs_kept": 1204,
+   "stage_counts": {
+    "W": 185,
+    "N1": 137,
+    "N2": 514,
+    "N3": 94,
+    "REM": 270
+   },
+   "movement_epochs_kept": 4,
+   "movement_epochs_all": 4,
+   "unknown_epochs_kept": 0
+  },
+  "SC4051": {
+   "epochs_kept": 672,
+   "stage_counts": {
+    "W": 208,
+    "N1": 44,
+    "N2": 217,
+    "N3": 135,
+    "REM": 68
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4052": {
+   "epochs_kept": 1248,
+   "stage_counts": {
+    "W": 222,
+    "N1": 114,
+    "N2": 616,
+    "N3": 114,
+    "REM": 180
+   },
+   "movement_epochs_kept": 2,
+   "movement_epochs_all": 2,
+   "unknown_epochs_kept": 0
+  },
+  "SC4061": {
+   "epochs_kept": 843,
+   "stage_counts": {
+    "W": 142,
+    "N1": 56,
+    "N2": 407,
+    "N3": 136,
+    "REM": 102
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4062": {
+   "epochs_kept": 1016,
+   "stage_counts": {
+    "W": 193,
+    "N1": 90,
+    "N2": 417,
+    "N3": 129,
+    "REM": 187
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4071": {
+   "epochs_kept": 976,
+   "stage_counts": {
+    "W": 124,
+    "N1": 89,
+    "N2": 403,
+    "N3": 162,
+    "REM": 198
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4072": {
+   "epochs_kept": 1273,
+   "stage_counts": {
+    "W": 407,
+    "N1": 84,
+    "N2": 392,
+    "N3": 222,
+    "REM": 168
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4081": {
+   "epochs_kept": 1134,
+   "stage_counts": {
+    "W": 323,
+    "N1": 68,
+    "N2": 262,
+    "N3": 350,
+    "REM": 131
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4082": {
+   "epochs_kept": 1054,
+   "stage_counts": {
+    "W": 144,
+    "N1": 39,
+    "N2": 329,
+    "N3": 282,
+    "REM": 260
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4091": {
+   "epochs_kept": 1143,
+   "stage_counts": {
+    "W": 150,
+    "N1": 19,
+    "N2": 561,
+    "N3": 170,
+    "REM": 232
+   },
+   "movement_epochs_kept": 11,
+   "movement_epochs_all": 11,
+   "unknown_epochs_kept": 0
+  },
+  "SC4092": {
+   "epochs_kept": 1116,
+   "stage_counts": {
+    "W": 139,
+    "N1": 81,
+    "N2": 512,
+    "N3": 107,
+    "REM": 265
+   },
+   "movement_epochs_kept": 12,
+   "movement_epochs_all": 12,
+   "unknown_epochs_kept": 0
+  },
+  "SC4101": {
+   "epochs_kept": 1105,
+   "stage_counts": {
+    "W": 155,
+    "N1": 65,
+    "N2": 671,
+    "N3": 6,
+    "REM": 207
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4102": {
+   "epochs_kept": 1093,
+   "stage_counts": {
+    "W": 144,
+    "N1": 117,
+    "N2": 607,
+    "N3": 25,
+    "REM": 199
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4111": {
+   "epochs_kept": 929,
+   "stage_counts": {
+    "W": 126,
+    "N1": 13,
+    "N2": 502,
+    "N3": 129,
+    "REM": 158
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4112": {
+   "epochs_kept": 802,
+   "stage_counts": {
+    "W": 126,
+    "N1": 18,
+    "N2": 396,
+    "N3": 111,
+    "REM": 151
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4121": {
+   "epochs_kept": 1052,
+   "stage_counts": {
+    "W": 176,
+    "N1": 48,
+    "N2": 463,
+    "N3": 107,
+    "REM": 258
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4122": {
+   "epochs_kept": 977,
+   "stage_counts": {
+    "W": 290,
+    "N1": 121,
+    "N2": 287,
+    "N3": 80,
+    "REM": 199
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4131": {
+   "epochs_kept": 1028,
+   "stage_counts": {
+    "W": 155,
+    "N1": 57,
+    "N2": 497,
+    "N3": 147,
+    "REM": 172
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4141": {
+   "epochs_kept": 1004,
+   "stage_counts": {
+    "W": 187,
+    "N1": 29,
+    "N2": 404,
+    "N3": 151,
+    "REM": 233
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4142": {
+   "epochs_kept": 952,
+   "stage_counts": {
+    "W": 181,
+    "N1": 27,
+    "N2": 386,
+    "N3": 145,
+    "REM": 213
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4151": {
+   "epochs_kept": 956,
+   "stage_counts": {
+    "W": 172,
+    "N1": 41,
+    "N2": 354,
+    "N3": 177,
+    "REM": 208
+   },
+   "movement_epochs_kept": 4,
+   "movement_epochs_all": 4,
+   "unknown_epochs_kept": 0
+  },
+  "SC4152": {
+   "epochs_kept": 1767,
+   "stage_counts": {
+    "W": 807,
+    "N1": 47,
+    "N2": 438,
+    "N3": 178,
+    "REM": 292
+   },
+   "movement_epochs_kept": 5,
+   "movement_epochs_all": 5,
+   "unknown_epochs_kept": 0
+  },
+  "SC4161": {
+   "epochs_kept": 1149,
+   "stage_counts": {
+    "W": 216,
+    "N1": 55,
+    "N2": 448,
+    "N3": 165,
+    "REM": 260
+   },
+   "movement_epochs_kept": 5,
+   "movement_epochs_all": 5,
+   "unknown_epochs_kept": 0
+  },
+  "SC4162": {
+   "epochs_kept": 1005,
+   "stage_counts": {
+    "W": 179,
+    "N1": 42,
+    "N2": 459,
+    "N3": 128,
+    "REM": 195
+   },
+   "movement_epochs_kept": 2,
+   "movement_epochs_all": 2,
+   "unknown_epochs_kept": 0
+  },
+  "SC4171": {
+   "epochs_kept": 1003,
+   "stage_counts": {
+    "W": 176,
+    "N1": 21,
+    "N2": 328,
+    "N3": 215,
+    "REM": 262
+   },
+   "movement_epochs_kept": 1,
+   "movement_epochs_all": 1,
+   "unknown_epochs_kept": 0
+  },
+  "SC4172": {
+   "epochs_kept": 1777,
+   "stage_counts": {
+    "W": 689,
+    "N1": 44,
+    "N2": 687,
+    "N3": 188,
+    "REM": 165
+   },
+   "movement_epochs_kept": 4,
+   "movement_epochs_all": 4,
+   "unknown_epochs_kept": 0
+  },
+  "SC4181": {
+   "epochs_kept": 964,
+   "stage_counts": {
+    "W": 138,
+    "N1": 29,
+    "N2": 388,
+    "N3": 291,
+    "REM": 118
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4182": {
+   "epochs_kept": 920,
+   "stage_counts": {
+    "W": 147,
+    "N1": 151,
+    "N2": 290,
+    "N3": 216,
+    "REM": 116
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4191": {
+   "epochs_kept": 1535,
+   "stage_counts": {
+    "W": 188,
+    "N1": 118,
+    "N2": 833,
+    "N3": 110,
+    "REM": 286
+   },
+   "movement_epochs_kept": 0,
+   "movement_epochs_all": 0,
+   "unknown_epochs_kept": 0
+  },
+  "SC4192": {
+   "epochs_kept": 1279,
+   "stage_counts": {
+    "W": 376,
+    "N1": 72,
+    "N2": 434,
+    "N3": 60,
+    "REM": 332
+   },
+   "movement_epochs_kept": 5,
+   "movement_epochs_all": 5,
+   "unknown_epochs_kept": 0
+  }
+ },
+ "n_nights": 39,
+ "n_subjects": 20,
+ "totals": {
+  "W": 8284,
+  "N1": 2804,
+  "N2": 17799,
+  "N3": 5703,
+  "REM": 7717,
+  "movement": 61
+ }
+}

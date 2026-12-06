@@ -1,0 +1,137 @@
+
+=== S1  M=3, informative quality (kappa=2), 50% of changes co-occur with a burst   (35 s)
+method                     clean-stable corrupted-stable   clean-changing corrupted-changi          overall delay|clean chan delay|corrupted       risk@80%cov
+raw (no time)               0.983±0.000      0.684±0.003      0.984±0.000      0.672±0.002      0.880±0.001      0.020±0.003      0.574±0.015      0.051±0.001
+HMM (fused)                 0.998±0.000      0.804±0.001      0.988±0.000      0.693±0.003      0.920±0.001      0.060±0.004      0.876±0.019      0.021±0.000
+EMA (fused)                 0.998±0.000      0.800±0.001      0.969±0.002      0.644±0.003      0.913±0.001      0.162±0.006      0.937±0.012      0.019±0.000
+BRD (fused, ours-v1)        0.998±0.000      0.901±0.001      0.868±0.003      0.507±0.003      0.916±0.001      0.786±0.012      1.819±0.012      0.016±0.001
+Gated-HMM (fused)           0.998±0.000      0.952±0.001      0.840±0.002      0.318±0.004      0.908±0.001      0.888±0.018      2.967±0.025      0.018±0.001
+CAF (per-channel)           0.999±0.000      0.979±0.000      0.980±0.000      0.831±0.004      0.976±0.001      0.109±0.006      0.592±0.023      0.001±0.000
+CAF w/o quality             0.999±0.000      0.940±0.001      0.971±0.001      0.705±0.004      0.954±0.001      0.163±0.009      1.064±0.023      0.005±0.000
+Oracle (true c)             0.998±0.000      0.996±0.000      0.989±0.000      0.905±0.002      0.988±0.000      0.058±0.004      0.350±0.010      0.000±0.000
+v3 +quality                 0.998±0.000      0.985±0.001      0.983±0.001      0.841±0.004      0.979±0.001      0.092±0.006      0.582±0.021      0.001±0.000
+v3 label-free               0.998±0.000      0.946±0.005      0.974±0.002      0.714±0.013      0.956±0.001      0.128±0.006      1.156±0.089      0.006±0.000
+  v3 +quality: alpha=0.037, beta=0.237, bursts=22735.000, detect=0.653, isolate|detected=0.872, alarm_precision=0.982, EMIT=0.965, DEFER-SENSOR=0.015, DEFER-INCONSISTENT=0.008, DEFER-AMBIGUOUS=0.012, acc|EMIT=0.991, coverage|corrupted=0.917, acc|EMIT,corrupted=0.975, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=384.382
+  v3 label-free: alpha=0.040, beta=0.500, bursts=22735.000, detect=0.610, isolate|detected=0.876, alarm_precision=0.908, EMIT=0.955, DEFER-SENSOR=0.015, DEFER-INCONSISTENT=0.005, DEFER-AMBIGUOUS=0.024, acc|EMIT=0.974, coverage|corrupted=0.890, acc|EMIT,corrupted=0.921, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=386.763
+
+=== S2  M=3, UNinformative quality (kappa=0)   (76 s)
+method                     clean-stable corrupted-stable   clean-changing corrupted-changi          overall delay|clean chan delay|corrupted       risk@80%cov
+raw (no time)               0.983±0.000      0.684±0.003      0.984±0.000      0.672±0.002      0.880±0.001      0.020±0.003      0.574±0.015      0.051±0.001
+HMM (fused)                 0.998±0.000      0.804±0.001      0.988±0.000      0.693±0.003      0.920±0.001      0.060±0.004      0.876±0.019      0.021±0.000
+EMA (fused)                 0.998±0.000      0.800±0.001      0.969±0.002      0.644±0.003      0.913±0.001      0.162±0.006      0.937±0.012      0.019±0.000
+BRD (fused, ours-v1)        0.998±0.000      0.902±0.000      0.822±0.002      0.507±0.002      0.913±0.001      1.031±0.011      1.849±0.027      0.021±0.001
+Gated-HMM (fused)           0.997±0.000      0.929±0.001      0.801±0.002      0.467±0.003      0.913±0.001      1.097±0.021      2.197±0.025      0.015±0.000
+CAF (per-channel)           0.999±0.000      0.940±0.001      0.971±0.001      0.705±0.004      0.954±0.001      0.163±0.009      1.064±0.023      0.005±0.000
+CAF w/o quality             0.999±0.000      0.940±0.001      0.971±0.001      0.705±0.004      0.954±0.001      0.163±0.009      1.064±0.023      0.005±0.000
+Oracle (true c)             0.998±0.000      0.996±0.000      0.989±0.000      0.905±0.002      0.988±0.000      0.058±0.004      0.350±0.010      0.000±0.000
+v3 +quality                 0.997±0.000      0.952±0.001      0.965±0.001      0.684±0.007      0.953±0.001      0.156±0.008      1.366±0.051      0.007±0.000
+v3 label-free               0.998±0.000      0.946±0.005      0.974±0.002      0.714±0.013      0.956±0.001      0.128±0.006      1.156±0.089      0.006±0.000
+  v3 +quality: alpha=0.037, beta=0.237, bursts=22735.000, detect=0.587, isolate|detected=0.891, alarm_precision=0.903, EMIT=0.952, DEFER-SENSOR=0.017, DEFER-INCONSISTENT=0.010, DEFER-AMBIGUOUS=0.021, acc|EMIT=0.974, coverage|corrupted=0.887, acc|EMIT,corrupted=0.920, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=387.460
+  v3 label-free: alpha=0.040, beta=0.500, bursts=22735.000, detect=0.610, isolate|detected=0.876, alarm_precision=0.908, EMIT=0.955, DEFER-SENSOR=0.015, DEFER-INCONSISTENT=0.005, DEFER-AMBIGUOUS=0.024, acc|EMIT=0.974, coverage|corrupted=0.890, acc|EMIT,corrupted=0.921, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=386.763
+
+=== S3  M=1 single channel (theory: no escape)   (90 s)
+method                     clean-stable corrupted-stable   clean-changing corrupted-changi          overall delay|clean chan delay|corrupted       risk@80%cov
+raw (no time)               0.956±0.001      0.084±0.002      0.954±0.001      0.119±0.003      0.811±0.001      0.046±0.005      3.012±0.052      0.148±0.002
+HMM (fused)                 0.992±0.000      0.116±0.001      0.956±0.001      0.112±0.002      0.840±0.001      0.163±0.006      3.276±0.049      0.120±0.001
+EMA (fused)                 0.990±0.000      0.151±0.002      0.934±0.001      0.106±0.003      0.838±0.002      0.254±0.013      3.296±0.067      0.101±0.001
+BRD (fused, ours-v1)        0.990±0.000      0.793±0.002      0.758±0.001      0.078±0.003      0.877±0.001      1.092±0.008      4.278±0.055      0.062±0.000
+Gated-HMM (fused)           0.992±0.000      0.563±0.004      0.881±0.001      0.096±0.003      0.871±0.001      0.526±0.009      3.838±0.048      0.043±0.002
+CAF (per-channel)           0.992±0.000      0.563±0.004      0.881±0.001      0.096±0.003      0.871±0.001      0.526±0.009      3.838±0.048      0.043±0.002
+CAF w/o quality             0.978±0.000      0.358±0.003      0.727±0.001      0.095±0.002      0.827±0.001      1.131±0.029      4.268±0.053      0.089±0.001
+Oracle (true c)             0.996±0.000      0.919±0.002      0.961±0.001      0.086±0.002      0.914±0.000      0.162±0.006      3.774±0.046      0.003±0.001
+v3 +quality                 0.988±0.000      0.632±0.004      0.862±0.001      0.091±0.003      0.873±0.001      0.410±0.004      4.205±0.062      0.038±0.001
+v3 label-free               0.992±0.000      0.149±0.001      0.936±0.001      0.106±0.002      0.840±0.001      0.238±0.001      3.390±0.055      0.101±0.002
+  v3 +quality: alpha=0.050, beta=0.235, bursts=9871.667, detect=0.000, isolate|detected=0.000, alarm_precision=0.000, EMIT=0.832, DEFER-SENSOR=0.000, DEFER-INCONSISTENT=0.090, DEFER-AMBIGUOUS=0.079, acc|EMIT=0.949, coverage|corrupted=0.348, acc|EMIT,corrupted=0.311, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=400.000
+  v3 label-free: alpha=0.020, beta=0.500, bursts=9871.667, detect=0.000, isolate|detected=0.000, alarm_precision=0.000, EMIT=0.879, DEFER-SENSOR=0.000, DEFER-INCONSISTENT=0.000, DEFER-AMBIGUOUS=0.121, acc|EMIT=0.885, coverage|corrupted=0.652, acc|EMIT,corrupted=0.098, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=400.000
+
+=== S4  M=3, COMMON-MODE corruption (theory: back to M=1)   (128 s)
+method                     clean-stable corrupted-stable   clean-changing corrupted-changi          overall delay|clean chan delay|corrupted       risk@80%cov
+raw (no time)               0.983±0.000      0.302±0.002      0.983±0.001      0.290±0.002      0.832±0.001      0.018±0.001      2.712±0.030      0.123±0.001
+HMM (fused)                 0.998±0.000      0.292±0.004      0.985±0.000      0.256±0.003      0.837±0.001      0.065±0.002      3.157±0.038      0.105±0.001
+EMA (fused)                 0.998±0.000      0.340±0.003      0.960±0.002      0.255±0.003      0.841±0.001      0.196±0.009      3.085±0.048      0.081±0.002
+BRD (fused, ours-v1)        0.994±0.000      0.836±0.002      0.885±0.002      0.138±0.002      0.882±0.001      0.584±0.023      4.370±0.038      0.049±0.000
+Gated-HMM (fused)           0.996±0.000      0.873±0.001      0.798±0.001      0.108±0.002      0.879±0.001      1.067±0.014      4.706±0.039      0.037±0.001
+CAF (per-channel)           0.998±0.000      0.599±0.002      0.974±0.001      0.315±0.002      0.881±0.001      0.126±0.003      3.019±0.016      0.033±0.000
+CAF w/o quality             0.997±0.000      0.313±0.005      0.955±0.002      0.209±0.000      0.833±0.001      0.216±0.007      3.669±0.031      0.090±0.001
+Oracle (true c)             0.998±0.000      0.978±0.001      0.987±0.001      0.415±0.002      0.938±0.000      0.062±0.001      2.596±0.020      0.000±0.000
+v3 +quality                 0.997±0.000      0.528±0.001      0.976±0.001      0.296±0.001      0.870±0.001      0.102±0.002      3.150±0.013      0.039±0.000
+v3 label-free               0.996±0.000      0.280±0.003      0.978±0.000      0.237±0.002      0.832±0.001      0.087±0.001      3.489±0.018      0.109±0.001
+  v3 +quality: alpha=0.049, beta=0.235, bursts=29280.333, detect=0.185, isolate|detected=0.733, alarm_precision=0.918, EMIT=0.922, DEFER-SENSOR=0.021, DEFER-INCONSISTENT=0.045, DEFER-AMBIGUOUS=0.012, acc|EMIT=0.908, coverage|corrupted=0.688, acc|EMIT,corrupted=0.442, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=384.553
+  v3 label-free: alpha=0.005, beta=0.500, bursts=29280.333, detect=0.182, isolate|detected=0.632, alarm_precision=0.818, EMIT=0.955, DEFER-SENSOR=0.010, DEFER-INCONSISTENT=0.001, DEFER-AMBIGUOUS=0.033, acc|EMIT=0.853, coverage|corrupted=0.844, acc|EMIT,corrupted=0.246, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=384.187
+
+=== S5  = S1 data, v3 label-free (no quality input) vs v2 with quality   (140 s)
+method                     clean-stable corrupted-stable   clean-changing corrupted-changi          overall delay|clean chan delay|corrupted       risk@80%cov
+raw (no time)               0.983±0.000      0.684±0.003      0.984±0.000      0.672±0.002      0.880±0.001      0.020±0.003      0.574±0.015      0.051±0.001
+HMM (fused)                 0.998±0.000      0.804±0.001      0.988±0.000      0.693±0.003      0.920±0.001      0.060±0.004      0.876±0.019      0.021±0.000
+EMA (fused)                 0.998±0.000      0.800±0.001      0.969±0.002      0.644±0.003      0.913±0.001      0.162±0.006      0.937±0.012      0.019±0.000
+BRD (fused, ours-v1)        0.998±0.000      0.901±0.001      0.868±0.003      0.507±0.003      0.916±0.001      0.786±0.012      1.819±0.012      0.016±0.001
+Gated-HMM (fused)           0.998±0.000      0.952±0.001      0.840±0.002      0.318±0.004      0.908±0.001      0.888±0.018      2.967±0.025      0.018±0.001
+CAF (per-channel)           0.999±0.000      0.979±0.000      0.980±0.000      0.831±0.004      0.976±0.001      0.109±0.006      0.592±0.023      0.001±0.000
+CAF w/o quality             0.999±0.000      0.940±0.001      0.971±0.001      0.705±0.004      0.954±0.001      0.163±0.009      1.064±0.023      0.005±0.000
+Oracle (true c)             0.998±0.000      0.996±0.000      0.989±0.000      0.905±0.002      0.988±0.000      0.058±0.004      0.350±0.010      0.000±0.000
+v3 label-free               0.998±0.000      0.946±0.005      0.974±0.002      0.714±0.013      0.956±0.001      0.128±0.006      1.156±0.089      0.006±0.000
+  v3 label-free: alpha=0.040, beta=0.500, bursts=22735.000, detect=0.610, isolate|detected=0.876, alarm_precision=0.908, EMIT=0.955, DEFER-SENSOR=0.015, DEFER-INCONSISTENT=0.005, DEFER-AMBIGUOUS=0.024, acc|EMIT=0.974, coverage|corrupted=0.890, acc|EMIT,corrupted=0.921, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=386.763
+
+=== S6  = S2 with LONG bursts (10-40 steps), no quality (plan 5.4 regime)   (160 s)
+method                     clean-stable corrupted-stable   clean-changing corrupted-changi          overall delay|clean chan delay|corrupted       risk@80%cov
+raw (no time)               0.983±0.000      0.669±0.001      0.983±0.001      0.651±0.000      0.819±0.000      0.017±0.001      0.923±0.017      0.106±0.001
+HMM (fused)                 0.998±0.000      0.747±0.000      0.986±0.001      0.669±0.001      0.858±0.001      0.061±0.003      1.472±0.030      0.069±0.000
+EMA (fused)                 0.999±0.000      0.730±0.001      0.955±0.002      0.634±0.001      0.845±0.000      0.192±0.010      1.364±0.021      0.072±0.000
+BRD (fused, ours-v1)        0.998±0.000      0.728±0.000      0.975±0.002      0.643±0.001      0.846±0.001      0.096±0.011      1.302±0.029      0.072±0.000
+Gated-HMM (fused)           0.996±0.000      0.801±0.000      0.597±0.002      0.380±0.001      0.820±0.000      1.952±0.004      3.825±0.033      0.096±0.000
+CAF (per-channel)           0.999±0.000      0.869±0.001      0.949±0.001      0.651±0.002      0.901±0.001      0.242±0.006      1.975±0.031      0.033±0.000
+CAF w/o quality             0.999±0.000      0.869±0.001      0.949±0.001      0.651±0.002      0.901±0.001      0.242±0.006      1.975±0.031      0.033±0.000
+Oracle (true c)             0.999±0.000      0.988±0.000      0.986±0.001      0.880±0.002      0.978±0.000      0.060±0.003      0.619±0.015      0.000±0.000
+v3 label-free               0.998±0.000      0.853±0.001      0.982±0.001      0.716±0.001      0.904±0.000      0.082±0.003      1.875±0.016      0.041±0.001
+  v3 label-free: alpha=0.005, beta=0.500, bursts=14349.000, detect=0.931, isolate|detected=0.663, alarm_precision=0.827, EMIT=0.949, DEFER-SENSOR=0.022, DEFER-INCONSISTENT=0.007, DEFER-AMBIGUOUS=0.022, acc|EMIT=0.926, coverage|corrupted=0.910, acc|EMIT,corrupted=0.850, clean_alarm_events_per_channel_step=0.000, clean_mean_first_alarm_capped400=384.187
+
+X2 part 1: ERASE v3 on the synthetic scenarios of synth.py (3 seeds x 3000 test streams; T = 80, S6 T = 160).
+v2 = 'CAF (per-channel)' (uses quality); v2-noq = 'CAF w/o quality' (base rate only). v3+q: burst prior
+from dev fault labels + exact quality LR. v3-free: no quality, burst prior tuned on dev STATE accuracy.
+
+S1 clean-stable        v2 0.999  v2-noq 0.999  v3+q 0.998 (-0.000 vs v2)  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.998  oracle 0.998
+S1 corrupted-stable    v2 0.979  v2-noq 0.940  v3+q 0.985 (+0.006 vs v2)  v3-free 0.946 (+0.006 vs v2-noq)  gated-HMM 0.952  oracle 0.996
+S1 clean-changing      v2 0.980  v2-noq 0.971  v3+q 0.983 (+0.003 vs v2)  v3-free 0.974 (+0.004 vs v2-noq)  gated-HMM 0.840  oracle 0.989
+S1 corrupted-changing  v2 0.831  v2-noq 0.705  v3+q 0.841 (+0.011 vs v2)  v3-free 0.714 (+0.009 vs v2-noq)  gated-HMM 0.318  oracle 0.905
+S1 overall             v2 0.976  v2-noq 0.954  v3+q 0.979 (+0.003 vs v2)  v3-free 0.956 (+0.002 vs v2-noq)  gated-HMM 0.908  oracle 0.988
+
+S2 clean-stable        v2 0.999  v2-noq 0.999  v3+q 0.997 (-0.002 vs v2)  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.997  oracle 0.998
+S2 corrupted-stable    v2 0.940  v2-noq 0.940  v3+q 0.952 (+0.012 vs v2)  v3-free 0.946 (+0.006 vs v2-noq)  gated-HMM 0.929  oracle 0.996
+S2 clean-changing      v2 0.971  v2-noq 0.971  v3+q 0.965 (-0.006 vs v2)  v3-free 0.974 (+0.004 vs v2-noq)  gated-HMM 0.801  oracle 0.989
+S2 corrupted-changing  v2 0.705  v2-noq 0.705  v3+q 0.684 (-0.021 vs v2)  v3-free 0.714 (+0.009 vs v2-noq)  gated-HMM 0.467  oracle 0.905
+S2 overall             v2 0.954  v2-noq 0.954  v3+q 0.953 (-0.001 vs v2)  v3-free 0.956 (+0.002 vs v2-noq)  gated-HMM 0.913  oracle 0.988
+
+S3 clean-stable        v2 0.992  v2-noq 0.978  v3+q 0.988 (-0.003 vs v2)  v3-free 0.992 (+0.014 vs v2-noq)  gated-HMM 0.992  oracle 0.996
+S3 corrupted-stable    v2 0.563  v2-noq 0.358  v3+q 0.632 (+0.069 vs v2)  v3-free 0.149 (-0.209 vs v2-noq)  gated-HMM 0.563  oracle 0.919
+S3 clean-changing      v2 0.881  v2-noq 0.727  v3+q 0.862 (-0.019 vs v2)  v3-free 0.936 (+0.209 vs v2-noq)  gated-HMM 0.881  oracle 0.961
+S3 corrupted-changing  v2 0.096  v2-noq 0.095  v3+q 0.091 (-0.005 vs v2)  v3-free 0.106 (+0.011 vs v2-noq)  gated-HMM 0.096  oracle 0.086
+S3 overall             v2 0.871  v2-noq 0.827  v3+q 0.873 (+0.002 vs v2)  v3-free 0.840 (+0.014 vs v2-noq)  gated-HMM 0.871  oracle 0.914
+
+S4 clean-stable        v2 0.998  v2-noq 0.997  v3+q 0.997 (-0.001 vs v2)  v3-free 0.996 (-0.001 vs v2-noq)  gated-HMM 0.996  oracle 0.998
+S4 corrupted-stable    v2 0.599  v2-noq 0.313  v3+q 0.528 (-0.071 vs v2)  v3-free 0.280 (-0.033 vs v2-noq)  gated-HMM 0.873  oracle 0.978
+S4 clean-changing      v2 0.974  v2-noq 0.955  v3+q 0.976 (+0.002 vs v2)  v3-free 0.978 (+0.022 vs v2-noq)  gated-HMM 0.798  oracle 0.987
+S4 corrupted-changing  v2 0.315  v2-noq 0.209  v3+q 0.296 (-0.019 vs v2)  v3-free 0.237 (+0.028 vs v2-noq)  gated-HMM 0.108  oracle 0.415
+S4 overall             v2 0.881  v2-noq 0.833  v3+q 0.870 (-0.011 vs v2)  v3-free 0.832 (-0.000 vs v2-noq)  gated-HMM 0.879  oracle 0.938
+
+S5 clean-stable        v2 0.999  v2-noq 0.999  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.998  oracle 0.998
+S5 corrupted-stable    v2 0.979  v2-noq 0.940  v3-free 0.946 (+0.006 vs v2-noq)  gated-HMM 0.952  oracle 0.996
+S5 clean-changing      v2 0.980  v2-noq 0.971  v3-free 0.974 (+0.004 vs v2-noq)  gated-HMM 0.840  oracle 0.989
+S5 corrupted-changing  v2 0.831  v2-noq 0.705  v3-free 0.714 (+0.009 vs v2-noq)  gated-HMM 0.318  oracle 0.905
+S5 overall             v2 0.976  v2-noq 0.954  v3-free 0.956 (+0.002 vs v2-noq)  gated-HMM 0.908  oracle 0.988
+
+S6 clean-stable        v2 0.999  v2-noq 0.999  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.996  oracle 0.999
+S6 corrupted-stable    v2 0.869  v2-noq 0.869  v3-free 0.853 (-0.016 vs v2-noq)  gated-HMM 0.801  oracle 0.988
+S6 clean-changing      v2 0.949  v2-noq 0.949  v3-free 0.982 (+0.033 vs v2-noq)  gated-HMM 0.597  oracle 0.986
+S6 corrupted-changing  v2 0.651  v2-noq 0.651  v3-free 0.716 (+0.065 vs v2-noq)  gated-HMM 0.380  oracle 0.880
+S6 overall             v2 0.901  v2-noq 0.901  v3-free 0.904 (+0.004 vs v2-noq)  gated-HMM 0.820  oracle 0.978
+
+S1 v3 +quality    alpha=0.037 beta=0.24 | alarms (h = log 100): detect=0.653 isolate=0.872 precision=0.982 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.965 acc|EMIT=0.991 D-SENSOR=0.015 D-INCONS=0.008 D-AMBIG=0.012
+S1 v3 label-free  alpha=0.040 beta=0.50 | alarms (h = log 100): detect=0.610 isolate=0.876 precision=0.908 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.974 D-SENSOR=0.015 D-INCONS=0.005 D-AMBIG=0.024
+S2 v3 +quality    alpha=0.037 beta=0.24 | alarms (h = log 100): detect=0.587 isolate=0.891 precision=0.903 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.952 acc|EMIT=0.974 D-SENSOR=0.017 D-INCONS=0.010 D-AMBIG=0.021
+S2 v3 label-free  alpha=0.040 beta=0.50 | alarms (h = log 100): detect=0.610 isolate=0.876 precision=0.908 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.974 D-SENSOR=0.015 D-INCONS=0.005 D-AMBIG=0.024
+S3 v3 +quality    alpha=0.050 beta=0.24 | alarms (h = log 100): detect=0.000 isolate=0.000 precision=0.000 clean-stream events/ch-step=0.0000 (bound ~0.01) | E7 at tau 0.9: EMIT=0.832 acc|EMIT=0.949 D-SENSOR=0.000 D-INCONS=0.090 D-AMBIG=0.079
+S3 v3 label-free  alpha=0.020 beta=0.50 | alarms (h = log 100): detect=0.000 isolate=0.000 precision=0.000 clean-stream events/ch-step=0.0000 (bound ~0.01) | E7 at tau 0.9: EMIT=0.879 acc|EMIT=0.885 D-SENSOR=0.000 D-INCONS=0.000 D-AMBIG=0.121
+S4 v3 +quality    alpha=0.049 beta=0.24 | alarms (h = log 100): detect=0.185 isolate=0.733 precision=0.918 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.922 acc|EMIT=0.908 D-SENSOR=0.021 D-INCONS=0.045 D-AMBIG=0.012
+S4 v3 label-free  alpha=0.005 beta=0.50 | alarms (h = log 100): detect=0.182 isolate=0.632 precision=0.818 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.853 D-SENSOR=0.010 D-INCONS=0.001 D-AMBIG=0.033
+S5 v3 label-free  alpha=0.040 beta=0.50 | alarms (h = log 100): detect=0.610 isolate=0.876 precision=0.908 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.974 D-SENSOR=0.015 D-INCONS=0.005 D-AMBIG=0.024
+S6 v3 label-free  alpha=0.005 beta=0.50 | alarms (h = log 100): detect=0.931 isolate=0.663 precision=0.827 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.949 acc|EMIT=0.926 D-SENSOR=0.022 D-INCONS=0.007 D-AMBIG=0.022

@@ -1,0 +1,26 @@
+X1 summary (seed 2027)
+
+T1 errors and erasures: observed class == predicted class in 110/110 cells (M = [2, 3, 4, 5, 6, 7])
+T2 Le Cam wall (M=1): informative quality: best advantage - bound = -0.048 .. -0.028 (all below); no quality (bound = 0, identical data laws): +0.001 .. +0.026 = noise + best-of-10 selection (n = 40000 recheck: max +0.006); M = 3, no quality: advantage = 1.000
+T3a validity with persistent states: min ARL / e^h = 1.26 over 72 (M, a, rho, h) settings (must be >= 1; ARL is a lower bound, runs capped)
+T3b codeword faults: alarm rate codeword - clean over 72 settings: mean +0.0012, SD 0.021, max |.| 0.080 (SE of one difference <= 0.029; the max of 72 is expected near 2.5-3 SE) -> no detectable effect
+T3c isolation at h = log 1000 (fraction of alarms that name channel 0 alone; ties count as failures):
+    rho = 0.01: M = 2 -> 0.63-0.68;  M >= 3 -> 0.95-1.00
+    rho = 0.05: M = 2 -> 0.49-0.50;  M >= 3 -> 0.95-1.00
+    rho = 0.2: M = 2 -> 0.35-0.44;  M >= 3 -> 0.94-0.99
+    rho = 0.75: M = 2 -> 0.00-0.00;  M >= 3 -> 0.94-0.99
+    M = 2: states redrawn each step (rho = 0.75) -> the two syndromes are identical, every alarm is a tie (0.00), exactly as T3c says. With persistent states the clean channel continues the shared pre-fault history while the faulty one breaks from it at onset: weak isolating evidence (<= 0.68), never the reliable isolation of M >= 3
+T3d slope law: fitted slope x L_cond over 24 settings: 0.85 .. 1.16 (median 0.98); theory = 1
+T3d naive level law delay / (h/L): 0.88 .. 16.13; it fails when states persist, because a mimic often shows the true state for long stretches (no task-level evidence)
+    intercept C = delay - h/L at rho = 0.01: median 17.1 steps (range 11.6 .. 20.5)
+    intercept C = delay - h/L at rho = 0.05: median 5.0 steps (range 3.9 .. 6.6)
+    intercept C = delay - h/L at rho = 0.2: median 1.8 steps (range -1.9 .. 2.2)
+    intercept C = delay - h/L at rho = 0.75: median 0.1 steps (range -5.1 .. 0.9)
+
+Ladder (a = 1, rho = 0.05, h = log 100, 100-step window):
+    M=1  detect 0.00 (clean false alarms 0.00)  isolate -  correct(e=1) 0.00  correct(e=1,s=1) -
+    M=2  detect 1.00 (clean false alarms 0.04)  isolate 0.55  correct(e=1) 0.01  correct(e=1,s=1) 0.00
+    M=3  detect 1.00 (clean false alarms 0.08)  isolate 0.90  correct(e=1) 0.98  correct(e=1,s=1) 0.01
+    M=4  detect 1.00 (clean false alarms 0.14)  isolate 0.96  correct(e=1) 1.00  correct(e=1,s=1) 0.98
+    M=5  detect 1.00 (clean false alarms 0.17)  isolate 0.98  correct(e=1) 1.00  correct(e=1,s=1) 1.00
+    M=6  detect 1.00 (clean false alarms 0.22)  isolate 0.97  correct(e=1) 1.00  correct(e=1,s=1) 1.00

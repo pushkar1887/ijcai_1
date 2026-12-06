@@ -1,0 +1,4 @@
+X8 post-hoc M = 2 check (ERASE v3.1 critic, every pair containing the faulty group, both schedules)
+isolation by family (isolated / alarmed): bias 0.773 (163/211)  drift 0.573 (43/75)  stuck 0.576 (53/92)  precision 0.714 (65/91)
+mean tempered pairwise log e over faulty windows: faulty group as TARGET +0.107, as PARTNER +0.084  (n = 2500 pair-episodes)
+share of pair-episodes where the target direction is larger: 0.616

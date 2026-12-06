@@ -1,0 +1,59 @@
+X6-v1 (PTT syndrome) CinC 2015, 750 test records over 5 folds (split by record; no patient IDs). Keep alarm iff P(present) >= tau (TPR >= 0.95 on val) or mismatch (M >= 3). c* per fold: ERASE v3 (PTT): [0.12, 0.05, 0.12, 0.18, 0.12]; ERASE v3.1 (PTT): [0.35, 0.18, 0.25, 0.5, 0.35]; ERASE v3 (z): [1.0, 0.7, 1.0, 1.0, 1.0]
+
+method                    TPR    TNR   score   per alarm type TNR (TPR)
+Monitor (keep all)      1.000  0.000    39.2   Asysto 0.00 (1.00)  Bradyc 0.00 (1.00)  Tachyc 0.00 (1.00)  Ventri 0.00 (1.00)  Ventri 0.00 (1.00)
+SQI rule                0.483  0.739    35.3   Asysto 0.75 (0.59)  Bradyc 0.86 (0.39)  Tachyc 0.56 (0.66)  Ventri 0.73 (0.22)  Ventri 0.67 (0.67)
+Flags-only fused        0.949  0.507    63.0   Asysto 0.76 (1.00)  Bradyc 0.74 (0.93)  Tachyc 0.89 (0.95)  Ventri 0.35 (0.94)  Ventri 0.50 (0.83)
+ERASE v3 (PTT)          0.949  0.509    63.1   Asysto 0.72 (1.00)  Bradyc 0.77 (0.98)  Tachyc 0.89 (0.94)  Ventri 0.37 (0.94)  Ventri 0.50 (0.83)
+ERASE v3.1 (PTT)        0.949  0.513    63.3   Asysto 0.73 (1.00)  Bradyc 0.79 (0.96)  Tachyc 0.89 (0.95)  Ventri 0.37 (0.93)  Ventri 0.52 (0.83)
+ERASE v3 (z)            0.942  0.491    61.2   Asysto 0.72 (1.00)  Bradyc 0.77 (0.93)  Tachyc 0.67 (0.94)  Ventri 0.35 (0.94)  Ventri 0.48 (0.83)
+(positives 294, negatives 456)
+
+ERASE v3 (PTT): suppressed false alarms 232
+   2-pulse records: 72 suppressed; exactly one role suspect 0.21; codes {0: 55, 1: 15, 2: 2}
+   1-pulse records: 159 suppressed; exactly one role suspect 0.04; codes {0: 137, 1: 0, 2: 22}
+   named causes: {'ECG': 8, 'ABP': 7, 'PLETH': 6}; ECG share 0.38
+   DEFER-AMBIGUOUS (mismatch, alarm kept): 0 records
+ERASE v3.1 (PTT): suppressed false alarms 234
+   2-pulse records: 71 suppressed; exactly one role suspect 0.24; codes {0: 52, 1: 17, 2: 2}
+   1-pulse records: 162 suppressed; exactly one role suspect 0.04; codes {0: 143, 1: 0, 2: 19}
+   named causes: {'ECG': 10, 'ABP': 7, 'PLETH': 6}; ECG share 0.43
+   DEFER-AMBIGUOUS (mismatch, alarm kept): 0 records
+ERASE v3 (z): suppressed false alarms 224
+   2-pulse records: 71 suppressed; exactly one role suspect 0.31; codes {0: 47, 1: 22, 2: 2}
+   1-pulse records: 152 suppressed; exactly one role suspect 0.07; codes {0: 142, 1: 0, 2: 10}
+   named causes: {'ECG': 10, 'ABP': 13, 'PLETH': 9}; ECG share 0.31
+   DEFER-AMBIGUOUS (mismatch, alarm kept): 1 records
+
+PTT self-check per fold: measurement sd (ms) and mean log e per step on the clean VALIDATION 30-90 s segments (should be <= 0):
+   fold 0: sd 01 4.2, 02 14.7, 12 25.2 | mean log e ECG-ABP -1.721, ECG-PLETH -0.921, ABP-PLETH -0.484
+   fold 1: sd 01 4.2, 02 12.6, 12 25.2 | mean log e ECG-ABP -2.091, ECG-PLETH -0.790, ABP-PLETH -0.586
+   fold 2: sd 01 4.2, 02 12.6, 12 23.1 | mean log e ECG-ABP -1.834, ECG-PLETH -0.946, ABP-PLETH -0.784
+   fold 3: sd 01 4.2, 02 12.6, 12 23.1 | mean log e ECG-ABP -1.885, ECG-PLETH -1.139, ABP-PLETH -0.415
+   fold 4: sd 01 4.2, 02 12.6, 12 23.1 | mean log e ECG-ABP -1.681, ECG-PLETH -1.016, ABP-PLETH -0.297
+
+Injected isolation test (fault in the last 20 s of the 30-90 s segment; outcome at the last step):
+   ERASE v3 (PTT)       M=3 fault on ECG   n= 201  isolated 0.02  wrong 0.11  multiple 0.04  missed 0.83
+   ERASE v3 (PTT)       M=3 fault on ABP   n= 201  isolated 0.12  wrong 0.03  multiple 0.05  missed 0.79
+   ERASE v3 (PTT)       M=3 fault on PLETH n= 201  isolated 0.14  wrong 0.07  multiple 0.03  missed 0.76
+   ERASE v3 (PTT)       M=3 all faults n= 603  isolated 0.10  wrong 0.07  multiple 0.04  missed 0.79
+   ERASE v3 (PTT)       M=2 fault on ECG   n= 546  isolated 0.01  wrong 0.04  multiple 0.10  missed 0.86
+   ERASE v3 (PTT)       M=2 fault on ABP   n= 141  isolated 0.01  wrong 0.01  multiple 0.37  missed 0.61
+   ERASE v3 (PTT)       M=2 fault on PLETH n= 424  isolated 0.04  wrong 0.01  multiple 0.44  missed 0.51
+   ERASE v3 (PTT)       M=2 all faults n=1111  isolated 0.02  wrong 0.03  multiple 0.27  missed 0.69
+   ERASE v3.1 (PTT)     M=3 fault on ECG   n= 201  isolated 0.03  wrong 0.13  multiple 0.03  missed 0.80
+   ERASE v3.1 (PTT)     M=3 fault on ABP   n= 201  isolated 0.19  wrong 0.04  multiple 0.05  missed 0.71
+   ERASE v3.1 (PTT)     M=3 fault on PLETH n= 201  isolated 0.25  wrong 0.07  multiple 0.03  missed 0.65
+   ERASE v3.1 (PTT)     M=3 all faults n= 603  isolated 0.16  wrong 0.08  multiple 0.04  missed 0.72
+   ERASE v3.1 (PTT)     M=2 fault on ECG   n= 546  isolated 0.01  wrong 0.04  multiple 0.10  missed 0.85
+   ERASE v3.1 (PTT)     M=2 fault on ABP   n= 141  isolated 0.01  wrong 0.01  multiple 0.39  missed 0.59
+   ERASE v3.1 (PTT)     M=2 fault on PLETH n= 424  isolated 0.04  wrong 0.01  multiple 0.47  missed 0.49
+   ERASE v3.1 (PTT)     M=2 all faults n=1111  isolated 0.02  wrong 0.03  multiple 0.28  missed 0.68
+   ERASE v3 (z)         M=3 fault on ECG   n= 201  isolated 0.01  wrong 0.17  multiple 0.03  missed 0.79
+   ERASE v3 (z)         M=3 fault on ABP   n= 201  isolated 0.13  wrong 0.11  multiple 0.02  missed 0.73
+   ERASE v3 (z)         M=3 fault on PLETH n= 201  isolated 0.06  wrong 0.18  multiple 0.02  missed 0.73
+   ERASE v3 (z)         M=3 all faults n= 603  isolated 0.07  wrong 0.15  multiple 0.03  missed 0.75
+   ERASE v3 (z)         M=2 fault on ECG   n= 546  isolated 0.02  wrong 0.06  multiple 0.01  missed 0.91
+   ERASE v3 (z)         M=2 fault on ABP   n= 141  isolated 0.03  wrong 0.04  multiple 0.03  missed 0.90
+   ERASE v3 (z)         M=2 fault on PLETH n= 424  isolated 0.04  wrong 0.02  multiple 0.01  missed 0.92
+   ERASE v3 (z)         M=2 all faults n=1111  isolated 0.03  wrong 0.04  multiple 0.02  missed 0.91

@@ -1,0 +1,19 @@
+X2 part 2: raw-signal pipeline test (synthetic, known answers), 8 subjects x 30 min, 3 sensors x 6 signals,
+4 classes, train 0-4 / val 5 / test 6-7, 3 fault schedules per test subject (7 families, 20% coverage).
+
+head val acc per sensor: [0.835, 0.939, 0.909]
+critic AUROC aligned vs >= 30 s misaligned: val [0.979, 0.978, 0.978], test [[0.961, 0.961, 0.964], [0.982, 0.982, 0.985]]  (registered: >= 0.95)
+
+method                            clean-stable acc    corrupted-stable acc      clean-changing acc  corrupted-changing acc                 macroF1  attr AUROC  detect isolate  delay clean alarms
+PoE (static)                                 0.994                   0.948                   0.991                   0.934                   0.982
+HMM fused                                    0.999                   0.961                   0.986                   0.934                   0.988
+Gated HMM fused                              0.999                   0.922                   0.986                   0.843                   0.977
+Flags-only HMM (per sensor)                   0.999                   0.961                   0.986                   0.939                   0.988
+Vote L-of-M                                  0.999                   0.996                   0.933                   0.949                   0.992
+ERASE v3 (z)                                 0.997                   0.986                   0.943                   0.824                   0.983       0.751   0.486   0.667    9.1           85
+ERASE v3 (critic)                            1.000                   0.990                   0.986                   0.965                   0.996       0.746   0.343   1.000   18.7            0
+ERASE v3 (z+critic)                          1.000                   0.993                   0.975                   0.919                   0.994       0.783   0.431   0.911   10.5            0
+Recon-FD (same decoder)                      0.999                   0.903                   0.979                   0.474                   0.958       0.885   0.797   0.734    6.3            1
+
+delay law (critic, mimic episodes, CUSUM restarted at onset): L_hat = 0.915 nats/step; mean delay {'3.00': 4.4, '4.61': 5.8, '6.91': 8.0} (detected {'3.00': 1.0, '4.61': 1.0, '6.91': 1.0}); slope x L_hat = 0.84 (theory 1); level ratio delay/(h/L) at h = log 1000: 1.06
+delay law (z+critic, mimic episodes, CUSUM restarted at onset): L_hat = 1.114 nats/step; mean delay {'3.00': 3.8, '4.61': 5.0, '6.91': 7.4} (detected {'3.00': 1.0, '4.61': 1.0, '6.91': 1.0}); slope x L_hat = 1.03 (theory 1); level ratio delay/(h/L) at h = log 1000: 1.19

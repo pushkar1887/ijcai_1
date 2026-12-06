@@ -1,0 +1,7 @@
+# binaries: never convert line endings
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.npz binary
+*.pt binary

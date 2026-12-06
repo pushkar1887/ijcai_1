@@ -1,0 +1,64 @@
+X3 PAMAP2 LOSO, subjects [101, 102, 103, 104, 105, 106, 107, 108], seeds [0], 10 fault schedules per subject; h = log 1000; burst prior alpha = 0.01, beta = 0.05 (a priori).
+Cells are labelled 1.28-s steps; 'changing' = first 8 labelled steps after a real activity change; 'corrupted' = some IMU faulty in the window. Mean over subjects (subject = mean over schedules).
+
+method                            clean-stable    corrupted-stable      clean-changing  corrupted-changing             macroF1            risk@80%  attr AUROC  detect  isolate  delay wrong-ch al.
+PoE (static)                             0.840               0.804               0.424               0.461               0.809               0.107
+HMM fused                                0.867               0.829               0.375               0.414               0.831               0.101
+Gated HMM fused                          0.867               0.756               0.375               0.348               0.810               0.110
+Flags-only HMM (per sensor)               0.867               0.843               0.375               0.425               0.834               0.099
+Vote L-of-M                              0.886               0.846               0.308               0.346               0.846               0.122
+ERASE v3 (z)                             0.874               0.841               0.361               0.394               0.838               0.106       0.683   0.446    0.587   20.9        120.6
+ERASE v3 (critic)                        0.865               0.859               0.371               0.425               0.838               0.096       0.736   0.410    0.859   18.7         55.3
+ERASE v3 (z+critic)                      0.869               0.858               0.371               0.413               0.840               0.101       0.729   0.460    0.710   19.5         84.0
+Recon-FD (same decoder)                  0.873               0.860               0.373               0.411               0.846               0.102       0.750   0.495    0.451   22.8         69.0
+
+ERASE v3 (critic) - Gated HMM fused          corrupted-changing acc   +0.076  95% CI [+0.036, +0.107]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Gated HMM fused          corrupted-stable acc     +0.103  95% CI [+0.081, +0.126]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Gated HMM fused          clean-stable acc         -0.002  95% CI [-0.012, +0.009]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Gated HMM fused          macroF1                  +0.028  95% CI [+0.020, +0.036]  (subject bootstrap, n = 8)
+
+ERASE v3 (critic) - Flags-only HMM (per sensor) corrupted-changing acc   -0.001  95% CI [-0.026, +0.014]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Flags-only HMM (per sensor) corrupted-stable acc     +0.017  95% CI [+0.003, +0.030]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Flags-only HMM (per sensor) clean-stable acc         -0.002  95% CI [-0.012, +0.009]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Flags-only HMM (per sensor) macroF1                  +0.004  95% CI [-0.005, +0.012]  (subject bootstrap, n = 8)
+
+ERASE v3 (critic) - Recon-FD (same decoder)  corrupted-changing acc   +0.014  95% CI [-0.038, +0.060]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Recon-FD (same decoder)  corrupted-stable acc     -0.001  95% CI [-0.044, +0.029]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Recon-FD (same decoder)  clean-stable acc         -0.008  95% CI [-0.032, +0.010]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Recon-FD (same decoder)  macroF1                  -0.009  95% CI [-0.042, +0.013]  (subject bootstrap, n = 8)
+
+ERASE v3 (critic) - HMM fused                corrupted-changing acc   +0.010  95% CI [-0.016, +0.029]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - HMM fused                corrupted-stable acc     +0.030  95% CI [+0.010, +0.055]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - HMM fused                clean-stable acc         -0.002  95% CI [-0.012, +0.009]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - HMM fused                macroF1                  +0.007  95% CI [-0.002, +0.016]  (subject bootstrap, n = 8)
+
+ERASE v3 (critic) - Vote L-of-M              corrupted-changing acc   +0.079  95% CI [+0.051, +0.108]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Vote L-of-M              corrupted-stable acc     +0.013  95% CI [-0.038, +0.050]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Vote L-of-M              clean-stable acc         -0.020  95% CI [-0.076, +0.017]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - Vote L-of-M              macroF1                  -0.008  95% CI [-0.063, +0.027]  (subject bootstrap, n = 8)
+
+ERASE v3 (critic) - ERASE v3 (z+critic)      corrupted-changing acc   +0.011  95% CI [-0.010, +0.027]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - ERASE v3 (z+critic)      corrupted-stable acc     +0.001  95% CI [-0.020, +0.027]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - ERASE v3 (z+critic)      clean-stable acc         -0.004  95% CI [-0.018, +0.016]  (subject bootstrap, n = 8)
+ERASE v3 (critic) - ERASE v3 (z+critic)      macroF1                  -0.002  95% CI [-0.017, +0.017]  (subject bootstrap, n = 8)
+
+Clean test streams: alarm events per IMU-hour (bound for h = log 1000 at 1.28-s steps: 2.81; criterion 1 fails above 2 x bound = 5.6)
+    ERASE v3 (z)               41.92 per IMU-hour  (total 1000 events over 23.9 IMU-hours)
+    ERASE v3 (critic)          18.36 per IMU-hour  (total 438 events over 23.9 IMU-hours)
+    ERASE v3 (z+critic)        28.38 per IMU-hour  (total 677 events over 23.9 IMU-hours)
+    Recon-FD (same decoder)    20.88 per IMU-hour  (total 498 events over 23.9 IMU-hours)
+
+Attribution AUROC by activity type (expected: locomotion >= 0.85, static 0.6-0.75):
+    ERASE v3 (z)               locomotion 0.671  static/other 0.722
+    ERASE v3 (critic)          locomotion 0.729  static/other 0.756
+    ERASE v3 (z+critic)        locomotion 0.711  static/other 0.760
+    Recon-FD (same decoder)    locomotion 0.754  static/other 0.740
+
+Attribution AUROC by fault family:
+    ERASE v3 (z)               drift 0.56  gain 0.50  mimic 0.81  rotation 0.62  saturation 0.78  spikes 0.53  stuck 1.00
+    ERASE v3 (critic)          drift 0.67  gain 0.52  mimic 0.96  rotation 0.69  saturation 0.78  spikes 0.55  stuck 1.00
+    ERASE v3 (z+critic)        drift 0.67  gain 0.52  mimic 0.93  rotation 0.68  saturation 0.78  spikes 0.53  stuck 1.00
+    Recon-FD (same decoder)    drift 0.74  gain 0.60  mimic 0.83  rotation 0.63  saturation 0.78  spikes 0.67  stuck 1.00
+
+head val acc (hand, chest, ankle), mean over folds: [0.731, 0.748, 0.622]
+critic val AUROC aligned vs >= 30 s misaligned (hand, chest, ankle): [0.919, 0.956, 0.938]

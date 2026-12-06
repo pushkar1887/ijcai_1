@@ -1,0 +1,25 @@
+X5 PAMAP2 ladder, LOSO subjects [101]; 8 episodes of 60 s per stream; e silent (mimic) + s flagged (dropout) IMUs per episode; h = log 1000, tau = 0.9.
+Accuracy on labelled episode steps; detection / isolation of the silent faulty IMU by the critic's alarms (isolation among alarmed episodes; ties = failure, 'split' gives 1/k credit); E7 shares on episode steps.
+
+ M  e  s  2e+s vs M |      HMM fused Flags-only HMM    Vote L-of-M ERASE v3 (crit | detect isolate (split) | EMIT acc|EMIT D-SENS D-INCO D-AMBI
+ 1  0  1          = |          0.167          0.167              -          0.167 |    nan     nan ( nan) |  0.05  0.34  0.00  0.95  0.00
+ 1  1  0          > |          0.146          0.146              -          0.145 |   0.00     nan ( nan) |  0.78  0.11  0.00  0.00  0.22
+ 2  0  1          < |          0.754          0.754              -          0.756 |    nan     nan ( nan) |  0.86  0.82  0.00  0.14  0.00
+ 2  1  0          = |          0.508          0.508              -          0.572 |   1.00    0.62 (0.73) |  0.53  0.62  0.00  0.46  0.01
+ 2  1  1          > |          0.063          0.063              -          0.063 |   0.00     nan ( nan) |  0.81  0.06  0.00  0.19  0.00
+ 3  0  1          < |          0.896          0.896          0.846          0.896 |    nan     nan ( nan) |  0.93  0.93  0.07  0.00  0.00
+ 3  0  2          < |          0.853          0.853          0.735          0.860 |    nan     nan ( nan) |  0.92  0.90  0.00  0.08  0.00
+ 3  1  0          < |          0.893          0.893          0.755          0.914 |   0.75    1.00 (1.00) |  0.97  0.93  0.03  0.00  0.00
+ 3  1  1          = |          0.413          0.413          0.640          0.400 |   0.88    0.43 (0.64) |  0.40  0.53  0.05  0.55  0.00
+ 3  2  0          > |          0.327          0.327          0.288          0.432 |   0.94    0.31 (0.44) |  0.76  0.49  0.05  0.18  0.01
+
+By subset (M = 2, e = 1, s = 0): isolation of the silent IMU, split ties
+    chest+ankle    detect 1.00  isolate 0.50  split 0.62
+    hand+ankle     detect 1.00  isolate 0.75  split 0.81
+    hand+chest     detect 1.00  isolate 0.62  split 0.75
+
+M = 2, e = 1, s = 0: first alarm given which IMU is faulty (criterion 2 check). A position bias shows
+as one IMU alarming first whichever is faulty; genuine evidence as the faulty IMU alarming first in both.
+    chest+ankle    faulty=ankle: first alarm on faulty 2, on other 1, both 1   faulty=chest: first alarm on faulty 2, on other 1, both 1
+    hand+ankle     faulty=ankle: first alarm on faulty 4, on other 1, both 1   faulty=hand: first alarm on faulty 2, on other 0, both 0
+    hand+chest     faulty=chest: first alarm on faulty 4, on other 1, both 1   faulty=hand: first alarm on faulty 1, on other 0, both 1

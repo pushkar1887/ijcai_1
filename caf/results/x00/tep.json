@@ -1,0 +1,84 @@
+{
+ "train": {
+  "X_shape": [
+   1050,
+   500,
+   52
+  ],
+  "faults": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20
+  ],
+  "runs_per_fault": 50,
+  "documented_onset": 20,
+  "estimated_onset": {
+   "fault_1": 21,
+   "fault_2": 28,
+   "fault_6": 20
+  }
+ },
+ "test": {
+  "X_shape": [
+   1050,
+   960,
+   52
+  ],
+  "faults": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20
+  ],
+  "runs_per_fault": 50,
+  "documented_onset": 160,
+  "estimated_onset": {
+   "fault_1": 163,
+   "fault_2": 170,
+   "fault_6": 160
+  }
+ },
+ "groups": {
+  "feed": 9,
+  "reactor": 5,
+  "separator": 7,
+  "stripper": 7,
+  "compressor_purge": 5,
+  "analysers": 19
+ }
+}

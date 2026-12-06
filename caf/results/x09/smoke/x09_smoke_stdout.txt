@@ -1,0 +1,30 @@
+X9 start (smoke); 39 nights, movement pool 61
+fold 0: train [0, 8, 10, 12, 5, 7, 17, 18, 1, 9, 14, 15], val A [3, 11], val B [13, 16], test [2, 4, 6, 19]
+  head Fpz-Cz: val acc 0.737, T 1.21, epochs 2 (13 s)
+  head Pz-Oz: val acc 0.683, T 1.11, epochs 2 (18 s)
+  head EOG: val acc 0.753, T 0.72, epochs 2 (24 s)
+  critic val AUROC aligned vs >= 5 min misaligned [0.777, 0.765, 0.711] (42 s)
+  tempering {'critic': 0.764, 'recon': 0.178, 'z': 0.315}
+  c* ERASE v3.1 (critic): 1.0 (val B alarm rate 0.00000 per channel-step; bound 0.00100)
+  c* ERASE v3 (z): 0.7 (val B alarm rate 0.00084 per channel-step; bound 0.00100)
+  c* Recon-FD: 1.0 (val B alarm rate 0.00000 per channel-step; bound 0.00100)
+  fold fitted (53 s)
+  fold 0: clean copies (2 s)
+  fold 0: local faults, schedule 0 (4 s)
+  fold 0: transplant codeword-common (5 s)
+  fold 0: transplant codeword-local (6 s)
+  fold 0: transplant movement-common (7 s)
+  fold 0: transplant movement-local (9 s)
+  fold 0: case study (10 s)
+fold 0 done (69 s)
+done (69 s)
+Traceback (most recent call last):
+  File "D:\ijcai\caf\exp\x09_sleep.py", line 742, in <module>
+    main()
+  File "D:\ijcai\caf\exp\x09_sleep.py", line 736, in main
+    txt = summarize(folds)
+  File "D:\ijcai\caf\exp\x09_sleep.py", line 603, in summarize
+    L_.append(f"    {v:<22} all {a:.3f}" + (f" [{lo:.3f}, {hi:.3f}]" if v == MAIN else "") + "   " + "  ".join(
+  File "D:\ijcai\caf\exp\x09_sleep.py", line 604, in <genexpr>
+    f"{fm} {auroc(np.concatenate([p for p, ff in zip(pos_, fam) if ff == fm]), neg[v]):.3f}" for fm in FAMILIES))
+ValueError: need at least one array to concatenate

@@ -1,0 +1,50 @@
+X2 part 1: ERASE v3 on the synthetic scenarios of synth.py (3 seeds x 3000 test streams; T = 80, S6 T = 160).
+v2 = 'CAF (per-channel)' (uses quality); v2-noq = 'CAF w/o quality' (base rate only). v3+q: burst prior
+from dev fault labels + exact quality LR. v3-free: no quality, burst prior tuned on dev STATE accuracy.
+
+S1 clean-stable        v2 0.999  v2-noq 0.999  v3+q 0.998 (-0.000 vs v2)  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.998  oracle 0.998
+S1 corrupted-stable    v2 0.979  v2-noq 0.940  v3+q 0.985 (+0.006 vs v2)  v3-free 0.946 (+0.006 vs v2-noq)  gated-HMM 0.952  oracle 0.996
+S1 clean-changing      v2 0.980  v2-noq 0.971  v3+q 0.983 (+0.003 vs v2)  v3-free 0.974 (+0.004 vs v2-noq)  gated-HMM 0.840  oracle 0.989
+S1 corrupted-changing  v2 0.831  v2-noq 0.705  v3+q 0.841 (+0.011 vs v2)  v3-free 0.714 (+0.009 vs v2-noq)  gated-HMM 0.318  oracle 0.905
+S1 overall             v2 0.976  v2-noq 0.954  v3+q 0.979 (+0.003 vs v2)  v3-free 0.956 (+0.002 vs v2-noq)  gated-HMM 0.908  oracle 0.988
+
+S2 clean-stable        v2 0.999  v2-noq 0.999  v3+q 0.997 (-0.002 vs v2)  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.997  oracle 0.998
+S2 corrupted-stable    v2 0.940  v2-noq 0.940  v3+q 0.952 (+0.012 vs v2)  v3-free 0.946 (+0.006 vs v2-noq)  gated-HMM 0.929  oracle 0.996
+S2 clean-changing      v2 0.971  v2-noq 0.971  v3+q 0.965 (-0.006 vs v2)  v3-free 0.974 (+0.004 vs v2-noq)  gated-HMM 0.801  oracle 0.989
+S2 corrupted-changing  v2 0.705  v2-noq 0.705  v3+q 0.684 (-0.021 vs v2)  v3-free 0.714 (+0.009 vs v2-noq)  gated-HMM 0.467  oracle 0.905
+S2 overall             v2 0.954  v2-noq 0.954  v3+q 0.953 (-0.001 vs v2)  v3-free 0.956 (+0.002 vs v2-noq)  gated-HMM 0.913  oracle 0.988
+
+S3 clean-stable        v2 0.992  v2-noq 0.978  v3+q 0.988 (-0.003 vs v2)  v3-free 0.992 (+0.014 vs v2-noq)  gated-HMM 0.992  oracle 0.996
+S3 corrupted-stable    v2 0.563  v2-noq 0.358  v3+q 0.632 (+0.069 vs v2)  v3-free 0.149 (-0.209 vs v2-noq)  gated-HMM 0.563  oracle 0.919
+S3 clean-changing      v2 0.881  v2-noq 0.727  v3+q 0.862 (-0.019 vs v2)  v3-free 0.936 (+0.209 vs v2-noq)  gated-HMM 0.881  oracle 0.961
+S3 corrupted-changing  v2 0.096  v2-noq 0.095  v3+q 0.091 (-0.005 vs v2)  v3-free 0.106 (+0.011 vs v2-noq)  gated-HMM 0.096  oracle 0.086
+S3 overall             v2 0.871  v2-noq 0.827  v3+q 0.873 (+0.002 vs v2)  v3-free 0.840 (+0.014 vs v2-noq)  gated-HMM 0.871  oracle 0.914
+
+S4 clean-stable        v2 0.998  v2-noq 0.997  v3+q 0.997 (-0.001 vs v2)  v3-free 0.996 (-0.001 vs v2-noq)  gated-HMM 0.996  oracle 0.998
+S4 corrupted-stable    v2 0.599  v2-noq 0.313  v3+q 0.528 (-0.071 vs v2)  v3-free 0.280 (-0.033 vs v2-noq)  gated-HMM 0.873  oracle 0.978
+S4 clean-changing      v2 0.974  v2-noq 0.955  v3+q 0.976 (+0.002 vs v2)  v3-free 0.978 (+0.022 vs v2-noq)  gated-HMM 0.798  oracle 0.987
+S4 corrupted-changing  v2 0.315  v2-noq 0.209  v3+q 0.296 (-0.019 vs v2)  v3-free 0.237 (+0.028 vs v2-noq)  gated-HMM 0.108  oracle 0.415
+S4 overall             v2 0.881  v2-noq 0.833  v3+q 0.870 (-0.011 vs v2)  v3-free 0.832 (-0.000 vs v2-noq)  gated-HMM 0.879  oracle 0.938
+
+S5 clean-stable        v2 0.999  v2-noq 0.999  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.998  oracle 0.998
+S5 corrupted-stable    v2 0.979  v2-noq 0.940  v3-free 0.946 (+0.006 vs v2-noq)  gated-HMM 0.952  oracle 0.996
+S5 clean-changing      v2 0.980  v2-noq 0.971  v3-free 0.974 (+0.004 vs v2-noq)  gated-HMM 0.840  oracle 0.989
+S5 corrupted-changing  v2 0.831  v2-noq 0.705  v3-free 0.714 (+0.009 vs v2-noq)  gated-HMM 0.318  oracle 0.905
+S5 overall             v2 0.976  v2-noq 0.954  v3-free 0.956 (+0.002 vs v2-noq)  gated-HMM 0.908  oracle 0.988
+
+S6 clean-stable        v2 0.999  v2-noq 0.999  v3-free 0.998 (-0.001 vs v2-noq)  gated-HMM 0.996  oracle 0.999
+S6 corrupted-stable    v2 0.869  v2-noq 0.869  v3-free 0.853 (-0.016 vs v2-noq)  gated-HMM 0.801  oracle 0.988
+S6 clean-changing      v2 0.949  v2-noq 0.949  v3-free 0.982 (+0.033 vs v2-noq)  gated-HMM 0.597  oracle 0.986
+S6 corrupted-changing  v2 0.651  v2-noq 0.651  v3-free 0.716 (+0.065 vs v2-noq)  gated-HMM 0.380  oracle 0.880
+S6 overall             v2 0.901  v2-noq 0.901  v3-free 0.904 (+0.004 vs v2-noq)  gated-HMM 0.820  oracle 0.978
+
+S1 v3 +quality    alpha=0.037 beta=0.24 | alarms (h = log 100): detect=0.653 isolate=0.872 precision=0.982 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.965 acc|EMIT=0.991 D-SENSOR=0.015 D-INCONS=0.008 D-AMBIG=0.012
+S1 v3 label-free  alpha=0.040 beta=0.50 | alarms (h = log 100): detect=0.610 isolate=0.876 precision=0.908 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.974 D-SENSOR=0.015 D-INCONS=0.005 D-AMBIG=0.024
+S2 v3 +quality    alpha=0.037 beta=0.24 | alarms (h = log 100): detect=0.587 isolate=0.891 precision=0.903 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.952 acc|EMIT=0.974 D-SENSOR=0.017 D-INCONS=0.010 D-AMBIG=0.021
+S2 v3 label-free  alpha=0.040 beta=0.50 | alarms (h = log 100): detect=0.610 isolate=0.876 precision=0.908 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.974 D-SENSOR=0.015 D-INCONS=0.005 D-AMBIG=0.024
+S3 v3 +quality    alpha=0.050 beta=0.24 | alarms (h = log 100): detect=0.000 isolate=0.000 precision=0.000 clean-stream events/ch-step=0.0000 (bound ~0.01) | E7 at tau 0.9: EMIT=0.832 acc|EMIT=0.949 D-SENSOR=0.000 D-INCONS=0.090 D-AMBIG=0.079
+S3 v3 label-free  alpha=0.020 beta=0.50 | alarms (h = log 100): detect=0.000 isolate=0.000 precision=0.000 clean-stream events/ch-step=0.0000 (bound ~0.01) | E7 at tau 0.9: EMIT=0.879 acc|EMIT=0.885 D-SENSOR=0.000 D-INCONS=0.000 D-AMBIG=0.121
+S4 v3 +quality    alpha=0.049 beta=0.24 | alarms (h = log 100): detect=0.185 isolate=0.733 precision=0.918 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.922 acc|EMIT=0.908 D-SENSOR=0.021 D-INCONS=0.045 D-AMBIG=0.012
+S4 v3 label-free  alpha=0.005 beta=0.50 | alarms (h = log 100): detect=0.182 isolate=0.632 precision=0.818 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.853 D-SENSOR=0.010 D-INCONS=0.001 D-AMBIG=0.033
+S5 v3 label-free  alpha=0.040 beta=0.50 | alarms (h = log 100): detect=0.610 isolate=0.876 precision=0.908 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.955 acc|EMIT=0.974 D-SENSOR=0.015 D-INCONS=0.005 D-AMBIG=0.024
+S6 v3 label-free  alpha=0.005 beta=0.50 | alarms (h = log 100): detect=0.931 isolate=0.663 precision=0.827 clean-stream events/ch-step=0.0002 (bound ~0.01) | E7 at tau 0.9: EMIT=0.949 acc|EMIT=0.926 D-SENSOR=0.022 D-INCONS=0.007 D-AMBIG=0.022

@@ -1,0 +1,135 @@
+fold test=101 val=102
+  endo calibration: 1742 windows, temper (factor, rho) [0.361, 0.469], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 101 done (166 s)
+5. Reproduction checks at c = 1
+   X4 critic overall AUROC, max |diff| over 2 (fold, set): 0.0000 (must be ~0)
+   X5 accuracies (critic, HMM fused), max |diff| over 40 values: 0.0000 (must be ~0)
+   X3 critic corrupted-stable, this run - X3 (different models), mean -0.0214, max |diff| 0.0214 (approximate by design)
+skip fold101.json (exists)
+fold test=102 val=103
+  endo calibration: 987 windows, temper (factor, rho) [0.437, 0.392], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 102 done (140 s)
+fold test=103 val=104
+  endo calibration: 1285 windows, temper (factor, rho) [0.43, 0.399], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 103 done (66 s)
+fold test=104 val=105
+  endo calibration: 1461 windows, temper (factor, rho) [0.372, 0.458], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 104 done (94 s)
+fold test=105 val=106
+  endo calibration: 1413 windows, temper (factor, rho) [0.405, 0.424], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 105 done (108 s)
+fold test=106 val=107
+  endo calibration: 1221 windows, temper (factor, rho) [0.3, 0.539], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 106 done (104 s)
+fold test=107 val=108
+  endo calibration: 1589 windows, temper (factor, rho) [0.4, 0.428], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 107 done (86 s)
+fold test=108 val=101
+  endo calibration: 1468 windows, temper (factor, rho) [0.35, 0.481], group agreement with fit_fold 1.000
+    X3 part done
+    X4 part done
+    X5 part done
+  fold 108 done (121 s)
+X12a (revised) PAMAP2, LOSO subjects [101, 102, 103, 104, 105, 106, 107, 108]; cached X4 fold models; grid c = [1.0, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.08, 0.05]; h = log 1000; bound 2.81 alarms per IMU-hour; c*(-k) chosen on the OTHER folds' clean streams only.
+
+1. Validity: held-out clean alarm rate per IMU-hour (criterion 1 fails above 2 x bound = 5.63)
+   ERASE v3 (critic)          pooled c=1  18.87 -> c*  11.57;  folds <= 2 x bound at c*: 7/8
+       101: c*=0.12 0.0->0.0  102: c*=0.12 5.4->0.0  103: c*=0.12 2.4->0.0  104: c*=0.12 0.4->0.0  105: c*=0.12 10.6->0.6  106: c*=0.12 1.0->0.0  107: c*=0.12 0.0->0.0  108: c*=0.70 114.2->80.6
+   ERASE v3 (critic+endo)     pooled c=1  27.38 -> c*   3.44;  folds <= 2 x bound at c*: 7/8
+       101: c*=0.12 3.8->0.0  102: c*=0.12 17.2->0.5  103: c*=0.12 26.6->0.9  104: c*=0.12 16.4->0.4  105: c*=0.12 24.0->1.6  106: c*=0.12 16.6->0.0  107: c*=0.12 11.9->0.0  108: c*=0.25 94.2->21.2
+   Recon-FD (same decoder)    pooled c=1  21.00 -> c*   2.47;  folds <= 2 x bound at c*: 7/8
+       101: c*=0.12 1.9->0.0  102: c*=0.18 36.0->5.4  103: c*=0.12 34.2->2.8  104: c*=0.12 12.0->0.7  105: c*=0.12 5.1->0.0  106: c*=0.12 28.2->2.3  107: c*=0.12 1.9->0.0  108: c*=0.18 44.1->7.1
+
+2. X3-R1 main table (mean over subjects; variants at c = 1 and at the nested c*); loss = clean-stable - corrupted-stable (fault-induced loss)
+   method                                       clean-stable   corrupted-stable     clean-changing corrupted-changing            macroF1   loss  AUROC detect  isol.
+   PoE (static)                                        0.848              0.804              0.422              0.467              0.815    4.3
+   HMM fused                                           0.867              0.822              0.376              0.418              0.826    4.5
+   Gated HMM fused                                     0.867              0.750              0.376              0.350              0.806   11.7
+   Flags-only HMM (per sensor)                         0.867              0.840              0.376              0.428              0.831    2.6
+   Vote L-of-M                                         0.874              0.838              0.318              0.348              0.836    3.6
+   ERASE v3 (critic) [c=1]                             0.878              0.861              0.377              0.422              0.842    1.7  0.737  0.414  0.846
+   ERASE v3 (critic) [c*]                              0.880              0.861              0.365              0.412              0.842    2.0  0.737  0.164  0.885
+   ERASE v3 (critic+endo) [c=1]                        0.862              0.841              0.389              0.417              0.831    2.1  0.733  0.530  0.694
+   ERASE v3 (critic+endo) [c*]                         0.862              0.850              0.364              0.419              0.828    1.2  0.731  0.121  0.808
+   Recon-FD (same decoder) [c=1]                       0.865              0.849              0.373              0.407              0.836    1.7  0.748  0.497  0.442
+   Recon-FD (same decoder) [c*]                        0.868              0.851              0.365              0.415              0.833    1.7  0.737  0.120  0.411
+
+   Subject-bootstrap differences (points; 95% CI; n = 8):
+   ERASE v3 (critic) [c*] - Flags-only HMM (per sensor): corrupted-changing -1.5 [-3.7, -0.0];  corrupted-stable +2.0 [+0.9, +3.3];  clean-stable +1.3 [-0.1, +3.6];  loss -0.7 [-1.8, +0.6]
+   ERASE v3 (critic) [c*] - HMM fused: corrupted-changing -0.6 [-3.4, +1.5];  corrupted-stable +3.9 [+1.4, +7.0];  clean-stable +1.3 [-0.1, +3.7];  loss -2.5 [-4.5, -1.2]
+   ERASE v3 (critic) [c*] - Gated HMM fused: corrupted-changing +6.3 [+2.5, +9.2];  corrupted-stable +11.1 [+9.0, +13.2];  clean-stable +1.4 [-0.0, +3.7];  loss -9.7 [-11.6, -7.9]
+   ERASE v3 (critic) [c*] - Recon-FD (same decoder) [c*]: corrupted-changing -0.3 [-2.6, +1.0];  corrupted-stable +0.9 [+0.2, +1.8];  clean-stable +1.2 [-0.2, +3.0];  loss +0.3 [-0.6, +1.3]
+   ERASE v3 (critic+endo) [c*] - Flags-only HMM (per sensor): corrupted-changing -0.9 [-1.5, -0.2];  corrupted-stable +1.0 [+0.3, +1.7];  clean-stable -0.5 [-1.6, +0.4];  loss -1.5 [-2.4, -0.5]
+   ERASE v3 (critic+endo) [c*] - HMM fused: corrupted-changing +0.0 [-1.1, +1.3];  corrupted-stable +2.8 [+0.9, +5.1];  clean-stable -0.5 [-1.5, +0.4];  loss -3.3 [-5.7, -1.3]
+   ERASE v3 (critic+endo) [c*] - Gated HMM fused: corrupted-changing +6.9 [+4.8, +8.9];  corrupted-stable +10.0 [+8.4, +11.7];  clean-stable -0.5 [-1.5, +0.4];  loss -10.5 [-11.9, -8.9]
+   ERASE v3 (critic+endo) [c*] - Recon-FD (same decoder) [c*]: corrupted-changing +0.3 [-0.2, +0.8];  corrupted-stable -0.1 [-0.5, +0.1];  clean-stable -0.6 [-1.7, -0.0];  loss -0.5 [-1.3, -0.0]
+   ERASE v3 (critic+endo) [c*] - ERASE v3 (critic) [c*]: corrupted-changing +0.6 [-0.4, +2.5];  corrupted-stable -1.0 [-2.2, -0.2];  clean-stable -1.8 [-4.7, +0.2];  loss -0.8 [-2.6, +0.6]
+
+   Attribution AUROC by fault family:
+   ERASE v3 (critic) [c=1]                drift 0.66  gain 0.52  mimic 0.96  rotation 0.69  saturation 0.77  spikes 0.55  stuck 1.00
+   ERASE v3 (critic) [c*]                 drift 0.66  gain 0.53  mimic 0.96  rotation 0.67  saturation 0.77  spikes 0.56  stuck 1.00
+   ERASE v3 (critic+endo) [c=1]           drift 0.62  gain 0.66  mimic 0.91  rotation 0.59  saturation 0.80  spikes 0.55  stuck 1.00
+   ERASE v3 (critic+endo) [c*]            drift 0.61  gain 0.65  mimic 0.91  rotation 0.59  saturation 0.80  spikes 0.54  stuck 1.00
+   Recon-FD (same decoder) [c=1]          drift 0.75  gain 0.60  mimic 0.83  rotation 0.62  saturation 0.79  spikes 0.67  stuck 1.00
+   Recon-FD (same decoder) [c*]           drift 0.72  gain 0.59  mimic 0.80  rotation 0.60  saturation 0.79  spikes 0.66  stuck 1.00
+
+3. X5 ladder at c* (accuracy on labelled episode steps; detect / isolate of the silent IMU; DEFER-INCONSISTENT share at tau = 0.9)
+   M e s      HMM  flags   vote crit c=1  crit c*  endo c*  det/iso crit c*  det/iso endo c* D-INCO crit c*
+   1 0 1    0.344  0.344    nan    0.352    0.352    0.349      nan/nan          nan/nan               0.92
+   1 1 0    0.071  0.071    nan    0.073    0.073    0.074     0.00/nan         0.04/1.00              0.00
+   2 0 1    0.736  0.736    nan    0.740    0.741    0.741      nan/nan          nan/nan               0.13
+   2 1 0    0.503  0.503    nan    0.477    0.499    0.492     0.62/0.57        0.43/0.43              0.15
+   2 1 1    0.091  0.091    nan    0.095    0.095    0.094     0.00/nan         0.02/1.00              0.18
+   3 0 1    0.848  0.848  0.805    0.792    0.808    0.822      nan/nan          nan/nan               0.02
+   3 0 2    0.715  0.715  0.564    0.713    0.714    0.715      nan/nan          nan/nan               0.11
+   3 1 0    0.756  0.756  0.725    0.805    0.794    0.794     0.31/0.98        0.20/0.82              0.02
+   3 1 1    0.531  0.531  0.609    0.487    0.520    0.562     0.55/0.65        0.33/0.35              0.15
+   3 2 0    0.369  0.369  0.338    0.435    0.400    0.441     0.36/0.33        0.29/0.33              0.10
+
+4. X4-R1 attribution AUROC (window-sensor level, mean over subjects). Supervised and Recon-FD from caf/results/x04 (same models, same schedules).
+   Set A: supervised 0.860  Recon-FD 0.812  critic c=1 0.828  critic c* 0.826  critic+endo c=1 0.813  critic+endo c* 0.808
+      ERASE v3 (critic+endo) [c=1] - supervised: -4.7 [-5.7, -3.6]
+      ERASE v3 (critic+endo) [c*] - supervised: -5.2 [-6.2, -4.1]
+      ERASE v3 (critic) [c*] - supervised: -3.5 [-4.9, -1.9]
+      critic+endo - critic, both c=1 (the endogenous effect): -1.6 [-2.2, -0.9]
+   Set B: supervised 0.728  Recon-FD 0.718  critic c=1 0.689  critic c* 0.688  critic+endo c=1 0.712  critic+endo c* 0.708
+      ERASE v3 (critic+endo) [c=1] - supervised: -1.7 [-3.7, +0.8]
+      ERASE v3 (critic+endo) [c*] - supervised: -2.0 [-4.3, +0.7]
+      ERASE v3 (critic) [c*] - supervised: -4.1 [-7.1, -1.1]
+      critic+endo - critic, both c=1 (the endogenous effect): +2.3 [-0.1, +4.9]
+   Per family (supervised / critic c=1 / critic+endo c=1 / critic+endo c*):
+      A mimic        0.900 / 0.950 / 0.921 / 0.909
+      A stuck        0.999 / 1.000 / 1.000 / 1.000
+      A spikes       0.710 / 0.577 / 0.560 / 0.558
+      B drift        0.710 / 0.673 / 0.613 / 0.613
+      B gain         0.617 / 0.512 / 0.654 / 0.636
+      B rotation     0.610 / 0.735 / 0.635 / 0.649
+      B saturation   0.736 / 0.785 / 0.798 / 0.798
+      B axis_swap    0.819 / 0.848 / 0.786 / 0.778
+      B noise_burst  0.898 / 0.572 / 0.773 / 0.757
+
+5. Reproduction checks at c = 1
+   X4 critic overall AUROC, max |diff| over 16 (fold, set): 0.0000 (must be ~0)
+   X5 accuracies (critic, HMM fused), max |diff| over 320 values: 0.0000 (must be ~0)
+   X3 critic corrupted-stable, this run - X3 (different models), mean +0.0017, max |diff| 0.0239 (approximate by design)

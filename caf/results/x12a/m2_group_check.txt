@@ -1,0 +1,6 @@
+X5 (M, e, s) = (2, 1, 0), pooled over 8 folds x 3 pairs x 8 episodes: detection and isolation (ties = failure)
+of the silent IMU. 'all-IMU groups' = X5/X12a as run; 'subset groups' = Mondrian groups from the pair only.
+   c=1 all-IMU groups     detect 0.97 (n=192)  isolate 0.45 (n=190 alarmed)
+   c=1 subset groups      detect 0.97 (n=192)  isolate 0.40 (n=188 alarmed)
+   c* all-IMU groups      detect 0.62 (n=192)  isolate 0.53 (n=135 alarmed)
+   c* subset groups       detect 0.60 (n=192)  isolate 0.46 (n=138 alarmed)

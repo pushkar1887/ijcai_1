@@ -1,0 +1,64 @@
+fold test=101
+fold test=101
+  fold 101: A {'supervised (trained on A)': 0.8989008134320514, 'ERASE v3 (critic), label-free': 0.8625800416817877, 'Recon-FD': 0.8423114047469324}  B {'supervised (trained on A)': 0.7428823007009664, 'ERASE v3 (critic), label-free': 0.6383180637800228, 'Recon-FD': 0.7362969359900853} (44 s)
+fold test=102
+  fold 102: A {'supervised (trained on A)': 0.8782422658175935, 'ERASE v3 (critic), label-free': 0.8601886718746502, 'Recon-FD': 0.7966496188259292}  B {'supervised (trained on A)': 0.7602628314621337, 'ERASE v3 (critic), label-free': 0.724573603562416, 'Recon-FD': 0.7061793888653386} (44 s)
+fold test=103
+  fold 103: A {'supervised (trained on A)': 0.8479689102138066, 'ERASE v3 (critic), label-free': 0.7879414941474735, 'Recon-FD': 0.7867626777779245}  B {'supervised (trained on A)': 0.8018844525678008, 'ERASE v3 (critic), label-free': 0.7882012235016349, 'Recon-FD': 0.7149198107746983} (24 s)
+fold test=104
+  head 0: val acc 0.568, T 1.35, epochs 13 (6 s)
+  head 1: val acc 0.790, T 1.02, epochs 20 (10 s)
+  head 2: val acc 0.658, T 0.88, epochs 7 (12 s)
+  critic: val AUROC aligned vs >= 30 s misaligned [0.9088605749756233, 0.9705742327607997, 0.9638777238877969] (38 s)
+  calibration on subject 105: 1461 windows; tempering (factor, lag-1 rho) {'z': (0.329, 0.504), 'critic': (0.606, 0.245), 'recon': (0.293, 0.546)} (47 s)
+  fold 104: A {'supervised (trained on A)': 0.8799479205734794, 'ERASE v3 (critic), label-free': 0.8377770368240738, 'Recon-FD': 0.8126838789405982}  B {'supervised (trained on A)': 0.7015421294733277, 'ERASE v3 (critic), label-free': 0.7155941734621265, 'Recon-FD': 0.7128824565265243} (84 s)
+fold test=105
+  head 0: val acc 0.766, T 1.05, epochs 15 (4 s)
+  head 1: val acc 0.780, T 0.88, epochs 9 (6 s)
+  head 2: val acc 0.653, T 1.04, epochs 14 (9 s)
+  critic: val AUROC aligned vs >= 30 s misaligned [0.9545086316825929, 0.9780571046939567, 0.9602474496384299] (33 s)
+  calibration on subject 106: 1413 windows; tempering (factor, lag-1 rho) {'z': (0.465, 0.365), 'critic': (0.616, 0.238), 'recon': (0.324, 0.51)} (40 s)
+  fold 105: A {'supervised (trained on A)': 0.8454332095744224, 'ERASE v3 (critic), label-free': 0.787770394801442, 'Recon-FD': 0.8436130752131347}  B {'supervised (trained on A)': 0.7338356430526517, 'ERASE v3 (critic), label-free': 0.6903717199617223, 'Recon-FD': 0.7557952799736531} (81 s)
+fold test=106
+  head 0: val acc 0.842, T 0.80, epochs 9 (3 s)
+  head 1: val acc 0.778, T 0.80, epochs 8 (5 s)
+  head 2: val acc 0.669, T 0.73, epochs 7 (6 s)
+  critic: val AUROC aligned vs >= 30 s misaligned [0.9428405814154837, 0.9780301110695855, 0.9684060414687421] (32 s)
+  calibration on subject 107: 1221 windows; tempering (factor, lag-1 rho) {'z': (0.42, 0.409), 'critic': (0.611, 0.241), 'recon': (0.32, 0.515)} (39 s)
+  fold 106: A {'supervised (trained on A)': 0.8935417287736553, 'ERASE v3 (critic), label-free': 0.9057214000357181, 'Recon-FD': 0.8317937532008987}  B {'supervised (trained on A)': 0.7744576500813833, 'ERASE v3 (critic), label-free': 0.6768444259974653, 'Recon-FD': 0.7559023373211352} (77 s)
+fold test=107
+  head 0: val acc 0.470, T 1.52, epochs 8 (3 s)
+  head 1: val acc 0.845, T 0.72, epochs 12 (6 s)
+  head 2: val acc 0.407, T 1.10, epochs 7 (8 s)
+  critic: val AUROC aligned vs >= 30 s misaligned [0.7816687808282391, 0.8602511616066683, 0.8147923530795631] (35 s)
+  calibration on subject 108: 1589 windows; tempering (factor, lag-1 rho) {'z': (0.199, 0.668), 'critic': (0.427, 0.402), 'recon': (0.274, 0.57)} (46 s)
+  fold 107: A {'supervised (trained on A)': 0.8446746210504052, 'ERASE v3 (critic), label-free': 0.8212139554911201, 'Recon-FD': 0.8432150385410121}  B {'supervised (trained on A)': 0.6943255541110511, 'ERASE v3 (critic), label-free': 0.7024582567580863, 'Recon-FD': 0.7510258583682633} (87 s)
+fold test=108
+  head 0: val acc 0.685, T 0.94, epochs 7 (3 s)
+  head 1: val acc 0.733, T 1.11, epochs 16 (7 s)
+  head 2: val acc 0.672, T 1.36, epochs 15 (10 s)
+  critic: val AUROC aligned vs >= 30 s misaligned [0.9583591644455004, 0.9772461930818405, 0.9540074727706048] (37 s)
+  calibration on subject 101: 1468 windows; tempering (factor, lag-1 rho) {'z': (0.425, 0.403), 'critic': (0.5, 0.333), 'recon': (0.304, 0.534)} (46 s)
+  fold 108: A {'supervised (trained on A)': 0.7929741952481701, 'ERASE v3 (critic), label-free': 0.7637880684853378, 'Recon-FD': 0.7428786752363707}  B {'supervised (trained on A)': 0.6187871118114213, 'ERASE v3 (critic), label-free': 0.5740266538746497, 'Recon-FD': 0.6071439066393733} (98 s)
+X4 PAMAP2, LOSO subjects [101, 102, 103, 104, 105, 106, 107, 108], seed 0; supervised fault model trained on set A = ('mimic', 'stuck', 'spikes') injected into the validation subject; test: 5 set-A and 5 set-B schedules per subject.
+Attribution AUROC at the window-sensor level (mean over subjects); per family: that family's windows vs all clean window-sensors.
+
+Set A overall: supervised (trained on A) 0.860  ERASE v3 (critic), label-free 0.828  Recon-FD 0.812
+Set B overall: supervised (trained on A) 0.728  ERASE v3 (critic), label-free 0.689  Recon-FD 0.718
+
+Set A: label-free - supervised -0.032 CI [-0.046, -0.016];  label-free - Recon-FD +0.016 CI [-0.012, 0.042]  (subject bootstrap)
+Set B: label-free - supervised -0.040 CI [-0.069, -0.012];  label-free - Recon-FD -0.029 CI [-0.063, 0.01]  (subject bootstrap)
+
+Per family, set A (AUROC: supervised / label-free / Recon-FD; isolation of label-free ERASE among alarmed episodes, n):
+    mimic        0.900 / 0.950 / 0.801   isolation 0.92 (n=151)
+    stuck        0.999 / 1.000 / 1.000   isolation 0.82 (n=127)
+    spikes       0.710 / 0.577 / 0.677   isolation 0.46 (n=35)
+Per family, set B (AUROC: supervised / label-free / Recon-FD; isolation of label-free ERASE among alarmed episodes, n):
+    drift        0.710 / 0.673 / 0.718   isolation 0.68 (n=25)
+    gain         0.617 / 0.512 / 0.673   isolation 0.31 (n=13)
+    rotation     0.610 / 0.735 / 0.597   isolation 0.64 (n=28)
+    saturation   0.736 / 0.785 / 0.730   isolation 0.39 (n=23)
+    axis_swap    0.819 / 0.848 / 0.724   isolation 0.82 (n=60)
+    noise_burst  0.898 / 0.572 / 0.884   isolation 0.43 (n=21)
+
+supervised model coefficients (standardised; Gamma, crit_min, recon, z, flag, logSD, logMAD): [0.39, 0.66, 0.55, -0.1, 1.81, -0.23, 1.29]

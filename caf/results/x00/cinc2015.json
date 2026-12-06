@@ -1,0 +1,48 @@
+{
+ "records": 750,
+ "sampling_rates": {
+  "250": 750
+ },
+ "lengths_s": {
+  "300.0": 375,
+  "330.0": 375
+ },
+ "alarm_x_truth": {
+  "Ventricular_Tachycardia | false": 252,
+  "Asystole | false": 100,
+  "Tachycardia | true": 131,
+  "Tachycardia | false": 9,
+  "Ventricular_Flutter_Fib | false": 52,
+  "Bradycardia | true": 46,
+  "Ventricular_Tachycardia | true": 89,
+  "Asystole | true": 22,
+  "Bradycardia | false": 43,
+  "Ventricular_Flutter_Fib | true": 6
+ },
+ "true_alarm_rate": 0.392,
+ "pulse_channels (ABP, PLETH)": {
+  "(False, True)": 407,
+  "(True, False)": 123,
+  "(True, True)": 220
+ },
+ "signal_sets_top": {
+  "ABP + II + PLETH + V": 213,
+  "II + PLETH + V": 192,
+  "II + PLETH + RESP + V": 167,
+  "ABP + II + RESP + V": 76,
+  "II + III + PLETH": 21,
+  "ABP + II + V": 20,
+  "ABP + II + MCL + RESP": 9,
+  "II + MCL + PLETH": 7
+ },
+ "header_comment_keys": {
+  "False alarm": 456,
+  "Ventricular_Tachycardia": 341,
+  "True alarm": 294,
+  "Tachycardia": 140,
+  "Asystole": 122,
+  "Bradycardia": 89,
+  "Ventricular_Flutter_Fib": 58
+ },
+ "patient_identifiers_found": false
+}

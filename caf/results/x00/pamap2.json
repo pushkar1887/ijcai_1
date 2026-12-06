@@ -1,0 +1,368 @@
+{
+ "subjects": {
+  "101": {
+   "samples": 376417,
+   "hours": 1.046,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 271.9,
+    "sitting": 234.8,
+    "standing": 217.2,
+    "walking": 222.5,
+    "running": 212.7,
+    "cycling": 235.8,
+    "nordic_walking": 202.7,
+    "ascending_stairs": 158.9,
+    "descending_stairs": 149.0,
+    "vacuum_cleaning": 229.4,
+    "ironing": 235.7,
+    "rope_jumping": 129.1
+   },
+   "transient_fraction": 0.336,
+   "nan_fraction_per_imu": {
+    "hand": 0.0039,
+    "chest": 0.0014,
+    "ankle": 0.0035
+   },
+   "activity_segments": 14,
+   "direct_transitions": 3,
+   "windows_per_activity": {
+    "lying": 211,
+    "sitting": 183,
+    "standing": 168,
+    "walking": 173,
+    "running": 165,
+    "cycling": 183,
+    "nordic_walking": 157,
+    "ascending_stairs": 122,
+    "descending_stairs": 113,
+    "vacuum_cleaning": 178,
+    "ironing": 183,
+    "rope_jumping": 99
+   },
+   "windows_total": 2939
+  },
+  "102": {
+   "samples": 447000,
+   "hours": 1.242,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 234.3,
+    "sitting": 223.4,
+    "standing": 255.8,
+    "walking": 325.3,
+    "running": 92.4,
+    "cycling": 251.1,
+    "nordic_walking": 297.4,
+    "ascending_stairs": 173.4,
+    "descending_stairs": 152.1,
+    "vacuum_cleaning": 206.8,
+    "ironing": 288.8,
+    "rope_jumping": 132.6
+   },
+   "transient_fraction": 0.411,
+   "nan_fraction_per_imu": {
+    "hand": 0.0061,
+    "chest": 0.0009,
+    "ankle": 0.0055
+   },
+   "activity_segments": 14,
+   "direct_transitions": 1,
+   "windows_per_activity": {
+    "lying": 182,
+    "sitting": 173,
+    "standing": 199,
+    "walking": 253,
+    "running": 71,
+    "cycling": 195,
+    "nordic_walking": 231,
+    "ascending_stairs": 133,
+    "descending_stairs": 116,
+    "vacuum_cleaning": 160,
+    "ironing": 225,
+    "rope_jumping": 102
+   },
+   "windows_total": 3491
+  },
+  "103": {
+   "samples": 252833,
+   "hours": 0.702,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 220.4,
+    "sitting": 287.6,
+    "standing": 205.3,
+    "walking": 290.4,
+    "ascending_stairs": 103.9,
+    "descending_stairs": 152.8,
+    "vacuum_cleaning": 203.2,
+    "ironing": 279.8
+   },
+   "transient_fraction": 0.31,
+   "nan_fraction_per_imu": {
+    "hand": 0.0021,
+    "chest": 0.0007,
+    "ankle": 0.0021
+   },
+   "activity_segments": 11,
+   "direct_transitions": 4,
+   "windows_per_activity": {
+    "lying": 171,
+    "sitting": 223,
+    "standing": 159,
+    "walking": 225,
+    "ascending_stairs": 79,
+    "descending_stairs": 116,
+    "vacuum_cleaning": 157,
+    "ironing": 217
+   },
+   "windows_total": 1974
+  },
+  "104": {
+   "samples": 329576,
+   "hours": 0.915,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 230.5,
+    "sitting": 254.9,
+    "standing": 247.1,
+    "walking": 319.3,
+    "running": 0.0,
+    "cycling": 227.0,
+    "nordic_walking": 275.3,
+    "ascending_stairs": 166.9,
+    "descending_stairs": 142.8,
+    "vacuum_cleaning": 200.4,
+    "ironing": 249.9
+   },
+   "transient_fraction": 0.298,
+   "nan_fraction_per_imu": {
+    "hand": 0.0067,
+    "chest": 0.0006,
+    "ankle": 0.0033
+   },
+   "activity_segments": 13,
+   "direct_transitions": 3,
+   "windows_per_activity": {
+    "lying": 179,
+    "sitting": 198,
+    "standing": 192,
+    "walking": 248,
+    "cycling": 176,
+    "nordic_walking": 214,
+    "ascending_stairs": 128,
+    "descending_stairs": 110,
+    "vacuum_cleaning": 155,
+    "ironing": 194
+   },
+   "windows_total": 2573
+  },
+  "105": {
+   "samples": 374783,
+   "hours": 1.041,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 237.0,
+    "sitting": 268.6,
+    "standing": 221.3,
+    "walking": 320.3,
+    "running": 246.5,
+    "cycling": 245.8,
+    "nordic_walking": 262.7,
+    "ascending_stairs": 142.8,
+    "descending_stairs": 127.3,
+    "vacuum_cleaning": 244.4,
+    "ironing": 330.3,
+    "rope_jumping": 77.3
+   },
+   "transient_fraction": 0.273,
+   "nan_fraction_per_imu": {
+    "hand": 0.0041,
+    "chest": 0.0008,
+    "ankle": 0.0053
+   },
+   "activity_segments": 14,
+   "direct_transitions": 3,
+   "windows_per_activity": {
+    "lying": 184,
+    "sitting": 208,
+    "standing": 171,
+    "walking": 249,
+    "running": 191,
+    "cycling": 191,
+    "nordic_walking": 204,
+    "ascending_stairs": 109,
+    "descending_stairs": 97,
+    "vacuum_cleaning": 190,
+    "ironing": 256,
+    "rope_jumping": 58
+   },
+   "windows_total": 2926
+  },
+  "106": {
+   "samples": 361817,
+   "hours": 1.005,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 233.4,
+    "sitting": 230.4,
+    "standing": 243.6,
+    "walking": 257.2,
+    "running": 228.2,
+    "cycling": 204.9,
+    "nordic_walking": 266.9,
+    "ascending_stairs": 132.9,
+    "descending_stairs": 112.7,
+    "vacuum_cleaning": 210.8,
+    "ironing": 377.4,
+    "rope_jumping": 2.6
+   },
+   "transient_fraction": 0.309,
+   "nan_fraction_per_imu": {
+    "hand": 0.0028,
+    "chest": 0.0009,
+    "ankle": 0.0038
+   },
+   "activity_segments": 14,
+   "direct_transitions": 3,
+   "windows_per_activity": {
+    "lying": 181,
+    "sitting": 179,
+    "standing": 189,
+    "walking": 200,
+    "running": 177,
+    "cycling": 159,
+    "nordic_walking": 207,
+    "ascending_stairs": 102,
+    "descending_stairs": 86,
+    "vacuum_cleaning": 163,
+    "ironing": 294
+   },
+   "windows_total": 2825
+  },
+  "107": {
+   "samples": 313599,
+   "hours": 0.871,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 256.1,
+    "sitting": 122.8,
+    "standing": 257.5,
+    "walking": 337.2,
+    "running": 36.9,
+    "cycling": 226.8,
+    "nordic_walking": 287.2,
+    "ascending_stairs": 176.5,
+    "descending_stairs": 116.2,
+    "vacuum_cleaning": 215.5,
+    "ironing": 295.0
+   },
+   "transient_fraction": 0.258,
+   "nan_fraction_per_imu": {
+    "hand": 0.0048,
+    "chest": 0.0008,
+    "ankle": 0.0033
+   },
+   "activity_segments": 13,
+   "direct_transitions": 2,
+   "windows_per_activity": {
+    "lying": 199,
+    "sitting": 95,
+    "standing": 200,
+    "walking": 262,
+    "running": 27,
+    "cycling": 176,
+    "nordic_walking": 223,
+    "ascending_stairs": 135,
+    "descending_stairs": 89,
+    "vacuum_cleaning": 167,
+    "ironing": 229
+   },
+   "windows_total": 2448
+  },
+  "108": {
+   "samples": 408031,
+   "hours": 1.133,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "lying": 241.7,
+    "sitting": 229.2,
+    "standing": 251.6,
+    "walking": 315.3,
+    "running": 165.3,
+    "cycling": 254.8,
+    "nordic_walking": 288.9,
+    "ascending_stairs": 116.8,
+    "descending_stairs": 96.5,
+    "vacuum_cleaning": 242.9,
+    "ironing": 329.9,
+    "rope_jumping": 88.1
+   },
+   "transient_fraction": 0.358,
+   "nan_fraction_per_imu": {
+    "hand": 0.0053,
+    "chest": 0.0032,
+    "ankle": 0.0048
+   },
+   "activity_segments": 14,
+   "direct_transitions": 3,
+   "windows_per_activity": {
+    "lying": 188,
+    "sitting": 178,
+    "standing": 196,
+    "walking": 245,
+    "running": 128,
+    "cycling": 198,
+    "nordic_walking": 225,
+    "ascending_stairs": 89,
+    "descending_stairs": 73,
+    "vacuum_cleaning": 189,
+    "ironing": 256,
+    "rope_jumping": 67
+   },
+   "windows_total": 3186
+  },
+  "109": {
+   "samples": 8477,
+   "hours": 0.024,
+   "median_dt_ms": 10.0,
+   "max_gap_s": 0.01,
+   "seconds_per_activity": {
+    "rope_jumping": 63.9
+   },
+   "transient_fraction": 0.246,
+   "nan_fraction_per_imu": {
+    "hand": 0.0004,
+    "chest": 0.006,
+    "ankle": 0.0011
+   },
+   "activity_segments": 1,
+   "direct_transitions": 0,
+   "windows_per_activity": {
+    "rope_jumping": 49
+   },
+   "windows_total": 65
+  }
+ },
+ "included": [
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108
+ ],
+ "excluded": {
+  "109": "only 1 of 12 protocol activities"
+ }
+}

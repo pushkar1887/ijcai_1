@@ -1,0 +1,17 @@
+# environment, caches, tool run-state
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.megapowers/
+
+# data: 7.8 GB of downloaded datasets, processed arrays and cached models (over GitHub's limits).
+# Rebuild with:  .venv\Scripts\python -I caf\exp\x00_setup.py pamap2 cinc sleepedf tep report
+data/
+
+# archived MELD pivot: 2.1 GB raw tarball and a clone of a third-party repository
+archive/v2_meld_directionA/data/
+archive/v2_meld_directionA/external/
+
+# third-party paper PDFs (not ours to republish)
+papers/

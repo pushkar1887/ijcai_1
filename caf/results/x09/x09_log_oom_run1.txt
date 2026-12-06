@@ -1,0 +1,6 @@
+X9 start (full); 39 nights, movement pool 61
+fold 0: train [0, 8, 10, 12, 5, 7, 17, 18, 1, 9, 14, 15], val A [3, 11], val B [13, 16], test [2, 4, 6, 19]
+  head Fpz-Cz: val acc 0.736, T 1.21, epochs 7 (24 s)
+  head Pz-Oz: val acc 0.792, T 0.87, epochs 10 (49 s)
+  head EOG: val acc 0.855, T 0.75, epochs 19 (97 s)
+  critic val AUROC aligned vs >= 5 min misaligned [0.92, 0.94, 0.886] (430 s)
