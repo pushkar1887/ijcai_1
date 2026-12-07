@@ -46,9 +46,9 @@ class Head(nn.Module):
 
 
 class Critic(nn.Module):
-    def __init__(self, in_chs, L=256):
+    def __init__(self, in_chs, L=256, widths=(32, 64, 64, 128)):
         super().__init__()
-        self.encs = nn.ModuleList([Encoder(c, pool="flat", L=L) for c in in_chs])
+        self.encs = nn.ModuleList([Encoder(c, widths=widths, pool="flat", L=L) for c in in_chs])
         d = self.encs[0].dim
         self.M = len(in_chs)
         self.W = nn.Parameter(torch.randn(self.M, d, d) * 0.01)

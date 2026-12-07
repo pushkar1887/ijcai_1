@@ -1,0 +1,51 @@
+name: x14-dalia
+# X14 (plan §10): PPG-DaLiA heart-rate tracking, CPU only. The dataset (UCI, CC BY 4.0) is downloaded inside the
+# runner and cached there; it is never committed. Pickles are read with a restricted unpickler (numpy only).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "inspect (download + print structure) or run"
+        default: "inspect"
+jobs:
+  x14:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install dependencies
+        run: pip install numpy==2.2.6 scipy==1.15.3 scikit-learn==1.7.2
+      - name: Cache PPG-DaLiA
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: data/raw/ppg_dalia
+          key: ppg-dalia-pkl-v1
+      - name: Download PPG-DaLiA from UCI (pickles only)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p data/raw/ppg_dalia _dl
+          cd _dl
+          wget -q -t 5 -O dalia.zip "https://archive.ics.uci.edu/static/public/495/ppg+dalia.zip"
+          ls -la; unzip -l dalia.zip | head -20
+          unzip -q dalia.zip
+          inner=$(find . -name "*.zip" ! -name "dalia.zip" | head -1)
+          if [ -n "$inner" ]; then unzip -l "$inner" | grep -E "\.pkl$" | head -20; unzip -q "$inner" "*.pkl" -d ../data/raw/ppg_dalia; fi
+          find . -name "S*.pkl" -exec cp {} ../data/raw/ppg_dalia/ \; || true
+          cd .. && rm -rf _dl
+          find data/raw/ppg_dalia -name "*.pkl" | sort; du -sh data/raw/ppg_dalia
+      - name: Inspect
+        if: github.event.inputs.mode == 'inspect'
+        run: python -I caf/exp/x14_dalia.py --inspect
+      - name: Run X14
+        if: github.event.inputs.mode == 'run'
+        run: python -I caf/exp/x14_dalia.py
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.mode == 'run'
+        with:
+          name: x14-results
+          path: caf/results/x14/

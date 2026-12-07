@@ -99,7 +99,7 @@ def _neg_index(subj, pos, i, min_gap, rng):
 
 
 def train_critic(W, avail, subj, pos, min_gap, seed=0, epochs=20, bs=256, lr=1e-3, Wva=None, ava=None,
-                 subj_va=None, pos_va=None):
+                 subj_va=None, pos_va=None, widths=None):
     """Binary logistic critic. W (n, M, C, L) clean aligned windows sorted by subject then position;
     subj, pos (n,) subject id and window index. Negatives: channel m from the same subject >= min_gap
     windows away, one per positive, others kept aligned. Augmentation: +-2-sample jitter, +-10% gain,
@@ -111,7 +111,7 @@ def train_critic(W, avail, subj, pos, min_gap, seed=0, epochs=20, bs=256, lr=1e-
     n, M, C, L = W.shape
     Wt = torch.tensor(W, device=dev)
     At = torch.tensor(avail.astype(np.float32), device=dev)
-    model = Critic([C] * M, L=L).to(dev)
+    model = Critic([C] * M, L=L, **({} if widths is None else {"widths": tuple(widths)})).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
 
     def aug(x):

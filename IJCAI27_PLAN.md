@@ -2301,6 +2301,38 @@ Offsets C: PAMAP2 4.9, TEP 1.4, Sleep-EDF 4.3, CinC 6.4 steps. Detection at h = 
   - *Learned ARL fails:* withdraw its anytime-valid claim (criterion 9.4-1) and keep the model-based and Kalman guarantees.
 - **Time / compute.** 1 day; 2 CPU-hours.
 
+#### X12 lean design: registered 2026-12-07, before any X12 run (X12 → X13 → X14 in sequence, at the user's request)
+
+> **In plain words.** Most false-alarm counts already exist from X6–X9 and X12a; X12 gathers them into one table and adds the two checks never run. (1) Does grouping the calibration by "what the other sensors say the state is" (Mondrian) actually matter? We switch it off and count false alarms on clean data. (2) Does the answer-or-abstain threshold keep its promise ("at most 10% wrong among the answers") when it is set on some people and used on others?
+
+**X12-1, consolidation (no new run).** One table of clean held-out alarm rates ÷ bound for every syndrome on every dataset, read from the result files:
+- PAMAP2: X7 (z, critic, Kalman at c = 1) and X12a (critic at the nested c*);
+- TEP: X8;
+- Sleep-EDF: X9.
+
+Verdict per the X12 text above: ≤ 2 × bound counts as "≥ e^h / 2". CinC has no clean records (every record holds an alarm), so it is not in this table.
+
+**X12-2, Mondrian vs pooled calibration (new).**
+- Detector: ERASE v3.1 (critic) at c = 1 on the clean held-out data of PAMAP2 (8 LOSO folds, cached X4 models), TEP (X8 main model, all 250 test runs) and Sleep-EDF (5 X9 folds).
+- The only change: conformal log e-values ranked against the **whole** calibration table (`groups=None`) instead of the Mondrian group of the target's others-state. Tempering and everything else stay as fitted.
+- Metric: alarm events per channel-hour ÷ bound. On TEP it is split into fault-free and process-fault runs, because a plant state change is where grouping should matter.
+- **Pass (Mondrian justified)** if pooled > Mondrian on ≥ 2 of 3 datasets. Each case where pooled crosses 2 × bound while Mondrian stays below is reported.
+
+**X12-3, LTT (new).**
+- Decoder: ERASE v3.1 (critic) at each dataset's operating c (PAMAP2 c = 1 as in X3/X11; TEP and Sleep-EDF c* = 1). EMIT a window iff its max belief ≥ τ.
+- Windows: clean copies plus faulted copies, with the stored seeds:
+  - PAMAP2: X3's first 3 schedules per subject;
+  - TEP: X8's 2 copies;
+  - Sleep-EDF: X9's 3 local-fault copies.
+- Labelled windows only.
+- τ̂ by Learn-then-Test (Angelopoulos et al. 2021): τ grid 0.99 → 0.30 in steps of 0.01, tested in fixed sequence from high to low. Each test uses the Hoeffding–Bentkus p-value of H₀: selective risk > ε on the emitted calibration windows, rejected while p ≤ δ. τ̂ = the lowest τ rejected; if none is rejected, abstain.
+- ε = 0.10, δ = 0.10.
+- **200 random splits by unit** (subjects; TEP: runs) into halves, calibrate on one half and test on the other. Violation = test selective risk > ε.
+- **Pass** if violations ≤ δ (≤ 20 of 200) per dataset. Coverage at τ̂ is reported.
+- *Diagnostic (registered):* the same with **window-level** random splits, which ignore units. If units fail and windows pass, the cause is between-subject shift, not the LTT code.
+
+**Run.** `.venv\Scripts\python -I caf\exp\x12_guarantees.py` (local, cached models); `caf/eval/ltt.py` is tested on i.i.d. data, where violations must be ≤ δ. Results go to `caf/results/x12/`.
+
 ### X13. Sensitivity and robustness
 
 - **What (plain).** Change the settings one at a time to show the results do not hinge on lucky choices, and test realistic sensor problems such as clocks drifting slightly out of sync.
@@ -2320,6 +2352,44 @@ Offsets C: PAMAP2 4.9, TEP 1.4, Sleep-EDF 4.3, CinC 6.4 steps. Detection at h = 
 - **What it means for us.** Robust results go in the appendix. A fragile setting becomes a stated limitation, or gets fixed with augmentation.
 - **Time / compute.** 1.5 days; 4 GPU-hours; 1 CPU-hour.
 
+#### X13 lean design: registered 2026-12-07, before any X13 run
+
+> **In plain words.** Turn one setting at a time on PAMAP2 and see whether the main numbers move by more than 3 points. Also nudge one wrist/chest/ankle sensor's clock by 50–200 ms and see whether the method starts blaming a healthy sensor.
+
+**Common to every setting.**
+- PAMAP2, 8 LOSO folds, ERASE v3.1 (critic) at c = 1, h = log 1000, α = 0.01, β = 0.05.
+- Streams: the clean stream plus X3's first 3 fault schedules per subject (the same random generator, seed 0).
+- Base (S0): the cached X4 fold models.
+- A full fold fit takes about 45 s on the RTX 4060, so every retrain uses `runner.fit_fold` with only the swept argument changed. Calibration is always redone the fit_fold way.
+
+| Setting | What changes | Retrain |
+|---|---|---|
+| S1 | h ∈ {log 20, log 100, log 10⁴} | none (decoder) |
+| S2 | temperature scaling off (T = 1) | none |
+| S3 | **inter-sensor timing offset**: one IMU (chosen at random per subject) lags the others by 50 / 100 / 200 ms, on clean and faulted streams | none |
+| S4 | critic negative offset Δ = 10 s and 120 s (base 30 s) | critic + its calibration |
+| S5 | critic width 32 and 64 (encoder widths × ¼ and × ½; base 128) | critic + its calibration |
+| S6 | 10% of training labels flipped uniformly to another class | heads + all calibration |
+| S7 | window 5.12 s, hop 2.56 s (base 2.56 / 1.28 s) | full fold |
+
+*Dropped:* ω on/off, because the v3 decoder has no pooling exponent (as in X11).
+
+*Noise floor (S0r):* the base arguments refit from scratch with the same seeds. GPU nondeterminism alone moves a refit, so S4–S7 are also shown against S0r. X13-1 is judged against S0 as registered, with S0r's own shift reported next to it.
+
+**Metrics:** subject means of clean-stable, corrupted-stable and corrupted-changing accuracy; episode detection and isolation; clean alarm events per IMU-hour ÷ bound (the bound depends on h and on the step length).
+
+**Registered criteria and predictions.**
+
+| # | Claim | Pass if / prediction |
+|---|---|---|
+| X13-1 | Robust settings | For each of S2, S4–S7: each of the three accuracy cells moves < 3 points vs S0 (subject-mean difference) |
+| X13-2 | Timing tolerance | Reported: the largest offset whose clean alarm rate is ≤ 2 × S0's. *Prediction:* < 50 ms. The critic's ±2-sample augmentation shifts all sensors together, so inter-sensor offset is never trained |
+| X13-3 | h sweep | Accuracy identical across h (h only marks alarms); detection non-increasing in h; clean alarm rate ÷ bound reported at each h |
+
+The delay-vs-h slope law was tested in X10 and is not repeated here.
+
+**Run.** `.venv\Scripts\python -I caf\exp\x13_sensitivity.py` → `caf/results/x13/`.
+
 ### X14 (stretch). Continuous heart rate with a robust Kalman decoder (PPG-DaLiA)
 
 - **What (plain).** Track heart rate (a number, not a category) from a wrist pulse sensor during exercise. The motion that corrupts the sensor is the same exercise that raises heart rate.
@@ -2328,6 +2398,51 @@ Offsets C: PAMAP2 4.9, TEP 1.4, Sleep-EDF 4.3, CinC 6.4 steps. Detection at h = 
 - **Expected.** Better than WoLF on exercise onsets; the joint-law bound is lower than the A2 version would predict.
 - **What it means for us.** Only if W5 ends early: it shows the method is not tied to categories.
 - **Time / compute.** 3 days; 2 GPU-hours.
+
+#### X14 lean design: registered 2026-12-07, before any X14 run
+
+> **In plain words.** Track heart rate from a wrist pulse sensor while people walk, cycle and climb stairs. Each 2-s step gets a noisy reading from the pulse signal's spectrum. A Kalman filter smooths those readings. The question is how much each reading should be trusted. Options: always the same (plain Kalman); less when it disagrees with the prediction (WoLF); or less when the wrist is moving *and* it disagrees (ours). Wrist motion is caused by the same exercise that raises heart rate (A2 violated), which is the point of this test.
+
+**Data.**
+- PPG-DaLiA (Reiss et al. 2019; UCI, CC BY 4.0, 2.7 GB): 15 subjects; wrist BVP at 64 Hz and ACC at 32 Hz; ECG-derived ground-truth HR per 8-s window with a 2-s shift; activity labels.
+- Downloaded and processed only inside a GitHub Actions runner (CPU), cached there; never committed, never on the laptop.
+- [FLAG] The per-subject files are Python pickles, and unpickling untrusted data can execute code. They are read with a restricted unpickler that allows only numpy array reconstruction; any other global raises an error.
+
+**Per step (window w).**
+- Reading z_w: the BVP periodogram peak in 40–200 bpm (band-pass 0.5–4 Hz, Hann window, zero-padded FFT).
+- Quality features, wrist ACC only:
+  - log SD of the ACC magnitude;
+  - distance of z_w from the ACC fundamental and its 2nd harmonic;
+  - BVP peak sharpness.
+- Quality model: logistic regression for "clean" = |z_w − HR| ≤ 10 bpm, trained **leave-one-subject-out**, giving π_w = P(clean | quality).
+
+**Decoders** (random-walk HR, Q and R from the training subjects by robust moments; the same for all):
+
+| Decoder | Measurement variance |
+|---|---|
+| Raw | none: z_w itself |
+| Kalman | R |
+| WoLF (IMQ; Duran-Martin et al. 2024), c = 1 fixed | R / w², w = (1 + r² / S)^−½ |
+| E6, flat prior | R / p, p = posterior clean given the innovation, prior = the training clean rate, outlier law uniform on 40–200 bpm |
+| **E6 + quality (ours)** | the same, with prior π_w from the quality model |
+| Quality only | R / π_w (no innovation term) |
+
+**Metrics.**
+- MAE in bpm: mean over subjects of the per-subject MAE, LOSO.
+- **Exercise onsets**: windows whose centre lies in the first 60 s of a stairs, table-soccer, cycling or walking segment.
+- Subject-bootstrap CIs.
+
+**Registered criteria.**
+
+| # | Claim | Pass if |
+|---|---|---|
+| X14-1 | Better than WoLF on exercise onsets | MAE(E6 + quality) − MAE(WoLF) on onset windows < 0, with the subject-bootstrap 95% CI below 0 |
+| X14-2 | Overall | MAE(E6 + quality) ≤ min(Kalman, WoLF) (point estimate; CI reported) |
+| X14-3 | A2 is violated here | AUROC of log ACC SD for "HR above the subject's median" ≥ 0.6 |
+
+**Dropped (stated).** The joint-law TV bound: it needs a joint density estimate of (quality, HR, corruption), which is out of scope for a stretch. BeliefPPG is not re-implemented. Published MAEs are quoted only after verification.
+
+**Run.** `caf/exp/x14_dalia.py` via `.github/workflows/x14.yml` (GitHub Actions CPU) → artifact → `caf/results/x14/`.
 
 ### Summary: what the whole programme means for us
 

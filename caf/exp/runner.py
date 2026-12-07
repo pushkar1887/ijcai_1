@@ -23,7 +23,8 @@ def stream_windows(X, y, win, hop):
     return W, nanfrac, starts, lab
 
 
-def fit_fold(streams, train_ids, val_id, K, win, hop, min_gap_s, seed=0, log=print, critic_epochs=20):
+def fit_fold(streams, train_ids, val_id, K, win, hop, min_gap_s, seed=0, log=print, critic_epochs=20,
+             critic_widths=None, label_noise=0.0):
     """streams: id -> dict(X (T, M, C) normalised, y (T,)). Returns a fold model dict."""
     t0 = time.time()
     tr_w = {i: stream_windows(streams[i]["X"], streams[i]["y"], win, hop) for i in train_ids}
@@ -48,6 +49,11 @@ def fit_fold(streams, train_ids, val_id, K, win, hop, min_gap_s, seed=0, log=pri
     for m in range(M):
         Xtr = np.concatenate([tr_w[i][0][:, m][(tr_w[i][3] >= 0) & (tr_w[i][1][:, m] <= 0.2)] for i in train_ids])
         ytr = np.concatenate([tr_w[i][3][(tr_w[i][3] >= 0) & (tr_w[i][1][:, m] <= 0.2)] for i in train_ids])
+        if label_noise > 0:                                         # X13 S6: flip a share of labels to another class
+            nrng = np.random.default_rng(seed + 100 + m)
+            flip = nrng.random(len(ytr)) < label_noise
+            ytr = ytr.copy()
+            ytr[flip] = (ytr[flip] + nrng.integers(1, K, flip.sum())) % K
         okv = (va_w[3] >= 0) & (va_w[1][:, m] <= 0.2)
         model, T, info = tr.train_head(Xtr, ytr, va_w[0][okv, m], va_w[3][okv].astype(int), K, seed=seed + m)
         heads.append(model)
@@ -65,7 +71,7 @@ def fit_fold(streams, train_ids, val_id, K, win, hop, min_gap_s, seed=0, log=pri
         av.append(np.ones((ok.sum(), M), bool))
     Wc, sub, pos, av = map(np.concatenate, (Wc, sub, pos, av))
     okv = (va_w[1] <= 0.2).all(1)
-    critic, cinfo = tr.train_critic(Wc, av, sub, pos, min_gap, seed=seed, epochs=critic_epochs,
+    critic, cinfo = tr.train_critic(Wc, av, sub, pos, min_gap, seed=seed, epochs=critic_epochs, widths=critic_widths,
                                     Wva=va_w[0][okv], ava=np.ones((okv.sum(), M), bool),
                                     subj_va=np.zeros(okv.sum(), int), pos_va=np.flatnonzero(okv))
     log(f"  critic: val AUROC aligned vs >= {min_gap_s:.0f} s misaligned {cinfo['val_auroc']} ({time.time() - t0:.0f} s)")
