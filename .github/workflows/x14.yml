@@ -23,21 +23,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data/raw/ppg_dalia
-          key: ppg-dalia-pkl-v1
-      - name: Download PPG-DaLiA from UCI (pickles only)
+          key: ppg-dalia-npz-v1
+      - name: Download PPG-DaLiA from UCI; convert each pickle to a compact npz (restricted unpickler), one at a time
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           set -e
           mkdir -p data/raw/ppg_dalia _dl
-          cd _dl
-          wget -q -t 5 -O dalia.zip "https://archive.ics.uci.edu/static/public/495/ppg+dalia.zip"
-          ls -la; unzip -l dalia.zip | head -20
-          unzip -q dalia.zip
-          inner=$(find . -name "*.zip" ! -name "dalia.zip" | head -1)
-          if [ -n "$inner" ]; then unzip -l "$inner" | grep -E "\.pkl$" | head -20; unzip -q "$inner" "*.pkl" -d ../data/raw/ppg_dalia; fi
-          find . -name "S*.pkl" -exec cp {} ../data/raw/ppg_dalia/ \; || true
-          cd .. && rm -rf _dl
-          find data/raw/ppg_dalia -name "*.pkl" | sort; du -sh data/raw/ppg_dalia
+          wget -q -t 5 -O _dl/dalia.zip "https://archive.ics.uci.edu/static/public/495/ppg+dalia.zip"
+          (cd _dl && unzip -q dalia.zip && rm dalia.zip)
+          inner=$(find _dl -name "*.zip" | head -1)
+          for f in $(unzip -Z1 "$inner" | grep -E "S[0-9]+\.pkl$"); do
+            unzip -p "$inner" "$f" > _dl/tmp.pkl
+            python -I caf/exp/x14_dalia.py --convert _dl/tmp.pkl "data/raw/ppg_dalia/$(basename "$f" .pkl).npz"
+            rm _dl/tmp.pkl
+          done
+          rm -rf _dl
+          ls -la data/raw/ppg_dalia; du -sh data/raw/ppg_dalia
       - name: Inspect
         if: github.event.inputs.mode == 'inspect'
         run: python -I caf/exp/x14_dalia.py --inspect

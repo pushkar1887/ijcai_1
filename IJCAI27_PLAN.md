@@ -2333,6 +2333,59 @@ Verdict per the X12 text above: ≤ 2 × bound counts as "≥ e^h / 2". CinC has
 
 **Run.** `.venv\Scripts\python -I caf\exp\x12_guarantees.py` (local, cached models); `caf/eval/ltt.py` is tested on i.i.d. data, where violations must be ≤ δ. Results go to `caf/results/x12/`.
 
+#### X12 status: done (2026-12-07; PAMAP2 8 subjects, TEP 250 runs, Sleep-EDF 20 subjects; 1 seed)
+
+> **In plain words.** Both promises hold when the data used to set them and the data they are used on are alike, and both break when they come from different people. False alarms stay within their limit on the chemical plant and on sleep, but not across PAMAP2 subjects. The "at most 10% wrong among answers" promise holds when windows are mixed at random (0 / 0 / 15 violations of 200, limit 20). It fails when people or runs are split (84 / 28 / 84). Grouping the calibration by plant state matters a lot in the plant: 10× fewer false alarms during real process faults. It matters little on people.
+
+**Run card.**
+- `.venv\Scripts\python -I caf\exp\x12_guarantees.py`, about 10 min (PAMAP2 4.5 min, TEP 46 s, Sleep-EDF about 4 min), cached models.
+- Outputs in `caf/results/x12/`: `summary.txt`, `{pamap2,tep,sleep}.json` (per-window LTT rows and alarm counts), `ltt_diagnostic_posthoc.txt`, log.
+- Checks: `caf/tests/test_ltt.py` (3, including LTT's guarantee on i.i.d. data); `caf/checks/verify_x12.py`.
+
+**X12-1, consolidated clean held-out alarm rates (÷ bound; "≥ e^h / 2" means ≤ 2×).**
+
+| Syndrome | PAMAP2 | TEP | Sleep-EDF |
+|---|---|---|---|
+| Model-based (z) | 11.6× (X7, c = 1) | ≤ 0.9× fault-free; 1.1–1.4× on process runs (X8) | 1.9× (X9) |
+| Kalman (cadence) | 83.5× robust moments; 5.0× plain (X7) | — | — |
+| Learned critic, ERASE v3.1, c = 1 | **2.6×** (X12-2; 7 of 8 subjects ≤ 0.8×, subject 108 at 14.3×) | **0.0×** (X12-2) | **0.7×** (X9) |
+
+Verdict: **not met on PAMAP2 for any syndrome, including the "exact" ones; met on TEP and Sleep-EDF.**
+- The model-based and Kalman syndromes are not more robust to real-data misspecification than the learned one. On PAMAP2 they are worse.
+- The plan's fallback ("keep the model-based and Kalman guarantees") is therefore not available.
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X12-2 | Pooled vs Mondrian alarms per channel-hour: PAMAP2 8.09 vs **7.25**; TEP 0.0008 vs **0.0000** (process runs 0.0010 vs 0.0001, 58 vs 3 events); Sleep-EDF 0.0652 vs 0.0794 | **Met** (pooled > Mondrian on 2 of 3). Large only where the state shifts the score (TEP process faults); +12% on PAMAP2; reversed on Sleep-EDF. Pooled never crosses 2 × bound where Mondrian is below |
+| X12-3 | LTT violations of 200 unit splits (pass ≤ 20): PAMAP2 **84** (116 abstentions), TEP **0** (200 abstentions), Sleep-EDF **84** (coverage 0.817). Window splits: 0 / 0 / **15** | **Not met** on PAMAP2 and Sleep-EDF; TEP "met" only by abstaining every time. The registered diagnostic points at between-unit shift: window splits pass where unit splits fail |
+
+**Post-hoc diagnostic (`ltt_diagnostic_posthoc.txt`, not registered).**
+- The decoders' beliefs are **saturated**:
+  - PAMAP2: 86.6% of windows at max belief ≥ 0.99, with **10.3%** of those wrong;
+  - TEP: 71.2% at ≥ 0.99 with **18.4%** wrong (faults 3/9/15, confidently called normal);
+  - Sleep-EDF: 70.8% at ≥ 0.99 with 6.1% wrong.
+- The registered grid starts at τ = 0.99, which is already unsafe on PAMAP2 and TEP, so LTT stopped at once. That design flaw is mine.
+- With the grid extended to 1 − 10⁻⁶, nothing abstains:
+  - unit splits: PAMAP2 **84**, TEP **28**, Sleep-EDF **84** violations of 200 (coverage 0.83 / 0.59 / 0.82);
+  - window splits: **0 / 0 / 15**.
+- So the failure is the between-unit shift itself, not the abstentions.
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | [FLAG] The registered τ grid (0.99 → 0.30) cannot express thresholds for saturated HMM beliefs; LTT abstains | Results | Post-hoc extended grid reported; registered verdict unchanged |
+| 2 | [FLAG] LTT's i.i.d. guarantee is invoked on windows, but splits are by unit: the effective sample size is the number of units (8, 250, 20), not windows | Results (the window-vs-unit contrast) | Reported. A unit-level (cluster) LTT is the fix; registered below as an option, not run |
+| 3 | The Sleep-EDF Mondrian result is reversed (0.079 vs 0.065) | Results | Reported as is |
+
+**What it means for us.**
+1. **P9 holds only under exchangeability.** Both guarantees (ARL and LTT) are valid within a population sampled like the calibration data. Across people they fail on PAMAP2 and Sleep-EDF. This matches X3, X6, X8 and X12a: the method's guarantees are exchangeability guarantees, and person shift breaks them. The paper must state P9 that way.
+2. **Mondrian calibration earns its place where it matters by design:** under a real state change (TEP process faults, 10×). On people its effect is small.
+3. **The decoder is overconfident.** About 10–18% of its "≥ 0.99" answers are wrong on PAMAP2 and TEP. Any selective-prediction claim needs either belief calibration (temperature on the fused posterior) or a cluster-level LTT.
+4. **Option X12-R1 (not run):** a unit-level LTT that treats each calibration subject's selective risk as one sample, plus temperature-scaling of the fused belief. This is cheap on the stored rows, but with 4–10 calibration units it will mostly abstain. It belongs in the limitations, not in a rescue.
+
 ### X13. Sensitivity and robustness
 
 - **What (plain).** Change the settings one at a time to show the results do not hinge on lucky choices, and test realistic sensor problems such as clocks drifting slightly out of sync.

@@ -48,10 +48,22 @@ class SafeUnpickler(pickle.Unpickler):
 
 
 def subject_files():
-    return {int(p.stem[1:]): p for p in sorted(RAW.rglob("S*.pkl")) if p.stem[1:].isdigit()}
+    """Compact .npz files (written by --convert) if present, else the original pickles."""
+    npz = {int(p.stem[1:]): p for p in sorted(RAW.rglob("S*.npz")) if p.stem[1:].isdigit()}
+    return npz or {int(p.stem[1:]): p for p in sorted(RAW.rglob("S*.pkl")) if p.stem[1:].isdigit()}
+
+
+def convert(src, dst):
+    """Pickle (read with the restricted unpickler) -> compact npz with the wrist signals, labels and activity only."""
+    s = load(src)
+    np.savez_compressed(dst, **s)
 
 
 def load(path):
+    path = Path(path)
+    if path.suffix == ".npz":
+        d = np.load(path, allow_pickle=False)
+        return {k: d[k] for k in ("bvp", "acc", "hr", "act")}
     with open(path, "rb") as f:
         d = SafeUnpickler(f, encoding="latin1").load()
 
@@ -221,11 +233,15 @@ def summarize(res):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--inspect", action="store_true")
+    ap.add_argument("--convert", nargs=2, metavar=("SRC_PKL", "DST_NPZ"))
     ap.add_argument("--subjects", default="")
     ap.add_argument("--summary", action="store_true")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)
+    if args.convert:
+        convert(*args.convert)
+        return
     if args.inspect:
         files = subject_files()
         print(f"{len(files)} subject files: {sorted(files)}")

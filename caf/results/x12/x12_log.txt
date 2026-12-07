@@ -1,0 +1,51 @@
+PAMAP2 start
+  PAMAP2 fold 101: clean alarms Mondrian 0 vs pooled 0 over 1.04 h x 3 IMUs
+  PAMAP2 fold 102: clean alarms Mondrian 8 vs pooled 10 over 1.24 h x 3 IMUs
+  PAMAP2 fold 103: clean alarms Mondrian 4 vs pooled 4 over 0.70 h x 3 IMUs
+  PAMAP2 fold 104: clean alarms Mondrian 1 vs pooled 2 over 0.91 h x 3 IMUs
+  PAMAP2 fold 105: clean alarms Mondrian 20 vs pooled 22 over 1.04 h x 3 IMUs
+  PAMAP2 fold 106: clean alarms Mondrian 3 vs pooled 4 over 1.00 h x 3 IMUs
+  PAMAP2 fold 107: clean alarms Mondrian 0 vs pooled 0 over 0.87 h x 3 IMUs
+  PAMAP2 fold 108: clean alarms Mondrian 137 vs pooled 151 over 1.13 h x 3 IMUs
+PAMAP2 done (192 s)
+TEP start
+  TEP fault-free: clean alarms Mondrian 0 vs pooled 0
+  TEP process: clean alarms Mondrian 3 vs pooled 58
+TEP done (46 s)
+Sleep-EDF start
+  Sleep-EDF fold 0: clean alarms Mondrian 2 vs pooled 0 over 76.1 h x 3
+  Sleep-EDF fold 1: clean alarms Mondrian 68 vs pooled 61 over 56.4 h x 3
+  Sleep-EDF fold 2: clean alarms Mondrian 2 vs pooled 3 over 69.8 h x 3
+  Sleep-EDF fold 3: clean alarms Mondrian 11 vs pooled 4 over 73.5 h x 3
+  Sleep-EDF fold 4: clean alarms Mondrian 1 vs pooled 1 over 76.6 h x 3
+Sleep-EDF done (107 s)
+X12 guarantee checks. ERASE v3.1 (critic), h = log 1000. LTT: eps = 0.1, delta = 0.1, 200 random splits.
+
+X12-2 clean held-out alarm events per channel-hour, Mondrian vs pooled calibration (c = 1; ratio to the bound in brackets)
+    PAMAP2     Mondrian 7.2528 (2.6x)   pooled 8.0913 (2.9x)   bound 2.8125
+        101          Mondrian 0.0000 (0.0x)  pooled 0.0000 (0.0x)
+        102          Mondrian 2.1484 (0.8x)  pooled 2.6855 (1.0x)
+        103          Mondrian 1.8997 (0.7x)  pooled 1.8997 (0.7x)
+        104          Mondrian 0.3644 (0.1x)  pooled 0.7287 (0.3x)
+        105          Mondrian 6.4081 (2.3x)  pooled 7.0489 (2.5x)
+        106          Mondrian 0.9956 (0.4x)  pooled 1.3274 (0.5x)
+        107          Mondrian 0.0000 (0.0x)  pooled 0.0000 (0.0x)
+        108          Mondrian 40.3131 (14.3x)  pooled 44.4327 (15.8x)
+    TEP        Mondrian 0.0000 (0.0x)   pooled 0.0008 (0.2x)   bound 0.0050
+        fault-free   Mondrian 0.0000 (0.0x)  pooled 0.0000 (0.0x)
+        process      Mondrian 0.0001 (0.0x)  pooled 0.0010 (0.2x)
+    Sleep-EDF  Mondrian 0.0794 (0.7x)   pooled 0.0652 (0.5x)   bound 0.1200
+        0            Mondrian 0.0088 (0.1x)  pooled 0.0000 (0.0x)
+        1            Mondrian 0.4019 (3.3x)  pooled 0.3605 (3.0x)
+        2            Mondrian 0.0095 (0.1x)  pooled 0.0143 (0.1x)
+        3            Mondrian 0.0499 (0.4x)  pooled 0.0181 (0.2x)
+        4            Mondrian 0.0044 (0.0x)  pooled 0.0044 (0.0x)
+  pooled > Mondrian on 2 of 3 datasets (registered pass: >= 2 of 3)
+
+X12-3 LTT: violations = splits whose test selective risk > 0.1 (pass: <= 20 of 200)
+    PAMAP2     unit splits                 violations  84/200  test risk median 0.000 (90% 0.206)  coverage median 0.000  tau median 0.77  abstain 116  [8 units, 59980 windows, error at full coverage 0.157]
+    PAMAP2     window splits (diagnostic)  violations   0/200  test risk median 0.000 (90% 0.000)  coverage median 0.000  tau median nan  abstain 200  [8 units, 59980 windows, error at full coverage 0.157]
+    TEP        unit splits                 violations   0/200  test risk median 0.000 (90% 0.000)  coverage median 0.000  tau median nan  abstain 200  [250 units, 174600 windows, error at full coverage 0.351]
+    TEP        window splits (diagnostic)  violations   0/200  test risk median 0.000 (90% 0.000)  coverage median 0.000  tau median nan  abstain 200  [250 units, 174600 windows, error at full coverage 0.351]
+    Sleep-EDF  unit splits                 violations  84/200  test risk median 0.094 (90% 0.116)  coverage median 0.817  tau median 0.95  abstain 0  [20 units, 169228 windows, error at full coverage 0.166]
+    Sleep-EDF  window splits (diagnostic)  violations  15/200  test risk median 0.095 (90% 0.096)  coverage median 0.815  tau median 0.95  abstain 0  [20 units, 169228 windows, error at full coverage 0.166]

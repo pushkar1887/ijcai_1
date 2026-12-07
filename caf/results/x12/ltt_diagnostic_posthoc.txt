@@ -1,0 +1,24 @@
+X12-3 post-hoc diagnostic (not registered): risk among the most confident windows, pooled over units
+  PAMAP2     max belief >= 0.999: share 0.758, error among them 0.055
+  PAMAP2     max belief >= 0.99: share 0.866, error among them 0.103
+  PAMAP2     max belief >= 0.95: share 0.921, error among them 0.125
+  PAMAP2     max belief >= 0.9: share 0.942, error among them 0.133
+  PAMAP2     per-unit error among max belief >= 0.99: median 0.069, range 0.029-0.410 (8 units)
+  TEP        max belief >= 0.999: share 0.603, error among them 0.087
+  TEP        max belief >= 0.99: share 0.712, error among them 0.184
+  TEP        max belief >= 0.95: share 0.795, error among them 0.248
+  TEP        max belief >= 0.9: share 0.836, error among them 0.274
+  TEP        per-unit error among max belief >= 0.99: median 0.080, range 0.000-1.000 (250 units)
+  Sleep-EDF  max belief >= 0.999: share 0.544, error among them 0.026
+  Sleep-EDF  max belief >= 0.99: share 0.708, error among them 0.061
+  Sleep-EDF  max belief >= 0.95: share 0.815, error among them 0.095
+  Sleep-EDF  max belief >= 0.9: share 0.860, error among them 0.111
+  Sleep-EDF  per-unit error among max belief >= 0.99: median 0.066, range 0.023-0.117 (20 units)
+
+Post hoc (not registered): the same 200 splits with a tau grid extended to 1 - 1e-6 (saturated beliefs)
+  PAMAP2     unit splits    violations  84/200  test risk median 0.050 (90% 0.206)  coverage median 0.831  abstain 0
+  PAMAP2     window splits  violations   0/200  test risk median 0.055 (90% 0.057)  coverage median 0.758  abstain 0
+  TEP        unit splits    violations  28/200  test risk median 0.087 (90% 0.102)  coverage median 0.592  abstain 0
+  TEP        window splits  violations   0/200  test risk median 0.087 (90% 0.089)  coverage median 0.603  abstain 0
+  Sleep-EDF  unit splits    violations  84/200  test risk median 0.094 (90% 0.116)  coverage median 0.817  abstain 0
+  Sleep-EDF  window splits  violations  15/200  test risk median 0.095 (90% 0.096)  coverage median 0.815  abstain 0

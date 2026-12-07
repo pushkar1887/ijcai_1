@@ -1,0 +1,38 @@
+D:\ijcai\caf\exp\x12_guarantees.py:225: RuntimeWarning: All-NaN slice encountered
+  cov_med=float(np.median(covs)), tau_med=float(np.nanmedian(taus)), n_abstain=int(np.isnan(taus).sum()),
+OK  X12-2 PAMAP2: Mondrian 7.2528, pooled 8.0913
+OK  X12-2 TEP: Mondrian 0.0000, pooled 0.0008
+OK  X12-2 Sleep-EDF: Mondrian 0.0794, pooled 0.0652
+OK  X12-2: 8 PAMAP2 folds, 5 Sleep-EDF folds
+OK  X12-3 units: 8 / 250 / 20
+OK  X12-3 PAMAP2 unit violations 84
+OK  X12-3 TEP unit violations 0
+OK  X12-3 Sleep-EDF unit violations 84
+OK  saturation PAMAP2: 0.866 / 0.103
+OK  saturation TEP: 0.712 / 0.184
+OK  saturation Sleep-EDF: 0.708 / 0.061
+OK  plan quotes: PAMAP2 8.09 vs **7.25**; TEP 0.0008 vs **0.0000** (process runs 0.0010
+OK     source has: Mondrian 7.2528 (2.6x)   pooled 8.0913
+OK     source has: TEP        Mondrian 0.0000 (0.0x)   pooled 0.0008
+OK     source has: process      Mondrian 0.0001 (0.0x)  pooled 0.0010
+OK     source has: Sleep-EDF  Mondrian 0.0794 (0.7x)   pooled 0.0652
+OK  plan quotes: **2.6×** (X12-2; 7 of 8 subjects ≤ 0.8×, subject 108 at 14.3×)
+OK     source has: 108          Mondrian 40.3131 (14.3x)
+OK     source has: 102          Mondrian 2.1484 (0.8x)
+OK  plan quotes: PAMAP2 **84** (116 abstentions), TEP **0** (200 abstentions), Sleep-ED
+OK     source has: abstain 116
+OK     source has: Sleep-EDF  unit splits                 violations  84/200
+OK     source has: coverage median 0.817
+OK     source has: Sleep-EDF  window splits (diagnostic)  violations  15/200
+OK  plan quotes: 86.6% of windows at max belief ≥ 0.99, with **10.3%**
+OK     source has: PAMAP2     max belief >= 0.99: share 0.866, error among them 0.103
+OK  plan quotes: 71.2% at ≥ 0.99 with **18.4%** wrong
+OK     source has: TEP        max belief >= 0.99: share 0.712, error among them 0.184
+OK  plan quotes: 70.8% at ≥ 0.99 with 6.1% wrong
+OK     source has: Sleep-EDF  max belief >= 0.99: share 0.708, error among them 0.061
+OK  plan quotes: unit splits: PAMAP2 **84**, TEP **28**, Sleep-EDF **84** violations of
+OK     source has: TEP        unit splits    violations  28/200
+OK     source has: coverage median 0.831
+OK     source has: coverage median 0.592
+
+0 failure(s)
