@@ -99,7 +99,7 @@ def _neg_index(subj, pos, i, min_gap, rng):
 
 
 def train_critic(W, avail, subj, pos, min_gap, seed=0, epochs=20, bs=256, lr=1e-3, Wva=None, ava=None,
-                 subj_va=None, pos_va=None, widths=None):
+                 subj_va=None, pos_va=None, widths=None, sensor_shift=0):
     """Binary logistic critic. W (n, M, C, L) clean aligned windows sorted by subject then position;
     subj, pos (n,) subject id and window index. Negatives: channel m from the same subject >= min_gap
     windows away, one per positive, others kept aligned. Augmentation: +-2-sample jitter, +-10% gain,
@@ -117,6 +117,11 @@ def train_critic(W, avail, subj, pos, min_gap, seed=0, epochs=20, bs=256, lr=1e-
     def aug(x):
         shift = int(rng.integers(-2, 3))
         x = torch.roll(x, shift, dims=-1)
+        if sensor_shift:                      # X13-R1: each sensor shifted by its own lag (edge-padded, no wrap)
+            b_, m_, c_, l_ = x.shape
+            s = torch.randint(-sensor_shift, sensor_shift + 1, (b_, m_, 1, 1), device=dev)
+            idx = (torch.arange(l_, device=dev).view(1, 1, 1, l_) - s).clamp(0, l_ - 1).expand(b_, m_, c_, l_)
+            x = torch.gather(x, -1, idx)
         return x * (1 + 0.2 * (torch.rand(x.shape[0], x.shape[1], 1, 1, device=dev) - 0.5))
 
     def emb(x):

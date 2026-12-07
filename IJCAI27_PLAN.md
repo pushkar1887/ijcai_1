@@ -1259,6 +1259,50 @@ Per family (supervised / label-free / Recon-FD; label-free isolation among alarm
 
 **Improve.** Yes, one thing: the X11 label-free endogenous checks registered above. They are the only change that targets the actual gap: noise burst 0.572 vs 0.898, and gain 0.512 vs 0.617. The CinC half of X4 runs after X6, on the same protocol.
 
+#### X4 CinC half: lean design, registered 2026-12-07 before any run
+
+> **In plain words.** The same test as the PAMAP2 half, on ICU signals. A detector trained on three example fault types (replayed signal, frozen signal, spikes) competes with our check, which never sees a fault and only asks whether each heartbeat reaches the pulse sensors on time. Both are then scored on six fault types neither has seen: three kinds of real ECG noise from the MIT-BIH noise database, a loose lead, clipping and a gain change.
+
+**Fixed from X6-v1** (nothing refit beyond X6's own fold procedure):
+- 750 records, X6's 5 record-level folds.
+- Per fold: X6's heads, temperatures, PTT variances, conformal tables and c* for ERASE v3.1 (PTT), the X6 main variant, rebuilt by X6's own code with the same seeds.
+- Injection as in X6's isolation test: on a test record's 30–90 s segment, one role is faulted for 70–90 s, and the whole record is re-processed (filters, beat detection, windows, PTT).
+
+**Families.** Each record gets one stream per family. The faulted role is ECG for the NSTDB families and a random available role otherwise (seed 4400 + fold).
+- **Set A** (the supervised model trains on these):
+  - *mimic*: the role's own 0–20 s replayed;
+  - *stuck*: held at its value at 70 s;
+  - *spikes*: one impulse per second at a random position, 3 × the role's amplitude reference.
+- **Set B** (never seen by any model):
+  - NSTDB *em*, *ma*, *bw*, added to both ECG leads at 0 dB, as in X6;
+  - *lead-off*: the role replaced by Gaussian noise at 5% of its amplitude reference (above the flatline flag's 2% threshold);
+  - *saturation*: clipped at ±0.3 × the reference around the median;
+  - *gain*: × 3.
+
+**Scores per window-role** (4-s windows, 1-s stride, 30–90 s).
+- **Positive:** the faulted role's windows ending at ≥ 72 s (≥ 50% faulted).
+- **Negative:** every other non-erased window-role of the same stream. Windows ending in (70, 72) are excluded.
+- **Methods:**
+  - *Label-free:* ERASE v3.1 (PTT) posterior π per role at the fold's c*. It never sees a fault.
+  - *Supervised:* logistic regression (balanced classes) on [Γ of v3.1, minimum PTT pair log e, z log e, hard flag, log amplitude ratio, log SD, log mean |diff|]. It is trained on set-A streams injected into the fold's *validation* records, 3 per record.
+  - *Flags only:* the hard flag (erased or flat), for reference.
+- *Dropped (stated):* Recon-FD. No cross-modal reconstruction model exists for CinC, and building one is out of scope.
+
+**Metrics.**
+- Attribution AUROC per set, pooled over the test records of all folds, with a record-bootstrap CI (1,000 resamples).
+- AUROC per family.
+- Label-free isolation per family: at the last step, exactly the faulted role has π ≥ 0.5.
+
+**Registered criteria and predictions.**
+
+| # | Claim | Pass if / prediction |
+|---|---|---|
+| X4C-1 | Supervised ≥ label-free on set A | Difference in [0, 5] AUROC points (as on PAMAP2) |
+| X4C-2 | §4.3 condition 3 on CinC | Label-free − supervised on set B ≥ +5 points. *Prediction:* **not met.** The PTT check sees only beat timing; X6 showed XQRS keeps finding beats under 0 dB `em`, and lead-off, gain and clipping leave the timing of the remaining beats intact or remove beats (no evidence) |
+| X4C-3 | Ordering (T3b/T3d) | Reported: label-free AUROC per family. *Prediction:* mimic and spikes (timing-breaking) above every set-B family |
+
+**Run.** `.venv\Scripts\python -I caf\exp\x04_cinc.py [--folds 0] [--summary]`, CPU, local. A one-fold smoke run comes first (X4 error 2). Results go to `caf/results/x04/cinc/`.
+
 ### X5. The redundancy ladder on real sensors
 
 - **What (plain).** Use 1, 2 or 3 sensors (up to 6 sensor groups on the chemical plant) and check the predictions on real data: one sensor cannot tell a fault from a change, two can notice but not name the broken sensor, three can name it.
@@ -2516,6 +2560,30 @@ The delay-vs-h slope law was tested in X10 and is not repeated here.
 
 **Next.** X14 write-up (its run finished on GitHub Actions while X13 ran).
 
+#### X13-R1: per-sensor shift augmentation; registered 2026-12-07 before any run (the X13 verdicts above stand)
+
+> **In plain words.** Retrain the cross-sensor checker while showing it, during training, sensors whose clocks are up to 200 ms apart, each by its own amount. Then repeat the clock-lag test. If the fix works, a lagged clock stops raising false alarms, and the method still catches real faults.
+
+**Change.** `train_critic(..., sensor_shift=20)`: on top of the shared ±2-sample roll, each sensor in each training window is shifted by its own integer in [−20, +20] samples (±200 ms at 100 Hz), with edge padding (no wrap-around). The default (0) leaves every earlier fit unchanged. Nothing else changes: same seeds and folds, `runner.fit_fold(..., critic_shift=20)`, calibration redone the fit_fold way.
+
+**Runs** (PAMAP2, 8 LOSO folds, ERASE v3.1 critic, c = 1, h = log 1000, X3's seed-0 streams: clean + first 3 schedules; the same lagged IMU per subject as S3):
+- one refit per fold, cached as `x13_R1_fold<test>.pt`;
+- scored at lags 0 / 50 / 100 / 200 ms (R1_0ms … R1_200ms);
+- compared with S0r (the same refit without the augmentation) and S3.
+- New: clean alarm events are also stored per IMU, so whether the *lagged* IMU is blamed is shown directly.
+
+**Registered criteria.**
+
+| # | Claim | Pass if |
+|---|---|---|
+| X13R-1 | The fix removes the lag weakness | Clean alarms at 100 ms ≤ 2 × R1_0ms (all subjects), and at 50 ms ≤ 2 × R1_0ms on the 7 subjects other than 108 |
+| X13R-2 | It costs little at 0 ms | Each of the three accuracy cells within 3 points of S0r, and detection ≥ S0r − 0.05 |
+| X13R-3 | Isolation survives lag | Isolation at 200 ms ≥ 0.60 (S3: 0.438) |
+
+*Prediction:* X13R-1 and X13R-3 met. X13R-2 is the risk: a critic taught to ignore 200-ms offsets may lose some timing-based detection (mimic).
+
+**Run.** `.venv\Scripts\python -I caf\exp\x13_r1.py` → `caf/results/x13/r1/`.
+
 ### X14 (stretch). Continuous heart rate with a robust Kalman decoder (PPG-DaLiA)
 
 - **What (plain).** Track heart rate (a number, not a category) from a wrist pulse sensor during exercise. The motion that corrupts the sensor is the same exercise that raises heart rate.
@@ -2641,6 +2709,39 @@ No published PPG-DaLiA MAEs are quoted: none were verified, as the design requir
 Pass rule to register: E6 variant ≤ WoLF on onsets with the CI below 0, as X14-1.
 
 **Next.** Plan summary rows and decision log; then the open X10 decision (appendix result vs re-registration as X10-R1).
+
+#### X14-R1: soft gates and a motion-aware process model; registered 2026-12-07 before any run (the X14 verdicts above stand)
+
+> **In plain words.** Three repairs to our heart-rate filter, decided now. (1) Make its "is this reading junk?" test softer, so a correct but surprising reading is not thrown away. (2) Combine its test with WoLF's soft weighting. (3) Let wrist motion tell the filter that heart rate is about to change, by allowing faster changes while the wrist starts moving. To see where any gain comes from, WoLF also gets repair (3).
+
+**Fixed from X14:** data, windows, readings, quality features, the LOSO quality model (π), Q and R, onset windows, metrics, subject bootstrap.
+
+**Decoders** (all random-walk Kalman; t₄ = Student-t with 4 degrees of freedom and scale √S):
+
+| Decoder | Measurement variance | Process noise |
+|---|---|---|
+| E6-t + quality | R / p, p = posterior clean with a **t₄** clean law, uniform outlier law, prior π | Q |
+| E6 × WoLF + quality | R / (max(p, π) · w²), p from X14's Gaussian E6, w = WoLF's IMQ weight | Q |
+| **E6-t + quality + motion Q (primary)** | as E6-t + quality | Q_t = Q (1 + a u_t) |
+| WoLF + motion Q (control) | WoLF | Q_t = Q (1 + a u_t) |
+
+- u_t = max(0, log ACC SD_t − median of the previous 30 steps' log ACC SD): a causal "the wrist just started moving" signal.
+- a is chosen per LOSO fold from {0, 1, 2, 4, 8, 16, 32, 64}, minimising the training subjects' mean MAE, separately for each motion decoder. π on training subjects is in-sample (stated).
+- X14's WoLF and E6 + quality are recomputed by the same code as a check (must reproduce 14.95 and 17.62).
+
+**Registered criteria.**
+
+| # | Claim | Pass if |
+|---|---|---|
+| X14R-1 | The A2-aware decoder beats WoLF at onsets | Onsets: primary − WoLF < 0, subject-bootstrap 95% CI below 0 |
+| X14R-2 | Overall | All windows: primary ≤ WoLF (point estimate; CI reported) |
+| X14R-3 | Soft gate fixes the loss of lock | E6-t + quality: all-window MAE ≤ Kalman (16.00) and subject 5 ≤ its raw MAE (40.6) |
+
+Reported, no pass rule: primary − (WoLF + motion Q) at onsets, which says whether a gain belongs to E6 or to the motion-aware process model.
+
+*Prediction:* X14R-3 met. X14R-1 not met. WoLF + motion Q about equal to the primary, i.e. the useful part is the process model, not E6.
+
+**Run.** `caf/exp/x14_r1.py` via `.github/workflows/x14.yml` (mode `r1`, cached npz) → artifact → `caf/results/x14/r1/`.
 
 ### Summary: what the whole programme means for us
 

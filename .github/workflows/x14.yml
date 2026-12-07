@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "inspect (download + print structure) or run"
+        description: "inspect (download + print structure), run, or r1 (X14-R1)"
         default: "inspect"
 jobs:
   x14:
@@ -50,3 +50,11 @@ jobs:
         with:
           name: x14-results
           path: caf/results/x14/
+      - name: Run X14-R1
+        if: github.event.inputs.mode == 'r1'
+        run: python -I caf/exp/x14_r1.py
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.mode == 'r1'
+        with:
+          name: x14-r1-results
+          path: caf/results/x14/r1/

@@ -60,7 +60,7 @@ def get_model(raw, fd, name, log):
     test, val, train = fd["test"][0], fd["val"][0], fd["train"]
     streams = x3.normalise(raw, train)
     kw = {"min_gap_s": 30.0, **c["refit"]}                              # a setting may override the base gap
-    fold = runner.fold_cached(CACHE / f"x13_{name}_fold{test}.pt",
+    fold = runner.fold_cached(CACHE / f"x13_{c.get('cache', name)}_fold{test}.pt",
                               lambda: runner.fit_fold(streams, train, val, x3.K, c["win"], c["hop"], seed=0, log=log, **kw))
     return fold, streams
 
@@ -105,6 +105,7 @@ def run_setting(raw, splits, name, log, win_change=8):
                 r.update({key: v for key, v in pipe.eval_alarms(o, fw, c["h"], erased=sc["erased"]).items()
                           if key in ("detect", "isolate", "alarmed_episodes", "isolated_episodes", "episodes", "delay_median")})
             r["alarm_events"] = int((o["Gamma"] >= c["h"]).sum())
+            r["alarm_events_by_imu"] = (o["Gamma"] >= c["h"]).sum(0).astype(int).tolist()
             r["hours"] = len(W) * c["hop"] / x3.FS / 3600.0
             rec["streams"]["clean" if k < 0 else f"sched{k}"] = r
         out.append(rec)

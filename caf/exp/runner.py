@@ -24,7 +24,7 @@ def stream_windows(X, y, win, hop):
 
 
 def fit_fold(streams, train_ids, val_id, K, win, hop, min_gap_s, seed=0, log=print, critic_epochs=20,
-             critic_widths=None, label_noise=0.0):
+             critic_widths=None, label_noise=0.0, critic_shift=0):
     """streams: id -> dict(X (T, M, C) normalised, y (T,)). Returns a fold model dict."""
     t0 = time.time()
     tr_w = {i: stream_windows(streams[i]["X"], streams[i]["y"], win, hop) for i in train_ids}
@@ -72,6 +72,7 @@ def fit_fold(streams, train_ids, val_id, K, win, hop, min_gap_s, seed=0, log=pri
     Wc, sub, pos, av = map(np.concatenate, (Wc, sub, pos, av))
     okv = (va_w[1] <= 0.2).all(1)
     critic, cinfo = tr.train_critic(Wc, av, sub, pos, min_gap, seed=seed, epochs=critic_epochs, widths=critic_widths,
+                                    sensor_shift=critic_shift,
                                     Wva=va_w[0][okv], ava=np.ones((okv.sum(), M), bool),
                                     subj_va=np.zeros(okv.sum(), int), pos_va=np.flatnonzero(okv))
     log(f"  critic: val AUROC aligned vs >= {min_gap_s:.0f} s misaligned {cinfo['val_auroc']} ({time.time() - t0:.0f} s)")
