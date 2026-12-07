@@ -29,10 +29,11 @@ jobs:
           for p in torch-scatter torch-sparse torch-cluster torch-spline-conv; do
             pip install -q --no-index $p -f https://data.pyg.org/whl/torch-1.5.0+cpu.html
           done
-          pip install -q "torch-geometric==1.5.0"
+          pip install -q "torch-geometric==1.5.0" "googledrivedownloader==0.4" "networkx==2.5.1" rdflib h5py numba requests
           pip freeze | grep -iE "torch|numpy|pandas|scikit|scipy"
       - name: Run GDN on the MSL demo and score three ways
         run: |
+          set -o pipefail
           mkdir -p caf/results/stage2
           python -I caf/external_eval/stage2_gdn.py ext/GDN caf/results/stage2/gdn_msl_demo.json 2>&1 | tee caf/results/stage2/gdn_msl_demo_log.txt
       - uses: actions/upload-artifact@v4
@@ -69,6 +70,7 @@ jobs:
         env:
           MPLBACKEND: Agg
         run: |
+          set -o pipefail
           mkdir -p caf/results/stage2
           for ds in SMD MSL; do
             python -I caf/external_eval/stage2_tranad.py ext/TranAD $ds caf/results/stage2/tranad_${ds}.json 2>&1 | tail -40 | tee caf/results/stage2/tranad_${ds}_log.txt
