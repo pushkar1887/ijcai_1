@@ -138,12 +138,63 @@ def summarize(res, ref):
     return "\n".join(L)
 
 
+def posthoc(test, data):
+    """Post hoc (not registered): E6-t with a FLAT prior (the training clean rate), to separate the soft t gate from
+    the quality prior. Same Q, R and quality model as run_fold."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+    trn = [s for s in data if s != test]
+    Ftr = np.concatenate([data[s]["F"] for s in trn])
+    ytr = np.concatenate([np.abs(data[s]["z"] - data[s]["hr"]) <= 10.0 for s in trn])
+    sc = StandardScaler().fit(Ftr)
+    clf = LogisticRegression(max_iter=1000).fit(sc.transform(Ftr), ytr)
+    dhr = np.concatenate([np.diff(data[s]["hr"]) for s in trn])
+    Q = float((1.4826 * np.median(np.abs(dhr - np.median(dhr)))) ** 2) + 1e-3
+    res_ = np.concatenate([(data[s]["z"] - data[s]["hr"])[np.abs(data[s]["z"] - data[s]["hr"]) <= 10.0] for s in trn])
+    R = float((1.4826 * np.median(np.abs(res_ - np.median(res_)))) ** 2) + 1e-3
+    d = data[test]
+    pi = clf.predict_proba(sc.transform(d["F"]))[:, 1]
+    flat = np.full(len(d["z"]), float(ytr.mean()))
+    est = {"E6-t flat prior": kf(d["z"], Q, R, "e6t", pi=flat), "E6-t + quality": kf(d["z"], Q, R, "e6t", pi=pi)}
+    on = x14.onset_mask(d["act"], d["t"])
+    return dict(subject=test, mae={k: float(np.mean(np.abs(v - d["hr"]))) for k, v in est.items()},
+                mae_onset={k: float(np.mean(np.abs(v - d["hr"])[on])) for k, v in est.items()})
+
+
+def summarize_posthoc(ph, res):
+    w = {r["subject"]: r for r in res}
+    col = lambda k, key="mae": np.array([r[key][k] for r in ph])  # noqa: E731
+    wo = lambda key="mae": np.array([w[r["subject"]][key]["WoLF (IMQ)"] for r in ph])  # noqa: E731
+    same = all(abs(r["mae"]["E6-t + quality"] - w[r["subject"]]["mae"]["E6-t + quality"]) < 1e-9 for r in ph)
+    L = ["X14-R1 post hoc (not registered): E6-t with a flat prior vs with the quality prior.",
+         f"check: E6-t + quality reproduces the registered run per subject: {same}",
+         f"E6-t flat prior: MAE all {col('E6-t flat prior').mean():.2f}, onsets {col('E6-t flat prior', 'mae_onset').mean():.2f}"]
+    for a, b in (("E6-t + quality", "E6-t flat prior"),):
+        for key, lab in (("mae", "all windows"), ("mae_onset", "onsets")):
+            d = x14.boot_diff(col(a, key), col(b, key))
+            L.append(f"{lab}, {a} - {b}: {d[0]:+.2f} [{d[1]:+.2f}, {d[2]:+.2f}]")
+    for key, lab in (("mae", "all windows"), ("mae_onset", "onsets")):
+        d = x14.boot_diff(col("E6-t flat prior", key), wo(key))
+        L.append(f"{lab}, E6-t flat prior - WoLF: {d[0]:+.2f} [{d[1]:+.2f}, {d[2]:+.2f}]")
+    return "\n".join(L)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--posthoc", action="store_true")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)
+    if args.posthoc:
+        files = x14.subject_files()
+        data = {s: x14.windows(x14.load(files[s])) for s in sorted(files)}
+        ph = [posthoc(s, data) for s in sorted(data)]
+        (OUT / "posthoc.json").write_text(json.dumps(ph), encoding="utf-8")
+        txt = summarize_posthoc(ph, json.loads((OUT / "results.json").read_text(encoding="utf-8")))
+        (OUT / "posthoc_flat_prior.txt").write_text(txt, encoding="utf-8")
+        print(txt)
+        return
     if not args.summary:
         files = x14.subject_files()
         t0 = time.time()

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "inspect (download + print structure), run, or r1 (X14-R1)"
+        description: "inspect (download + print structure), run, r1 (X14-R1) or r1post"
         default: "inspect"
 jobs:
   x14:
@@ -53,6 +53,16 @@ jobs:
       - name: Run X14-R1
         if: github.event.inputs.mode == 'r1'
         run: python -I caf/exp/x14_r1.py
+      - name: Run X14-R1 post hoc (flat-prior E6-t)
+        if: github.event.inputs.mode == 'r1post'
+        run: python -I caf/exp/x14_r1.py --posthoc
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.mode == 'r1post'
+        with:
+          name: x14-r1-posthoc
+          path: |
+            caf/results/x14/r1/posthoc.json
+            caf/results/x14/r1/posthoc_flat_prior.txt
       - uses: actions/upload-artifact@v4
         if: github.event.inputs.mode == 'r1'
         with:
