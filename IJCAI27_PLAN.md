@@ -279,6 +279,80 @@ No full-run number had been seen.
 
 **Expected compute.** About 2 GPU-hours on the RTX 4060 for PAMAP2 (no heads), and under 1 hour for TEP.
 
+### Stage 0 status: done 2026-12-08
+
+| Repo | Commit (date) | Licence | Size | Stack | Data shipped | Entry point |
+|---|---|---|---|---|---|---|
+| GDN, `d-ailin/GDN` | `9853899` (2021-11-21) | MIT | 2 MB | Python ≥ 3.6, torch 1.5.1, torch-geometric 1.5.0, CUDA 10.2 | MSL demo subset only (27 features, 1,565 train and 2,049 test rows) | `run.sh` → `main.py` |
+| TranAD, `imperial-qore/TranAD` | `7ffb98d` (2023-09-13) | BSD-3 | 796 MB | Python 3.7/3.8, torch 1.8.1, dgl | SMD, SMAP/MSL, a small SWaT subset (`series.json`), NAB, UCR, MBA, MSDS, synthetic | `main.py --model --dataset --retrain` |
+
+- Clones live in `external/`, which is git-ignored. They are read locally and run only on GitHub Actions.
+- Dunia & Qin has no official code. It is implemented as PCA reconstruction (`fit_pca` and `pca_stats` in `caf/exp/x08_tep.py`), to be checked against the PDF when it arrives.
+- Pending with Pushkar: the iTrust SWaT/WADI request, and the Dunia & Qin and Kullaa PDFs.
+
+### Stage 1 status: paper-vs-code cards, done 2026-12-08
+
+**GDN** (paper read in its arXiv HTML version, §1–4.6 verbatim).
+
+| # | Item | Paper | Code | Consequence |
+|---|---|---|---|---|
+| 1 | Score normalisation | Eq. 12: median and IQR of each sensor's error "across time ticks"; the split is not named | Median and IQR of the **test** errors themselves (`evaluate.py:52`, `get_err_median_and_iqr(test_predict, test_gt)`) | Test-set statistics enter every score (transductive) |
+| 2 | Threshold | Max of the smoothed score over **validation** data (§3.6, §4.3) | `run.sh` sets `report='best'`: 400 thresholds searched against the **test labels** (`evaluate.py` `get_best_performance_data`, `util/data.py:28`). The `val` option follows the paper, but scales validation and test scores with different statistics | The default printed F1 is an oracle-threshold F1 |
+| 3 | Point-adjust | Not used | Not used | Fine |
+| 4 | Smoothing | "Simple moving average", window not stated | Mean of the current and 3 previous steps (`evaluate.py:63-65`) | Minor |
+| 5 | Validation split | Not described | A random contiguous 20% slice of training (`main.py` `get_loaders`; `val_ratio` 0.2 in `run.sh`) | Minor |
+| 6 | Hyperparameters | Up to 50 epochs, patience 10, w = 5; SWaT dim 64, top-k 15; WADI 128 and 30 | `run.sh`: 30 epochs, patience 15 (`train.py:49`), dim 64, top-k 5, batch 32, seed 5 | Demo settings differ from the paper's |
+| 7 | Attribution | Qualitative case study only (§4.7–4.8 not read verbatim) | Per-sensor scores; no localisation metric | GDN's attribution has never been measured: Stage 3 measures it |
+
+Paper headline (Table 2): SWaT P 99.35, R 68.12, F1 0.81; WADI P 97.50, R 40.19, F1 0.57.
+
+**TranAD** (VLDB PDF converted with `pdftotext`; tables are garbled by the two-column layout, so the values below are the rows as extracted).
+
+| # | Item | Paper | Code | Consequence |
+|---|---|---|---|---|
+| 1 | Which data | SMD = machine-1-1, 2-1, 3-2 and 3-7; MSL "non-trivial sequences" | One entity per dataset: SMD machine-1-1, MSL C-1, SMAP P-1, UCR 136, one NAB file (`main.py:32-36`) | The default runs are not the paper's table |
+| 2 | Point-adjust | Not mentioned | Applied to every F1 (`src/pot.py:148`, `pot_eval` → `adjust_predicts`) | Inflates F1 (Kim et al., AAAI 2022) |
+| 3 | AUC | "AUC" | `roc_auc_score` on the **binary** point-adjusted predictions (`calc_point2point`), not on the scores | Not an AUC of the detector |
+| 4 | Threshold | POT coefficient 1e-4; low quantile 0.07 SMAP, 0.01 MSL, 0.001 others | SPOT q = 1e-5 with hand-set (level, multiplier) pairs per dataset **and per model**; e.g. SMD: TranAD (0.99995, 1.06), baselines (0.99995, 1.04) (`src/constants.py:5-16`) | Thresholds tuned by hand, differently for TranAD and its baselines |
+| 5 | Validation | 80/20 split with early stopping | 5 fixed epochs, no validation (`main.py:310`) | Mismatch |
+| 6 | Learning rate | 0.01 | Per dataset: SMD 1e-4, MSL 2e-3 (`src/constants.py`) | Mismatch |
+| 7 | Normalisation | Training min and max (Eq. 1) | Training only for SMAP/MSL. Train + test for MSDS; the whole series for UCR; NAB trains on its test series (`preprocess.py`) | Test leakage on three datasets |
+| 8 | Baselines | "Hyperparameters as in their papers" | The repo's own re-implementations; its README says to use the originals | TranAD's table does not compare against the original baselines |
+| 9 | Diagnosis | HitRate@P%, NDCG@P% on SMD and MSDS | Needs per-dimension labels; SMD has them (`interpretation_label`); MSL/SMAP labels mark every dimension | Diagnosis is meaningful on SMD and MSDS only |
+| 10 | Seeds | Averages only for the 20%-data runs | No seed set anywhere | Single unseeded runs |
+
+Paper numbers, Table 2 (TranAD row):
+- SMD: P 0.9262, R 0.9974, AUC 0.9974, F1 0.9605.
+- MSL: P 0.9038, R 0.9999, AUC 0.9916, F1 0.9494.
+- GDN as re-implemented in TranAD's table: SMD F1 0.8342, MSL F1 0.9591.
+
+Table 4 (TranAD, SMD): H@100% 0.4981, N@100% 0.4941. These are the last extracted rows; verify on the PDF.
+
+**What this means for us.** Neither baseline's published number is comparable to anything we run. In Stage 3, every method (ours included) uses one protocol:
+- thresholds from validation only;
+- no point-adjust;
+- normalisation from training data only;
+- seeds fixed;
+- GDN from its original repository.
+
+### Stage 2 registration (2026-12-08, before the run)
+
+- **Where.** GitHub Actions CPU, workflow `.github/workflows/stage2.yml`. Harnesses: `caf/external_eval/stage2_gdn.py` and `stage2_tranad.py`. No third-party file is edited, and seeds are fixed.
+- **TranAD.**
+  - Runs on SMD machine-1-1 and MSL C-1, using the repo's own preprocessing and training.
+  - Tolerance: the as-is F1 (POT + point-adjust) within ±0.05 of the paper's (SMD 0.9605, MSL 0.9494) counts as reproduced. Otherwise it is "not reproduced", reported and not fixed.
+  - Diagnosis on SMD: H@100% within ±0.05 of 0.4981.
+  - Caveat: the code runs one SMD machine and the paper reports four, so a match on machine-1-1 alone is only partial.
+- **GDN.**
+  - Runs on the MSL demo. No paper value exists for it, so "pass" means it runs end to end.
+  - Scored three ways:
+    - (a) the repo default: threshold searched on test labels, test-statistics normalisation;
+    - (b) the paper's rule: maximum validation score as threshold;
+    - (c) held-out: validation statistics for both normalisation and threshold.
+- **Predictions.**
+  - TranAD's F1 without point-adjust is at least 0.2 below its as-is F1, on both datasets.
+  - GDN: (a) ≥ (b) and (a) ≥ (c).
+
 ---
 
 ## 0. Summary

@@ -1,0 +1,80 @@
+name: stage2-reproduce
+# Stage 2 (plan §U): smoke reproductions of the published baselines on their own demo data, CPU only.
+# The official repositories are cloned at pinned commits inside the runner; nothing from them is committed.
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "gdn, tranad or both"
+        default: "both"
+jobs:
+  gdn:
+    if: github.event.inputs.which != 'tranad'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - name: Clone GDN at the pinned commit
+        run: |
+          git clone -q https://github.com/d-ailin/GDN.git ext/GDN
+          git -C ext/GDN checkout -q 9853899da860682669a134e4af315d036aab4eca
+      - name: Install GDN's pinned stack (torch 1.5.1 CPU, PyG 1.5.0, as install.sh with the CPU wheel index)
+        run: |
+          set -e
+          pip install -q "numpy==1.21.6" "scipy==1.7.3" "pandas==1.3.5" "scikit-learn==1.0.2" matplotlib
+          pip install -q "torch==1.5.1+cpu" -f https://download.pytorch.org/whl/torch_stable.html
+          for p in torch-scatter torch-sparse torch-cluster torch-spline-conv; do
+            pip install -q --no-index $p -f https://data.pyg.org/whl/torch-1.5.0+cpu.html
+          done
+          pip install -q "torch-geometric==1.5.0"
+          pip freeze | grep -iE "torch|numpy|pandas|scikit|scipy"
+      - name: Run GDN on the MSL demo and score three ways
+        run: |
+          mkdir -p caf/results/stage2
+          python -I caf/external_eval/stage2_gdn.py ext/GDN caf/results/stage2/gdn_msl_demo.json 2>&1 | tee caf/results/stage2/gdn_msl_demo_log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage2-gdn
+          path: caf/results/stage2/
+  tranad:
+    if: github.event.inputs.which != 'gdn'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - name: Clone TranAD at the pinned commit
+        run: |
+          git clone -q https://github.com/imperial-qore/TranAD.git ext/TranAD
+          git -C ext/TranAD checkout -q 7ffb98d0c18189cc3d9ab732b4cb0278200a0af0
+      - name: Install TranAD's stack (torch 1.8.1 CPU as in its README; dgl 0.6.1; pandas < 2 for DataFrame.append)
+        run: |
+          set -e
+          pip install -q "numpy==1.21.6" "scipy==1.7.3" "pandas==1.3.5" "scikit-learn==1.0.2" "matplotlib==3.5.3" \
+            "SciencePlots==1.0.9" "xlrd==1.2.0" tqdm
+          pip install -q "torch==1.8.1+cpu" -f https://download.pytorch.org/whl/torch_stable.html
+          pip install -q "dgl==0.6.1"
+          pip freeze | grep -iE "torch|dgl|numpy|pandas|scikit|scipy"
+      - name: Preprocess SMD and MSL with the repo's own script
+        run: |
+          cd ext/TranAD
+          MPLBACKEND=Agg python preprocess.py SMD MSL 2>&1 | tail -5
+      - name: Run TranAD on SMD (machine-1-1) and MSL (C-1)
+        env:
+          MPLBACKEND: Agg
+        run: |
+          mkdir -p caf/results/stage2
+          for ds in SMD MSL; do
+            python -I caf/external_eval/stage2_tranad.py ext/TranAD $ds caf/results/stage2/tranad_${ds}.json 2>&1 | tail -40 | tee caf/results/stage2/tranad_${ds}_log.txt
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage2-tranad
+          path: caf/results/stage2/
