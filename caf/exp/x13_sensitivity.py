@@ -59,7 +59,7 @@ def get_model(raw, fd, name, log):
         return x4.get_fold(raw, fd, log)
     test, val, train = fd["test"][0], fd["val"][0], fd["train"]
     streams = x3.normalise(raw, train)
-    kw = dict(min_gap_s=30.0, **c["refit"])
+    kw = {"min_gap_s": 30.0, **c["refit"]}                              # a setting may override the base gap
     fold = runner.fold_cached(CACHE / f"x13_{name}_fold{test}.pt",
                               lambda: runner.fit_fold(streams, train, val, x3.K, c["win"], c["hop"], seed=0, log=log, **kw))
     return fold, streams
@@ -75,7 +75,7 @@ def lag(X, j, d):
     return Y
 
 
-def run_setting(raw, splits, name, log):
+def run_setting(raw, splits, name, log, win_change=8):
     c = cfg(name)
     out = []
     for fd in splits["folds"]:
@@ -100,7 +100,7 @@ def run_setting(raw, splits, name, log):
             o = erase_v3(sc["s"][None], fold["A"], c["h"], prior=fold["nu"], alpha=pipe.ALPHA, beta=pipe.BETA,
                          pi_exo=sc["flagged"].astype(float)[None], use_z=False, pair_loge=crit[None], explain_away=True)
             o = {key: v[0] for key, v in o.items()}
-            r = pipe.eval_beliefs(lab, o["belief"], fw, x3.K)
+            r = pipe.eval_beliefs(lab, o["belief"], fw, x3.K, win_change)
             if fw.any():
                 r.update({key: v for key, v in pipe.eval_alarms(o, fw, c["h"], erased=sc["erased"]).items()
                           if key in ("detect", "isolate", "alarmed_episodes", "isolated_episodes", "episodes", "delay_median")})
@@ -169,16 +169,41 @@ def summarize(R):
     accs = {n: [np.mean(list(subj_cell(R[n], c).values())) for c in CELLS] for n in ("S1_log20", "S1_log100", "S0", "S1_log1e4") if n in R}
     same = all(np.allclose(v, accs["S0"]) for v in accs.values())
     dets = [np.mean([np.nanmean([st["detect"] for k, st in r["streams"].items() if k != "clean"]) for r in R[n]]) for n in accs]
-    L.append(f"X13-3 h sweep (log 20, log 100, log 1000, log 1e4): accuracy identical {same}; detection {[round(d, 3) for d in dets]} "
+    L.append(f"X13-3 h sweep (log 20, log 100, log 1000, log 1e4): accuracy identical {same}; detection {[round(float(d), 3) for d in dets]} "
              f"(non-increasing: {all(a >= b for a, b in zip(dets, dets[1:]))}); clean alarms / bound "
              + str([round(clean_rate(R[n], n)[0] / clean_rate(R[n], n)[1], 1) for n in accs]))
     return "\n".join(L)
+
+
+def posthoc_s7(raw, splits, R, log):
+    """Post hoc (not registered): S7 with the 'changing' horizon matched in time. cell_masks counts the first 8
+    windows after a change; at S7's 2.56 s hop that is 20.5 s instead of 10.2 s, so S7 is rescored with 4 windows."""
+    path = OUT / "posthoc" / "S7_win512_wc4.json"
+    path.parent.mkdir(exist_ok=True)
+    if not path.exists():
+        path.write_text(json.dumps(run_setting(raw, splits, "S7_win512", log, win_change=4), default=float), encoding="utf-8")
+    res = json.loads(path.read_text(encoding="utf-8"))
+    base = {c: subj_cell(R["S0"], c) for c in CELLS}
+    base_r = {c: subj_cell(R["S0r"], c) for c in CELLS}
+    L = ["X13 post hoc (not registered): S7 (window 5.12 s, hop 2.56 s) with the 'changing' horizon matched in time.",
+         "cell_masks marks the first 8 windows after a label change as 'changing': 10.24 s at the base hop, 20.48 s at S7's.",
+         "Here S7 is rescored with 4 windows (10.24 s) from the same cached S7 models. Subject means; d = difference in points."]
+    for c in CELLS:
+        s = subj_cell(res, c)
+        subs = sorted(s)
+        L.append(f"{c:<24} S7 matched {np.mean(list(s.values())):.3f}   S0 {np.mean(list(base[c].values())):.3f}"
+                 f"   d vs S0 {100 * np.mean([s[k] - base[c][k] for k in subs]):+.1f}"
+                 f"   d vs S0r {100 * np.mean([s[k] - base_r[c][k] for k in subs]):+.1f}")
+    txt = "\n".join(L)
+    (OUT / "s7_matched_posthoc.txt").write_text(txt, encoding="utf-8")
+    log(txt)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--posthoc", action="store_true")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     (OUT / "settings").mkdir(parents=True, exist_ok=True)
@@ -188,6 +213,11 @@ def main():
         print(msg, flush=True)
         logf.write(msg + "\n")
         logf.flush()
+    if args.posthoc:
+        splits = load_json(x3.PROC / "splits.json")
+        R = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (OUT / "settings").glob("*.json")}
+        posthoc_s7(x3.load_streams(splits["all_ids"]), splits, R, log)
+        return
     if not args.summary:
         splits = load_json(x3.PROC / "splits.json")
         raw = x3.load_streams(splits["all_ids"])

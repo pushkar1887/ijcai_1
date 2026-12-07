@@ -1,0 +1,6 @@
+X13 post hoc (not registered): S7 (window 5.12 s, hop 2.56 s) with the 'changing' horizon matched in time.
+cell_masks marks the first 8 windows after a label change as 'changing': 10.24 s at the base hop, 20.48 s at S7's.
+Here S7 is rescored with 4 windows (10.24 s) from the same cached S7 models. Subject means; d = difference in points.
+clean-stable acc         S7 matched 0.871   S0 0.879   d vs S0 -0.8   d vs S0r +0.4
+corrupted-stable acc     S7 matched 0.827   S0 0.840   d vs S0 -1.3   d vs S0r -1.8
+corrupted-changing acc   S7 matched 0.485   S0 0.433   d vs S0 +5.2   d vs S0r +5.2

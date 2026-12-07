@@ -1,0 +1,42 @@
+OK  15 subjects, ids 1-15
+OK  1829 onset windows (1829)
+OK  SOURCE.txt names the run and commit
+OK  summary row Raw: 17.38 / 28.13
+OK  plan table row Raw
+OK  summary row Kalman: 16.00 / 26.54
+OK  plan table row Kalman
+OK  summary row WoLF (IMQ): 14.95 / 25.59
+OK  plan table row WoLF (IMQ)
+OK  summary row E6 flat prior: 17.94 / 28.98
+OK  plan table row E6 flat prior
+OK  summary row E6 + quality: 17.62 / 28.49
+OK  plan table row E6 + quality
+OK  summary row Quality only: 15.15 / 25.55
+OK  plan table row Quality only
+OK  X14-1 +2.90 [-1.46, +7.40] not met
+OK  onsets: E6 + quality better on 7 of 15
+OK  all windows vs Kalman: +1.62 [-0.64, +4.99]
+OK  all windows vs WoLF (IMQ): +2.66 [+0.47, +6.16]
+OK  all windows vs E6 flat prior: -0.32 [-1.17, +0.47]
+OK  X14-2 not met
+OK  E6 + quality worse than raw on 5 of 15
+OK  X14-3 A2 AUROC 0.869 (0.809-0.944)
+OK  quality AUROC 0.811, clean rate 0.609
+OK  subject 5: raw 40.6, E6 + quality 62.5
+OK  subject 1 onsets: 33.0 vs Kalman 14.7
+OK  subject 14: E6 + quality best, 8.1 vs WoLF 10.5
+OK  without subject 5, all windows vs WoLF +1.07
+OK  median Q 2.24, R 5.47, predictive SD 3.2
+OK  gate p(clean) 0.90 / 0.19 / 0.0005
+OK  E6 moves 2.21 / 1.44 / 0.013
+OK  WoLF moves 1.02 / 0.75 / 0.55
+OK  quality only 15.15 / 25.55
+OK  plan quotes: Onsets, E6 + quality - WoLF: **+2.90 bpm [-1.46, +7.40]** (better on 7
+OK  plan quotes: vs Kalman +1.62 [-0.64, +4.99]; vs WoLF **+2.66 [+0.47, +6.16]**; vs E
+OK  plan quotes: median **0.869** (range 0.809–0.944)
+OK  plan quotes: | 15 bpm | 0.0005 | **0.013 bpm** | **0.55 bpm** |
+OK  plan quotes: Without subject 5, E6 + quality - WoLF on all windows is still +1.07 b
+OK  plan quotes: Quality-only (R / π) ties WoLF (15.15 vs 14.95; onsets 25.55 vs 25.59)
+OK  plan quotes: median AUROC 0.811. The training clean rate is 0.609
+
+0 failure(s)

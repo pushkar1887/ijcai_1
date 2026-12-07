@@ -1,0 +1,16 @@
+X14 PPG-DaLiA, LOSO over 15 subjects; 8-s windows, 2-s steps; MAE in bpm = mean over subjects of per-subject MAE.
+decoder            MAE all  MAE onsets
+Raw                  17.38       28.13
+Kalman               16.00       26.54
+WoLF (IMQ)           14.95       25.59
+E6 flat prior        17.94       28.98
+E6 + quality         17.62       28.49
+Quality only         15.15       25.55
+
+X14-1 onsets, E6 + quality - WoLF: +2.90 bpm [-1.46, +7.40] (15 subjects, 1829 onset windows) -> not met
+    all windows, E6 + quality - Kalman: +1.62 [-0.64, +4.99]
+    all windows, E6 + quality - WoLF (IMQ): +2.66 [+0.47, +6.16]
+    all windows, E6 + quality - E6 flat prior: -0.32 [-1.17, +0.47]
+X14-2 overall: E6 + quality 17.62 vs min(Kalman, WoLF) 14.95 -> not met
+X14-3 A2: AUROC of log ACC SD for HR above the subject median, median over subjects 0.869 (range 0.809-0.944) -> A2 violated (met)
+quality model AUROC for clean readings (held-out subject): median 0.811; training clean rate 0.609

@@ -254,10 +254,10 @@ def cell_masks(lab, fault_w, win_change=8):
             "all": ok}
 
 
-def eval_beliefs(lab, belief, fault_w, K):
+def eval_beliefs(lab, belief, fault_w, K, win_change=8):
     pred = belief.argmax(-1)
     res = {}
-    for c, m in cell_masks(lab, fault_w).items():
+    for c, m in cell_masks(lab, fault_w, win_change).items():
         res[c + " acc"] = float((pred[m] == lab[m]).mean()) if m.any() else float("nan")
         res[c + " n"] = int(m.sum())
     m = lab >= 0

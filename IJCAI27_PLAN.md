@@ -66,7 +66,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 - **C4, the limits.** The single-channel Le Cam wall (T2) and the codeword-error wall (T3b) are the same impossibility, in time and in space.
 - **C5, evidence from four fields.** Wearables, critical care, chemical process control, sleep medicine. The headline dataset is real and expert-labelled: false ICU alarms, PhysioNet/CinC 2015.
 
-### 0.4 Status (2026-11-29)
+### 0.4 Status (2026-11-29; updated 2026-12-07)
 
 | Item | State |
 |---|---|
@@ -89,7 +89,10 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X9 (Sleep-EDF) | **done 2026-12-07.** T3b on real signals with a paired control: exact codeword AUROC 0.500 vs the same content in one channel 0.938. T3c on mimics: M = 2 0.486, M = 3 0.855. Natural movement is a codeword (0.373); content-blind quality sees it only at 0.769 (movement looks like Wake, A2). Staging under one bad electrode +0.133 over HMM fused. Missed narrowly: X9-2 (0.782 vs 0.80), X9-6 (+0.011, CI touches 0). Critic c* = 1 in all folds |
 | X10 (delay law) | **done 2026-12-07; registered criteria not met.** Slope × L̂ in band on PAMAP2 (1.05) and TEP (1.00), out on Sleep-EDF (1.43) and CinC (−0.30); Spearman 0.61. Post hoc: per-episode (Jensen) check 0.81–0.91 on all three critic datasets; CinC's timing syndrome gets ~0 evidence from a lag mimic (periodic signal). By the plan's rule the figure is dropped as registered (novelty 6.5) unless re-registered |
 | X11 (ablations) | **done 2026-12-07.** Earn their place: critic over z (−0.035), per-sensor contamination over the fused gate (−0.079, P6), exogenous flags on stuck/saturation (−0.025). Do not: the syndrome over flags-only on corrupted-changing accuracy (−0.001), explain-away and CUSUM on accuracy, the time decoder (a trade-off), the critic over pairwise Recon-FD (+0.002); CinC flags (−0.93 score, n.s.) |
-| Next | X12 waits for the user's go. Open decision for the user: keep X10 as a post-hoc appendix result, or re-register it (X10-R1: per-episode estimator, non-periodic CinC mimic) |
+| X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP) |
+| X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000 |
+| X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869) |
+| Next | All registered stages X0–X14 are done. Open decisions for the user: (1) X10 as a post-hoc appendix result or re-registered as X10-R1; (2) whether to run the cheap registered-first options X13-R1 (per-IMU shift augmentation, ~2 h GPU) and X14-R1 (soft E6 gate, motion-dependent Q, CPU seconds) |
 | Run cards | Every X1–X5 status block now has the exact command, runtime, seed, an errors-and-bugs table (fixed or open) and an "Improve" note |
 | Deadline | **not officially announced** (§13) |
 
@@ -2443,6 +2446,76 @@ The delay-vs-h slope law was tested in X10 and is not repeated here.
 
 **Run.** `.venv\Scripts\python -I caf\exp\x13_sensitivity.py` → `caf/results/x13/`.
 
+#### X13 status: done (2026-12-07; PAMAP2, 8 LOSO folds, clean + 3 fault schedules per subject; 1 seed)
+
+> **In plain words.** The method's settings mostly do not matter. Temperature, the critic's negative offset, its size and 10% wrong training labels each move accuracy by at most 2.1 points, about as much as simply retraining (1.3). Window length does matter: 5.12-s windows recover faster after an activity change but catch fewer faults. Sensor clocks matter most. If one IMU's clock lags by 100 ms or more, healthy sensors raise 3–6 times more false alarms, and the method's guess of *which* sensor is broken drops from 71% to 44%. A higher alarm threshold h barely reduces false alarms on new people, so the e^-h promise fails at the usual thresholds.
+
+**Run card.**
+- `.venv\Scripts\python -I caf\exp\x13_sensitivity.py`, about 2.1 h on the RTX 4060 (plus `--posthoc`, 2.5 min):
+  - S0–S3 about 160 s each (cached X4 models);
+  - each critic or head refit about 16 min (S0r, S4, S5, S6); S7 (full refit at 5.12 s) 9.4 min.
+- Crashed once at the start of S4 (error 1); resumed from the saved settings.
+- Outputs in `caf/results/x13/`: `summary.txt`, `settings/*.json` (15 settings, per subject and stream), `s7_matched_posthoc.txt`, `posthoc/`, logs (`x13_log.txt`, `x13_stdout_part1.txt`, `x13_stdout_part2.txt`).
+- Checks: `caf/tests/test_x13.py` (3); `caf/checks/verify_x13.py` (recomputes every cell, alarm rate and quote from the JSONs).
+
+**Main table** (subject means; max |d| = the largest of the three accuracy cells' differences, in points).
+
+| Setting | Clean-stable | Corrupted-stable | Corrupted-changing | max \|d\| vs S0 | vs S0r | Detect | Isolate | Clean alarms / IMU-h (÷ bound) |
+|---|---|---|---|---|---|---|---|---|
+| S0 (cached) | 0.879 | 0.840 | 0.433 | 0.0 | 1.3 | 0.390 | 0.707 | 7.25 (2.6×) |
+| S0r (refit) | 0.867 | 0.845 | 0.433 | 1.3 | 0.0 | 0.377 | 0.754 | 7.13 (2.5×) |
+| S2 temperature off | 0.875 | 0.855 | 0.429 | 1.5 | 1.0 | 0.384 | 0.723 | 7.17 (2.5×) |
+| S4 Δ = 10 s | 0.867 | 0.836 | 0.412 | 2.1 | 2.1 | 0.385 | 0.734 | 8.18 (2.9×) |
+| S4 Δ = 120 s | 0.867 | 0.851 | 0.428 | 1.2 | 0.6 | 0.385 | 0.723 | 8.59 (3.1×) |
+| S5 width 32 | 0.869 | 0.851 | 0.435 | 1.1 | 0.6 | 0.305 | 0.819 | 5.70 (2.0×) |
+| S5 width 64 | 0.869 | 0.844 | 0.426 | 1.0 | 0.7 | 0.309 | 0.701 | 7.25 (2.6×) |
+| S6 10% label noise | 0.861 | 0.826 | 0.424 | 1.8 | 1.9 | 0.387 | 0.729 | 7.63 (2.7×) |
+| S7 window 5.12 s | 0.872 | 0.823 | 0.680 | **24.7** | 24.7 | 0.224 | 0.692 | 3.94 (2.8×) |
+| S3 lag 50 ms | 0.870 | 0.842 | 0.431 | 0.9 | 0.4 | 0.410 | 0.712 | 9.60 (3.4×) |
+| S3 lag 100 ms | 0.859 | 0.832 | 0.424 | 2.0 | 1.3 | 0.382 | **0.525** | 23.31 (8.3×) |
+| S3 lag 200 ms | 0.861 | 0.827 | 0.408 | 2.5 | 2.5 | 0.392 | **0.438** | 40.50 (14.4×) |
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X13-1 | S2, S4 (both), S5 (both), S6 move ≤ 2.1 points (refit noise floor 1.3); **S7 moves 24.7** (corrupted-changing 0.433 → 0.680) | **Not met** (6 of 7 settings robust; S7 is not). S7's move is mostly a cell-definition artefact (error 4; post hoc below), but it still fails when the cells are matched |
+| X13-2 | Clean alarms vs S0 (7.25 per IMU-h): 50 ms 1.3×, 100 ms 3.2×, 200 ms 5.6×. Tolerance (≤ 2×) = **50 ms** | Reported: 50 ms. *Prediction (< 50 ms) not confirmed* on the registered aggregate. Post hoc, without subject 108, 50 ms is already 2.2× (below) |
+| X13-3 | Accuracy identical across h; detection 0.474 / 0.432 / 0.390 / 0.333 (non-increasing); clean alarms ÷ bound **0.1 / 0.4 / 2.6 / 18.6** at log 20 / 100 / 1000 / 10⁴ | **Met**. The bound holds at h ≤ log 100 and fails from log 1000 up: clean alarms fall only 3.5× (18.19 → 5.24 per IMU-h) while the bound falls 500× |
+
+**Post-hoc checks (not registered).**
+- **S7 with matched cells** (`s7_matched_posthoc.txt`). "Changing" means the first 8 windows after a label change: 10.24 s at the base hop, 20.48 s at S7's. Rescored with 4 windows (10.24 s) from the same cached S7 models:
+  - clean-stable 0.871 (−0.8 vs S0), corrupted-stable 0.827 (−1.3), corrupted-changing **0.485 (+5.2)**.
+  - So longer windows really do help after a change (+5.2, still > 3), but they lose detection (0.390 → 0.224). That is a trade-off, not a free gain.
+- **Clean alarms by subject.** Subject 108 gives 137 of S0's 173 clean alarm events, so the aggregate 2× rule mostly tracks one person. On the other 7 subjects:
+  - S0 36 events; lag 50 ms 80 (**2.2×**); 100 ms 401 (11.1×); 200 ms 810 (22.5×). Hours are identical across S0 and S3, so counts compare directly.
+  - At 100 ms, 6 of the 7 rise (subject 107 stays at 0); at 200 ms all 8 rise.
+  - So on typical subjects the tolerance is below 50 ms, as predicted. The registered aggregate says 50 ms only because subject 108 dominates it.
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | `get_model` passed `min_gap_s` twice (`TypeError: dict() got multiple values for keyword argument 'min_gap_s'`) at the first setting that overrides the gap (S4) | Crash | Fixed (`kw = {"min_gap_s": 30.0, **refit}`); resumed; settings already done were unaffected |
+| 2 | Summary: the tolerance loop assumed evenly spaced offsets; the clean-stable cell used the clean stream instead of X3's faulted-schedule convention | Code read before results | Fixed before any number was read |
+| 3 | `np.float64(...)` in the detection list of `x13_stdout_part2.txt` | Output read | Cosmetic; `summary.txt` regenerated |
+| 4 | [FLAG] S7 was registered without time-matched cells: `cell_masks` counts 8 *windows* after a change, and corruption is "≥ 50% of a window's samples", so both change with window length. My design error | Result check (0.680 looked impossible) | Registered verdict stands; matched-horizon rescore reported (+5.2) |
+| 5 | [FLAG] The X13-2 rule uses an aggregate rate dominated by subject 108 (79% of S0's events) | Per-subject check | Reported post hoc (above) |
+| 6 | Alarm events are not stored per channel, so whether the *lagged* IMU is the one blamed is not shown directly | Write-up | Isolation drop (0.707 → 0.438) is indirect evidence only; logged under Improve |
+
+**What it means for us.**
+1. **Hyperparameters are not the story.** Temperature, Δ, critic width and label noise sit within about the refit noise. This is a clean appendix table.
+2. **Window length is a trade-off and must be stated:** +5.2 points after changes (matched cells) for −0.17 detection. Report 2.56 s as a choice, with S7 beside it.
+3. **[FLAG] Inter-sensor timing is a real weakness.** On typical subjects a 50-ms lag doubles false alarms, and ≥ 100 ms hurts isolation badly (0.71 → 0.53 → 0.44). Bluetooth IMUs drift by tens of ms. A reviewer from wearables will ask. The cause is known: the critic's ±2-sample augmentation shifts all sensors together, so lag between sensors is never seen in training.
+4. **The e^-h bound fails in the tail for the same reason as X12.** Clean alarms barely depend on h (3.5× drop over a 500× bound range). So clean alarms come from steady positive drift under person shift, not random excursions. Ville's bound assumes exchangeability, which X12 already showed fails across people. In the paper, h is a knob set by held-out clean rate, not by e^h.
+
+**Improve (options, not run).**
+- **X13-R1:** train the critic with *independent* per-IMU shifts (each IMU ±0–20 samples, i.e. up to ±200 ms), then rerun S3. That is 8 critic refits, about 2 h. It is the direct fix for item 3, and cheap.
+- Store per-channel alarm counts, so a lag test can show which sensor is blamed.
+- Define cells in seconds, not windows, before any further window-length comparison.
+
+**Next.** X14 write-up (its run finished on GitHub Actions while X13 ran).
+
 ### X14 (stretch). Continuous heart rate with a robust Kalman decoder (PPG-DaLiA)
 
 - **What (plain).** Track heart rate (a number, not a category) from a wrist pulse sensor during exercise. The motion that corrupts the sensor is the same exercise that raises heart rate.
@@ -2496,6 +2569,78 @@ The delay-vs-h slope law was tested in X10 and is not repeated here.
 **Dropped (stated).** The joint-law TV bound: it needs a joint density estimate of (quality, HR, corruption), which is out of scope for a stretch. BeliefPPG is not re-implemented. Published MAEs are quoted only after verification.
 
 **Run.** `caf/exp/x14_dalia.py` via `.github/workflows/x14.yml` (GitHub Actions CPU) → artifact → `caf/results/x14/`.
+
+#### X14 status: done (2026-12-07; PPG-DaLiA, 15 subjects, leave-one-subject-out; deterministic, no seeds)
+
+> **In plain words.** Our heart-rate filter lost to the standard robust filter (WoLF): 17.6 vs 15.0 bpm average error, and 28.5 vs 25.6 at exercise onsets. The cause is how our filter decides a reading is junk. When exercise starts, heart rate climbs faster than the filter expects. A correct reading 15 bpm above the prediction then looks like junk, so the filter stops following the readings and loses track. WoLF only turns such readings down and keeps catching up. The wrist-motion quality signal itself is useful: trusting readings by quality alone ties WoLF (15.2). And wrist motion does predict high heart rate (AUROC 0.87), so this is the A2-violated setting the test was built for.
+
+**Run card.**
+- GitHub Actions run 47766800072 (commit 8c8b24c), CPU:
+  - download from UCI and convert each pickle to npz with the restricted unpickler: 3 min 21 s (cache miss);
+  - X14 itself: 9 s.
+- The data was never on the laptop and is not in the repo. Artifact `x14-results` → `caf/results/x14/` (`results.json` per subject, `summary.txt`, `SOURCE.txt` with the run link).
+- Checks: `caf/tests/test_x14.py` (5, including a malicious `os.system` pickle that must be blocked); `caf/checks/verify_x14.py`.
+
+**Main table** (MAE in bpm, mean over subjects of the per-subject MAE; onsets = first 60 s of stairs, table soccer, cycling or walking; 1,829 onset windows).
+
+| Decoder | MAE all | MAE onsets |
+|---|---|---|
+| Raw (spectral peak) | 17.38 | 28.13 |
+| Kalman | 16.00 | 26.54 |
+| **WoLF (IMQ)** | **14.95** | 25.59 |
+| E6, flat prior | 17.94 | 28.98 |
+| E6 + quality (ours) | 17.62 | 28.49 |
+| Quality only (R / π) | 15.15 | **25.55** |
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X14-1 | Onsets, E6 + quality − WoLF: **+2.90 bpm [−1.46, +7.40]** (better on 7 of 15 subjects) | **Not met** (wrong sign; CI spans 0) |
+| X14-2 | All windows: E6 + quality 17.62 vs min(Kalman, WoLF) 14.95. Differences: vs Kalman +1.62 [−0.64, +4.99]; vs WoLF **+2.66 [+0.47, +6.16]**; vs E6 flat prior −0.32 [−1.17, +0.47] | **Not met.** Significantly worse than WoLF; worse than the raw readings on 5 of 15 subjects |
+| X14-3 | AUROC of log ACC SD for "HR above the subject's median": median **0.869** (range 0.809–0.944) | **Met**: A2 is clearly violated |
+
+The quality model scores clean readings (|z − HR| ≤ 10 bpm) on held-out subjects at median AUROC 0.811. The training clean rate is 0.609.
+
+**Post-hoc diagnosis (not registered).**
+- **E6's gate is hard; WoLF's is soft.** At the median fitted Q = 2.24 and R = 5.47 bpm² (steady-state predictive SD 3.2 bpm, prior 0.609, outlier law uniform on 40–200 bpm):
+
+  | Innovation | E6 posterior p(clean) | E6 move per step | WoLF move per step |
+  |---|---|---|---|
+  | 5 bpm | 0.90 | 2.21 bpm | 1.02 bpm |
+  | 10 bpm | 0.19 | 1.44 bpm | 0.75 bpm |
+  | 15 bpm | 0.0005 | **0.013 bpm** | **0.55 bpm** |
+
+  Once the truth is more than about 12 bpm from the filter, E6 stops updating. It recovers only as the predictive variance grows by Q per step. That is loss of lock.
+- **The per-subject pattern fits.** On subject 5 everyone struggles (raw 40.6), and E6 + quality reaches **62.5**, worse than its own inputs. On subject 1, onset MAE is 33.0 against Kalman's 14.7. Where readings stay close to the truth, E6 + quality is best: subject 14, 8.1 against WoLF's 10.5.
+- **The quality prior makes onsets worse, not better.** At an onset the wrist moves, so π_w is low *and* the innovation is large. Both point to "outlier" exactly when HR is truly changing. This is the A2 violation acting on the decoder: motion predicts *change* in HR, but E6 only uses it to distrust readings.
+- Without subject 5, E6 + quality − WoLF on all windows is still +1.07 bpm. The failure is not one subject.
+
+No published PPG-DaLiA MAEs are quoted: none were verified, as the design requires.
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | The restricted unpickler first blocked `_codecs.encode`, which numpy pickles use for raw bytes | Unit test on a genuine numpy pickle | Allowed (a pure function, no side effects); the malicious-pickle test still blocks `os.system` |
+| 2 | The peak-sharpness test threshold was wrong (absolute instead of relative to noise) | Unit test | Fixed before any data run |
+| 3 | 19 GB of pickles exceed the 10 GB Actions cache | Inspect run | Each pickle is converted to a compact npz in the runner and deleted (commit 8c8b24c) |
+| 4 | [FLAG] E6's contamination posterior was registered without checking its gate against plausible HR slew (a Gaussian clean law against a uniform outlier law is a hard gate). My design error | Results + post-hoc gate table | Reported; fix registered as an option below |
+| 5 | One random-walk Q from all training steps (robust MAD) treats rest and exercise onsets alike, so it under-states onset slew for every filter | Diagnosis | Shared by all decoders; part of the option below |
+
+**What it means for us.**
+1. **The continuous E6 as registered does not work on PPG.** This is a stretch result and goes in the appendix as an honest negative, or is cut. It does not touch the categorical main results.
+2. **The quality signal is fine; the posterior form is the problem.** Quality-only (R / π) ties WoLF (15.15 vs 14.95; onsets 25.55 vs 25.59) without seeing the innovation. So T2's message ("quality tells you when to distrust a reading") survives; E6's Gaussian-vs-uniform likelihood ratio does not.
+3. **Under A2 violation, quality belongs in the process model too.** Wrist motion predicts that HR is *about to change*. A decoder that uses motion only to distrust readings throws away half the information. This is the joint-law point of T2, now with data behind it.
+
+**Improve (option X14-R1, not run; needs registration first).** Each variant is cheap: about 10 s of CPU on Actions with the cached npz.
+- A heavy-tailed clean component (Student-t, ν = 4) instead of the Gaussian, so the gate stays soft.
+- E6 weight combined with WoLF's: R / (p · w²) with p floored at the prior. This combines quality with a soft innovation term.
+- **Motion-dependent process noise:** Q_t = Q · (1 + a · ACC rise), with a fit on training subjects. This is the A2-aware decoder.
+
+Pass rule to register: E6 variant ≤ WoLF on onsets with the CI below 0, as X14-1.
+
+**Next.** Plan summary rows and decision log; then the open X10 decision (appendix result vs re-registration as X10-R1).
 
 ### Summary: what the whole programme means for us
 
@@ -2732,6 +2877,8 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 | 2026-12-07 | User: no reframe; finish all stages, one at a time on the user's go. X8 (TEP) done; X8-1 amended to matched FAR after the smoke; post-hoc stronger PCA (means + SDs) and per-episode isolation added and labelled | X8: c* = 1 everywhere (exchangeable data); false gauge blame in process faults 0.0001 vs PCA 0.44; critic precise but blind (7%); z ties PCA (means + SDs) per episode, −0.005 [−0.072, +0.068]; ladder M ≥ 3 holds, M = 2 0.69 via asymmetric critic |
 | 2026-12-07 | X9 (Sleep-EDF) done; X10 and X11 registered and started in parallel at the user's request; GitHub Actions CPU used for the CinC halves (data downloaded in the runner, never committed) | X9: T3b and T3c confirmed on real EEG/EOG with paired controls; movement is a codeword and resembles Wake, so neither syndrome nor content-blind quality sees it; two registered bars missed narrowly |
 | 2026-12-07 | X10 and X11 done in parallel (CinC halves on GitHub Actions). X10 registered criteria not met (2 of 4 datasets, Spearman 0.61); X11: A2, A4, A6 earn their place, A1 does not | X10: the pooled estimator is biased by between-state heterogeneity (post-hoc per-episode check 0.81–0.91), and a lag mimic is a near-codeword for a timing syndrome on periodic signals. X11 confirms X3: on PAMAP2 accuracy the syndrome adds nothing over flags-only; its value is validity, isolation and beating the fused gate |
+| 2026-12-07 | X12, X13, X14 registered before their runs and done in sequence at the user's request; X14 run on GitHub Actions CPU (PPG-DaLiA downloaded in the runner, pickles read only through a numpy-only unpickler, never committed) | X12: guarantees are exchangeability guarantees and break across people. X13: robust to every hyperparameter but window length; inter-sensor lag is a real weakness. X14: continuous E6 loses lock under fast HR change; quality-only ties WoLF |
+| 2026-12-07 | Post-hoc analyses added and labelled for X13 (S7 rescored with time-matched cells; per-subject clean alarms) and X14 (gate table, per-subject losses); registered verdicts unchanged | X13's S7 cell counts windows, not seconds (my design error); X13-2's aggregate is 79% subject 108; X14's E6 gate was never checked against HR slew (my design error) |
 | 2026-12-06 | X6-v1 and X7 done. v0's beat-agreement syndrome dropped after its smoke test (it saw rate, not timing); v1 uses the plan's own PTT Kalman with the own-past alternative. The CinC main claim is not supported; the paper's framing is now a user decision | X6: ERASE = flags-only (+0.37 [−1.86, +2.63], same decision on 731/750); validity holds but c* ≤ 0.5 kills power. X7: physical > task, 2× (PAMAP2) and 4–6× (CinC mimics) |
 | 2026-12-06 | v3.1 adopted (registered rule: V1, V4 and X5 (3, 1, 0) ≥ +3 met); critic + endo (0.8 / 0.2) not adopted (V7 rotation missed by 0.011) | X12b: subject 108 alarms −65%; X3 +1.8 [+0.9, +2.8]; new regression at (3, 2, 0): two faulty sensors clear each other under explaining away + minimum |
 | 2026-12-06 | X12a redesigned before running (scale the e-values by c, chosen by nested LOSO; re-setting h cannot change accuracy); run with X3-R1 and X4-R1. Main variant stays the critic; critic + endo not adopted; X6 registers a robust c rule and a stream-level mismatch check | X12a: 7 of 8 people valid at c*, but one outlier (108, all pairs disagree) forces c = 0.12 and costs detection (0.41 → 0.16); X3 corrupted-stable +2.0 [+0.9, +3.3] survives; endogenous checks: set B −4.0 → −1.7, but rotation −0.10, axis swap −0.06 |
