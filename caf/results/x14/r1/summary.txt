@@ -1,0 +1,19 @@
+X14-R1 PPG-DaLiA, LOSO over 15 subjects; MAE in bpm = mean over subjects of per-subject MAE; onsets as X14 (1829 windows). a per fold from [0, 1, 2, 4, 8, 16, 32, 64].
+decoder                        MAE all  MAE onsets
+Kalman                           16.00       26.54
+WoLF (IMQ)                       14.95       25.59
+E6 + quality                     17.62       28.49
+E6-t + quality                   14.53       22.48
+E6 x WoLF + quality              14.01       24.11
+E6-t + quality + motion Q        14.56       22.40
+WoLF + motion Q                  14.95       25.59
+
+check: Kalman, WoLF and E6 + quality reproduce X14 per subject: True
+X14R-1 onsets, primary - WoLF: -3.19 bpm [-6.84, -0.45] -> met
+X14R-2 all windows, primary - WoLF: -0.40 [-1.48, +0.49] -> met
+X14R-3 E6-t + quality 14.53 vs Kalman 16.00; subject 5 31.3 vs raw 40.6 -> met
+reported: onsets, primary - (WoLF + motion Q): -3.19 [-6.84, -0.45]
+reported: onsets, E6-t + quality - WoLF: -3.11 [-6.79, -0.31]
+reported: onsets, E6 x WoLF + quality - WoLF: -1.48 [-3.30, +0.03]
+reported: onsets, WoLF + motion Q - WoLF: +0.00 [+0.00, +0.00]
+a per fold: E6-t + quality + motion Q: [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0]; WoLF + motion Q: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
