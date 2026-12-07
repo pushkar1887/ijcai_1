@@ -1,0 +1,34 @@
+OK  4 R1 settings x 8 folds
+OK  R1 lags the same IMU per subject as S3
+OK  S0r: cells/detect/isolate ['0.867', '0.845', '0.433', '0.377', '0.754']
+OK  S0r: 170 events (37 w/o 108), 2.5x bound
+OK  S3_50ms: cells/detect/isolate ['0.870', '0.842', '0.431', '0.410', '0.712']
+OK  S3_50ms: 229 events (80 w/o 108), 3.4x bound
+OK  S3_100ms: cells/detect/isolate ['0.859', '0.832', '0.424', '0.382', '0.525']
+OK  S3_100ms: 556 events (401 w/o 108), 8.3x bound
+OK  S3_200ms: cells/detect/isolate ['0.861', '0.827', '0.408', '0.392', '0.438']
+OK  S3_200ms: 966 events (810 w/o 108), 14.4x bound
+OK  R1_0ms: cells/detect/isolate ['0.868', '0.850', '0.441', '0.360', '0.689']
+OK  R1_0ms: 149 events (57 w/o 108), 2.2x bound
+OK  R1_50ms: cells/detect/isolate ['0.868', '0.849', '0.436', '0.356', '0.713']
+OK  R1_50ms: 153 events (58 w/o 108), 2.3x bound
+OK  R1_100ms: cells/detect/isolate ['0.867', '0.850', '0.431', '0.357', '0.705']
+OK  R1_100ms: 165 events (67 w/o 108), 2.5x bound
+OK  R1_200ms: cells/detect/isolate ['0.868', '0.846', '0.424', '0.356', '0.679']
+OK  R1_200ms: 188 events (85 w/o 108), 2.8x bound
+OK  lagged IMU share {'R1_0ms': 0.3825503355704698, 'R1_50ms': 0.3790849673202614, 'R1_100ms': 0.37575757575757573, 'R1_200ms': 0.3723404255319149}
+OK  per-IMU counts add up to the totals
+OK  X13R-1 met
+OK  X13R-2 cells [np.float64(0.12148190842591333), np.float64(0.4968757568995577), np.float64(0.800743763707696)], detection
+OK  X13R-3 isolation at 200 ms 0.679
+OK  subject 102: 9 -> 35; 108: 133 -> 92
+OK  R1 200 ms vs 0 ms: +26%
+OK  plan quotes: | **R1, 0 ms** | 0.868 | 0.850 | 0.441 | 0.360 | 0.689 | 149
+OK  plan quotes: | **R1, 200 ms** | 0.868 | 0.846 | 0.424 | 0.356 | 0.679 | 1
+OK  plan quotes: | S0r (no augmentation) | 0.867 | 0.845 | 0.433 | 0.377 | 0.
+OK  plan quotes: | S3 lag 50 / 100 / 200 ms | 0.870 / 0.859 / 0.861 | 0.842 /
+OK  plan quotes: | X13R-1 | Clean alarm events: 100 ms 165 vs 0 ms 149 (1.1×)
+OK  plan quotes: | X13R-2 | At 0 ms vs S0r: cells +0.1 / +0.5 / +0.8 points; 
+OK  plan quotes: | X13R-3 | Isolation at 200 ms 0.679 (S3: 0.438) | **Met** |
+
+0 failure(s)

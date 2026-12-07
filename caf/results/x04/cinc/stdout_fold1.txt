@@ -1,0 +1,36 @@
+fold 1: train 448 val 149 test 153
+  heads T [np.float64(1.2), np.float64(2.1), np.float64(1.1)]; temper beat [0.085, 0.843] z [0.16, 0.724]
+  fold 1: c* 0.18 (70 s)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: invalid value encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: invalid value encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: invalid value encountered in divide
+  return X / np.linalg.norm(X)
+  fold 1: supervised trained on 57140 window-roles (8314 faulty); coef [0.5, 0.33, 0.03, 1.95, -1.1, 2.76, -0.37] (441 s)
+  fold 1: test record 1/153 (450 s)
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+  fold 1: test record 26/153 (672 s)
+  fold 1: test record 51/153 (860 s)
+  fold 1: test record 76/153 (1053 s)
+  fold 1: test record 101/153 (1261 s)
+  fold 1: test record 126/153 (1433 s)
+  fold 1: test record 151/153 (1577 s)
+  fold 1 done (1587 s)

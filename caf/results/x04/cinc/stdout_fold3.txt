@@ -1,0 +1,37 @@
+fold 3: train 455 val 147 test 148
+  heads T [np.float64(1.2), np.float64(1.1), np.float64(1.4)]; temper beat [0.086, 0.842] z [0.185, 0.688]
+  fold 3: c* 0.5 (56 s)
+  fold 3: supervised trained on 56335 window-roles (8303 faulty); coef [0.47, 0.35, 0.11, 1.83, -0.84, 2.07, -0.21] (400 s)
+  fold 3: test record 1/148 (407 s)
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+  fold 3: test record 26/148 (646 s)
+  fold 3: test record 51/148 (836 s)
+  fold 3: test record 76/148 (1030 s)
+  fold 3: test record 101/148 (1243 s)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\.venv\lib\site-packages\wfdb\processing\basic.py:256: RuntimeWarning: divide by zero encountered in divide
+  return X / np.linalg.norm(X)
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+  fold 3: test record 126/148 (1490 s)
+  fold 3 done (1609 s)

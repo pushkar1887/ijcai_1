@@ -1,0 +1,23 @@
+X13-R1 PAMAP2: critic retrained with per-sensor shifts up to +-20 samples (+-200 ms), otherwise as S0r. ERASE v3.1 (critic), c = 1, h = log 1000, 8 LOSO folds, clean + X3's first 3 schedules; lagged IMU as in S3.
+setting             clean-stable    corrupted-stable  corrupted-changing  detect isolate  clean alarms/IMU-h  /bound  events  w/o 108  on lagged IMU
+S0r                        0.867               0.845               0.433   0.377   0.754                7.13     2.5     170       37              -
+S3_50ms                    0.870               0.842               0.431   0.410   0.712                9.60     3.4     229       80              -
+S3_100ms                   0.859               0.832               0.424   0.382   0.525               23.31     8.3     556      401              -
+S3_200ms                   0.861               0.827               0.408   0.392   0.438               40.50    14.4     966      810              -
+R1_0ms                     0.868               0.850               0.441   0.360   0.689                6.25     2.2     149       57           0.38
+R1_50ms                    0.868               0.849               0.436   0.356   0.713                6.41     2.3     153       58           0.38
+R1_100ms                   0.867               0.850               0.431   0.357   0.705                6.92     2.5     165       67           0.38
+R1_200ms                   0.868               0.846               0.424   0.356   0.679                7.88     2.8     188       85           0.37
+
+X13R-1 clean alarm events: 100 ms 165 vs 0 ms 149 (1.1x, all subjects); 50 ms without 108 58 vs 57 (1.0x) -> met
+X13R-2 at 0 ms vs S0r: cells +0.1, +0.5, +0.8 points; detection -0.017 -> met
+X13R-3 isolation at 200 ms 0.679 (S3: 0.438) -> met
+Per-subject clean alarm events (subject: 101, 102, 103, 104, 105, 106, 107, 108):
+   S0r           0    9    6    0   20    2    0  133
+   S3_50ms       5   25    5    7   33    5    0  149
+   S3_100ms     54   70   55   92  103   27    0  155
+   S3_200ms    125  139   76  126  160  134   50  156
+   R1_0ms        2   35    6    0   13    1    0   92
+   R1_50ms       2   36    6    0   13    1    0   95
+   R1_100ms      2   42    6    2   14    1    0   98
+   R1_200ms      2   53    6    4   19    1    0  103

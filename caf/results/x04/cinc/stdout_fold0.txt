@@ -1,0 +1,30 @@
+fold 0: train 444 val 153 test 153
+  heads T [np.float64(1.4), np.float64(1.9), np.float64(1.2)]; temper beat [0.092, 0.832] z [0.119, 0.787]
+  fold 0: c* 0.35 (57 s)
+  fold 0: supervised trained on 57927 window-roles (8702 faulty); coef [0.54, 0.26, 0.1, 1.51, -0.52, 1.58, -0.26] (415 s)
+  fold 0: test record 1/153 (422 s)
+  fold 0: test record 26/153 (637 s)
+  fold 0: test record 51/153 (821 s)
+  fold 0: test record 76/153 (1007 s)
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+  fold 0: test record 101/153 (1245 s)
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+  fold 0: test record 126/153 (1537 s)
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+D:\ijcai\caf\exp\x04_cinc.py:77: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  ps = np.nanvar(x[int(30 * x6.FS): a])
+  fold 0: test record 151/153 (1646 s)
+  fold 0 done (1652 s)

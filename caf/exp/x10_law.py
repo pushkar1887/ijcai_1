@@ -64,6 +64,16 @@ def cut(le, rng, keep_mean=False):
     return [delays(le[ph + i * EP: ph + (i + 1) * EP]) for i in range(k)]
 
 
+def ep_means(le, rng):
+    """X10-R1: mean log e of each episode, cut exactly like `cut` (own rng; used on validation recordings)."""
+    n = len(le)
+    k = min(MAXEP, n // EP)
+    if k == 0:
+        return []
+    ph = int(rng.integers(0, n - k * EP + 1))
+    return [float(np.nanmean(le[ph + i * EP: ph + (i + 1) * EP])) for i in range(k)]
+
+
 def shift(W, m, D, axis=0):
     """Channel m (the axis right after the time axis) shows its own windows from D steps later; the last D steps
     are dropped."""
@@ -90,6 +100,7 @@ def run_pamap2(log):
         D = 2 * fold["min_gap"]
         test, val = fd["test"][0], fd["val"][0]
         rng = np.random.default_rng(10000 + test)
+        vrng = np.random.default_rng(20000 + test)                  # X10-R1 (validation episodes)
         for sid, kind in ((val, "L"), (test, "eps")):
             W, nf, _, _ = runner.stream_windows(streams[sid]["X"], streams[sid]["y"], x3.WIN, x3.HOP)
             for m in range(x3.M):
@@ -97,11 +108,13 @@ def run_pamap2(log):
                 le = syn_min(runner.detector_loge(fold, sc)[0])[:, m]
                 if kind == "L":
                     rec["L"][m].append(le[~np.isnan(le)])
+                    rec.setdefault("Lval", {}).setdefault(m, []).extend(ep_means(le, vrng))
                 else:
                     EPL.clear(); rec["eps"][m] += cut(le, rng, True); rec.setdefault("Lin", {}).setdefault(m, []).extend(EPL)
         log(f"  PAMAP2 fold {test}: D = {D} windows")
     return {f"IMU{m}": dict(L=float(np.concatenate(rec["L"][m]).mean()), n_steps=int(sum(map(len, rec["L"][m]))),
-                            episodes=rec["eps"][m], L_test=float(np.mean(rec["Lin"][m])), L_eps=rec["Lin"][m]) for m in range(x3.M)}
+                            episodes=rec["eps"][m], L_test=float(np.mean(rec["Lin"][m])), L_eps=rec["Lin"][m],
+                            L_val_eps=rec["Lval"][m]) for m in range(x3.M)}
 
 
 def run_tep(log):
@@ -123,6 +136,7 @@ def run_tep(log):
     del Xt
     D = 2 * x8.MIN_GAP
     rng = np.random.default_rng(10001)
+    vrng = np.random.default_rng(20001)                            # X10-R1 (validation episodes)
     out = {}
     for m in range(x8.M):
         EPL.clear()
@@ -135,7 +149,9 @@ def run_tep(log):
             res[name] = le
         v = res["L"][~np.isnan(res["L"])]
         out[x8.GROUPS[m]] = dict(L=float(v.mean()), n_steps=int(len(v)),
-                                 episodes=[d for row in res["eps"] for d in cut(row, rng, True)], L_test=float(np.mean(EPL)), L_eps=list(EPL))
+                                 episodes=[d for row in res["eps"] for d in cut(row, rng, True)], L_test=float(np.mean(EPL)), L_eps=list(EPL),
+                                 L_val_eps=[x for row in res["L"] for x in ep_means(row, vrng)],
+                                 L_val_runs=[float(np.nanmean(row)) for row in res["L"]])   # X10-R1 post hoc: whole runs
         EPL.clear()
         log(f"  TEP group {x8.GROUPS[m]}: L_hat {v.mean():.3f}")
     return out
@@ -152,6 +168,7 @@ def run_sleep(log):
         model = torch.load(x9.CACHE / f"x09_f{k}.pt", map_location="cuda" if torch.cuda.is_available() else "cpu",
                            weights_only=False)
         rng = np.random.default_rng(10002 + k)
+        vrng = np.random.default_rng(20002 + k)                     # X10-R1 (validation episodes)
         for ids, kind in ((fd["val"][2:], "L"), (fd["test"], "eps")):
             sub = [n for n in nights if n["subject"] in ids]
             for m in range(x9.M):
@@ -162,6 +179,10 @@ def run_sleep(log):
                 le = syn_min(x9.crit_loge(model, sc))[:, m]
                 if kind == "L":
                     rec["L"][m].append(le[~np.isnan(le)])
+                    o = 0
+                    for n_ in lens:
+                        rec.setdefault("Lval", {}).setdefault(m, []).extend(ep_means(le[o:o + n_], vrng))
+                        o += n_
                 else:
                     o = 0
                     for n_ in lens:
@@ -170,7 +191,8 @@ def run_sleep(log):
         log(f"  Sleep-EDF fold {k} done")
         del model
     return {x9.CH[m]: dict(L=float(np.concatenate(rec["L"][m]).mean()), n_steps=int(sum(map(len, rec["L"][m]))),
-                           episodes=rec["eps"][m], L_test=float(np.mean(rec["Lin"][m])), L_eps=rec["Lin"][m]) for m in range(x9.M)}
+                           episodes=rec["eps"][m], L_test=float(np.mean(rec["Lin"][m])), L_eps=rec["Lin"][m],
+                           L_val_eps=rec["Lval"][m]) for m in range(x9.M)}
 
 
 # ------------------------------------------------------------------------------------------------ summary

@@ -1,0 +1,7 @@
+X14-R1 post hoc (not registered): E6-t with a flat prior vs with the quality prior.
+check: E6-t + quality reproduces the registered run per subject: True
+E6-t flat prior: MAE all 15.62, onsets 26.92
+all windows, E6-t + quality - E6-t flat prior: -1.09 [-2.16, -0.17]
+onsets, E6-t + quality - E6-t flat prior: -4.44 [-9.47, -0.78]
+all windows, E6-t flat prior - WoLF: +0.66 [-0.10, +1.28]
+onsets, E6-t flat prior - WoLF: +1.33 [-1.87, +5.55]

@@ -1,0 +1,5 @@
+X12-R1 unit-level LTT on X12's stored rows: eps = 0.1, delta = 0.1, 200 unit splits (seed 12); extended descending grid (75 values, from 1 - 1e-6). HB needs >= 22 calibration units to reject at zero observed risk.
+
+PAMAP2     units 8 (calibration 4): abstain 200/200; violations (unit mean risk > eps) 0/200; pooled-window risk > eps 0/200; when a tau is chosen: tau median nan, unit risk median nan, coverage median nan -> X12R-1 no usable guarantee (abstains in > half the splits)
+TEP        units 250 (calibration 125): abstain 3/200; violations (unit mean risk > eps) 0/200; pooled-window risk > eps 0/200; when a tau is chosen: tau median 0.999999, unit risk median 0.025, coverage median 0.397 -> X12R-1 met
+Sleep-EDF  units 20 (calibration 10): abstain 200/200; violations (unit mean risk > eps) 0/200; pooled-window risk > eps 0/200; when a tau is chosen: tau median nan, unit risk median nan, coverage median nan -> X12R-1 no usable guarantee (abstains in > half the splits)

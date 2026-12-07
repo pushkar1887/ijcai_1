@@ -1,0 +1,26 @@
+X10-R1 per-episode delay law. Predicted slope = mean(1 / L_i) over VALIDATION episodes with L_i >= log(1e4) / length; observed slope = least-squares slope of the mean delay over TEST episodes detected at every h (h = log 20 / 100 / 1000 / 1e4). CinC mimic: the role's beats from another record of the same split.
+
+dataset   channel            val eps  used    pred test eps det@1e4 n all-h     obs obs/pred mean L test
+PAMAP2    IMU0                   156   133    2.61      156    0.92     144    1.81     0.69       0.617
+PAMAP2    IMU1                   156   133    1.73      156    0.92     143    1.69     0.98       0.669
+PAMAP2    IMU2                   156   128    2.10      156    0.94     147    2.17     1.03       0.594
+TEP       feed                     0     0     nan      250    0.98     245    2.34      nan       0.400
+TEP       reactor                  0     0     nan      250    0.99     248    1.80      nan       0.529
+TEP       separator                0     0     nan      250    0.98     245    1.89      nan       0.501
+TEP       stripper                 0     0     nan      250    0.98     245    2.58      nan       0.403
+TEP       compressor_purge         0     0     nan      250    0.97     243    2.68      nan       0.372
+TEP       analysers                0     0     nan      250    0.99     247    1.69      nan       0.571
+Sleep-EDF Fpz-Cz                 165   160    2.28      327    0.94     308    2.21     0.97       0.741
+Sleep-EDF Pz-Oz                  165   157    2.16      327    0.94     309    2.55     1.18       0.523
+Sleep-EDF EOG                    165   157    2.51      327    0.94     307    2.55     1.02       0.469
+CinC      ECG                    738   513    0.82      742    0.75     560    0.87     1.06       1.372
+CinC      ABP                    309   165    1.01      313    0.63     197    1.14     1.14       0.741
+CinC      PLETH                  621   431    0.73      621    0.76     469    0.90     1.23       1.331
+
+X10R-1 per-episode delay law: 3 of 4 datasets in band (registered: >= 3 of 4) -> met
+    PAMAP2     median obs/pred 0.98 over 3 channels IN [0.8, 1.2]
+    TEP        median obs/pred nan over 0 channels OUT of [0.8, 1.2]
+    Sleep-EDF  median obs/pred 1.02 over 3 channels IN [0.8, 1.2]
+    CinC       median obs/pred 1.14 over 3 channels IN [0.8, 1.2]
+X10R-2 ranking: Spearman(pred, obs) = 0.80 over 9 points (registered >= 0.7) -> met
+check: test episodes identical to X10's: PAMAP2 True, TEP True, Sleep-EDF True

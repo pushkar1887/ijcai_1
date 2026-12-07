@@ -1,0 +1,31 @@
+OK  750 records x 9 streams
+OK  864299 window-roles, 127094 faulty
+OK  c* per fold 0.35 / 0.18 / 0.25 / 0.50 / 0.35
+OK  set A: ('0.796', '0.802', '0.629')
+OK  set A: diff +0.5 [+0.1, +0.9]
+OK  set B: ('0.475', '0.592', '0.492')
+OK  set B: diff +11.7 [+11.0, +12.3]
+OK  mimic: ('0.732', '0.778', '0.497') isolation ('0.22', '0.02')
+OK  stuck: ('0.873', '0.933', '0.893') isolation ('0.23', '0.26')
+OK  spikes: ('0.775', '0.689', '0.497') isolation ('0.08', '0.02')
+OK  em: ('0.552', '0.543', '0.485') isolation ('0.03', '0.01')
+OK  ma: ('0.495', '0.554', '0.485') isolation ('0.03', '0.01')
+OK  bw: ('0.481', '0.515', '0.485') isolation ('0.00', '0.01')
+OK  lead-off: ('0.138', '0.769', '0.492') isolation ('0.05', '0.00')
+OK  saturation: ('0.411', '0.642', '0.498') isolation ('0.06', '0.02')
+OK  gain: ('0.784', '0.530', '0.503') isolation ('0.06', '0.02')
+OK  isolation <= 0.26 throughout
+OK  post hoc ('em', 'ma', 'bw', 'saturation', 'gain'): ('0.545', '0.557')
+OK  post hoc ('em', 'ma', 'bw', 'gain'): ('0.579', '0.535')
+OK  post hoc ('em', 'ma', 'bw'): ('0.509', '0.537')
+OK  lead-off by role: sup [0.128 0.151 0.145], lf [0.746 0.806 0.78 ]
+OK  gain by role: sup [0.776 0.795 0.792], lf [0.518 0.474 0.565]
+OK  plan quotes: | B = never seen | 0.475 | 0.592 | 0.492 | **+11.7 [+11.0, +
+OK  plan quotes: | A = mimic, stuck, spikes | 0.796 | 0.802 | 0.629 | +0.5 [+
+OK  plan quotes: | lead-off | B | 0.138 | **0.769** | 0.492 | 0.05 / 0.00 |
+OK  plan quotes: | gain | B | **0.784** | 0.530 | 0.503 | 0.06 / 0.02 |
+OK  plan quotes: **Set B without lead-off:** supervised 0.545, label-free 0.5
+OK  plan quotes: **Real ECG noise (NSTDB em/ma/bw):** 0.509 vs 0.537
+OK  plan quotes: | X4C-3 | Label-free: mimic 0.778, spikes 0.689; best set-B 
+
+0 failure(s)

@@ -1,0 +1,58 @@
+OK  HB minimum units at zero risk = 22
+OK  PAMAP2: 8 units, 4 calibration, 200 splits
+OK  TEP: 250 units, 125 calibration, 200 splits
+OK  Sleep-EDF: 20 units, 10 calibration, 200 splits
+OK  PAMAP2: abstains in 200/200
+OK  Sleep-EDF: abstains in 200/200
+OK  TEP chooses a tau in 197 splits (197)
+OK  TEP: 0 violations (unit and pooled)
+OK  TEP: tau = 1 - 1e-6 in every split
+OK  TEP coverage median 0.397 (0.363-0.425)
+OK  TEP unit risk median 0.025, max 0.048
+OK  plan quotes: | TEP | 250 (125) | 3 / 200 | **0 / 200** | 0 / 200 | τ̂ = 1
+OK  plan quotes: | PAMAP2 | 8 (4) | **200 / 200** | 0 | 0 | — | 84 violations
+OK  plan quotes: | Sleep-EDF | 20 (10) | **200 / 200** | 0 | 0 | — | 84 viola
+OK  X12 extended-grid TEP: 28 violations, coverage 0.59
+OK  X12 extended-grid PAMAP2: 84, 0.83
+OK  X12 extended-grid Sleep-EDF: 84, 0.82
+OK  15 subjects, 1829 onset windows
+OK  Kalman, WoLF, E6 + quality reproduce X14 per subject
+OK  Kalman: 16.00 / 26.54
+OK  plan row Kalman
+OK  WoLF (IMQ): 14.95 / 25.59
+OK  plan row WoLF (IMQ)
+OK  E6 + quality: 17.62 / 28.49
+OK  plan row E6 + quality
+OK  E6-t + quality: 14.53 / 22.48
+OK  plan row E6-t + quality
+OK  E6 x WoLF + quality: **14.01** / 24.11
+OK  plan row E6 x WoLF + quality
+OK  E6-t + quality + motion Q: 14.56 / **22.40**
+OK  plan row E6-t + quality + motion Q
+OK  WoLF + motion Q: 14.95 / 25.59
+OK  plan row WoLF + motion Q
+OK  X14R-1 -3.19 [-6.84, -0.45] met
+OK  X14R-2 -0.40 [-1.48, +0.49] met
+OK  subject 5: E6-t 31.3, raw 40.6, X14 E6 62.5
+OK  onsets E6-t + quality + motion Q - WoLF + motion Q: -3.19 [-6.84, -0.45]
+OK  onsets E6-t + quality - WoLF (IMQ): -3.11 [-6.79, -0.31]
+OK  onsets E6 x WoLF + quality - WoLF (IMQ): -1.48 [-3.30, +0.03]
+OK  a = 0 in 12/15 (primary), 15/15 (control)
+OK  primary = E6-t on 12; control = WoLF on 15
+OK  onsets better on 11/15, median -0.65; all windows better on 8/15
+OK  subjects 5 and 11 onsets: 59.4 -> 36.8, 52.0 -> 38.4
+OK  post hoc reproduces E6-t + quality
+OK  flat prior 15.62 / 26.92
+OK  post hoc +0.66 [-0.10, +1.28]
+OK  post hoc +1.33 [-1.87, +5.55]
+OK  post hoc -1.09 [-2.16, -0.17]
+OK  post hoc -4.44 [-9.47, -0.78]
+OK  plan quotes: Onsets, primary - WoLF: **-3.19 bpm [-6.84, -0.45]**
+OK  plan quotes: All windows, primary - WoLF: -0.40 [-1.48, +0.49]
+OK  plan quotes: E6-t + quality 14.53 vs Kalman 16.00; subject 5: 31.3 vs raw
+OK  plan quotes: E6-t flat prior: MAE all 15.62, onsets 26.92. Against WoLF: 
+OK  plan quotes: E6-t + quality - E6-t flat prior: **all -1.09 [-2.16, -0.17]
+OK  plan quotes: Subject 5's onset MAE goes from 59.4 (WoLF) to 36.8, and sub
+OK  plan quotes: better at onsets on 11 of 15, with a median difference of on
+
+0 failure(s)

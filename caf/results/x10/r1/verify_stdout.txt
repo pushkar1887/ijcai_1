@@ -1,0 +1,45 @@
+OK  PAMAP2 IMU0: pred 2.61 from 133 validation episodes
+OK     obs 1.81, obs/pred 0.69
+OK  PAMAP2 IMU1: pred 1.73 from 133 validation episodes
+OK     obs 1.69, obs/pred 0.98
+OK  PAMAP2 IMU2: pred 2.10 from 128 validation episodes
+OK     obs 2.17, obs/pred 1.03
+OK  TEP feed: pred nan from 0 validation episodes
+OK  TEP reactor: pred nan from 0 validation episodes
+OK  TEP separator: pred nan from 0 validation episodes
+OK  TEP stripper: pred nan from 0 validation episodes
+OK  TEP compressor_purge: pred nan from 0 validation episodes
+OK  TEP analysers: pred nan from 0 validation episodes
+OK  Sleep-EDF Fpz-Cz: pred 2.28 from 160 validation episodes
+OK     obs 2.21, obs/pred 0.97
+OK  Sleep-EDF Pz-Oz: pred 2.16 from 157 validation episodes
+OK     obs 2.55, obs/pred 1.18
+OK  Sleep-EDF EOG: pred 2.51 from 157 validation episodes
+OK     obs 2.55, obs/pred 1.02
+OK  CinC ECG: pred 0.82 from 513 validation episodes
+OK     obs 0.87, obs/pred 1.06
+OK  CinC ABP: pred 1.01 from 165 validation episodes
+OK     obs 1.14, obs/pred 1.14
+OK  CinC PLETH: pred 0.73 from 431 validation episodes
+OK     obs 0.90, obs/pred 1.23
+OK  dataset medians {'pamap2': 0.9759129157696823, 'tep': nan, 'sleep': 1.0183091709435184, 'cinc': 1.1381186100076734}
+OK  3 of 4 datasets in band -> X10R-1 met
+OK  Spearman 0.80 over 9 points -> X10R-2 met
+OK  TEP: no 120-step validation episodes
+OK  test episodes identical to X10's
+OK  TEP rerun reproduces the registered file
+OK  registered part of the summary unchanged by the post-hoc rerun
+OK  TEP post hoc 0.87
+OK  CinC test mean L [np.float64(1.371664260526439), np.float64(0.7405657944135255), np.float64(1.3307892896834599)]
+OK  CinC detection at log 1e4 [np.float64(0.7547169811320755), np.float64(0.6293929712460063), np.float64(0.7552334943639292)]
+OK  X10 comparison values
+OK  plan quotes: | X10R-1 | Median obs ÷ pred: PAMAP2 **0.98**, Sleep-EDF **1
+OK  plan quotes: | X10R-2 | Spearman(predicted, observed slope) = **0.80** ov
+OK  plan quotes: | PAMAP2 | IMU0 / IMU1 / IMU2 | 156 (133 / 133 / 128) | 2.61
+OK  plan quotes: | Sleep-EDF | Fpz-Cz / Pz-Oz / EOG | 165 (160 / 157 / 157) |
+OK  plan quotes: | CinC | ECG / ABP / PLETH | 738 / 309 / 621 (513 / 165 / 43
+OK  plan quotes: Obs ÷ pred per group: 0.86 / 0.87 / 0.85 / 1.02 / 0.96 / 0.8
+OK  plan quotes: The test episodes' mean PTT log e is ECG 1.372, ABP 0.741, P
+OK  plan quotes: Detection at h = log 10⁴ is 0.75 / 0.63 / 0.76
+
+0 failure(s)

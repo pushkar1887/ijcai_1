@@ -78,7 +78,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X0 (setup), X1 (theory checks + figures) | **done**; see their status blocks in §10 |
 | X2 (full method on simulated streams + pipeline test) | **done and independently rechecked**; 9 design errors + 10 review findings fixed; method revised (§5.2) |
 | X3 (PAMAP2 main table) | **done, main gate G2 failed** (no gain over the fair flags-only baseline on corrupted-changing); learned-syndrome validity fails (criterion 1); small real gain on corrupted-stable |
-| X4 (unseen faults, PAMAP2 half) | **done, label-free claim not met** (−4.0 AUROC vs supervised); wins on alignment-breaking families, loses on amplitude-only ones |
+| X4 (unseen faults, PAMAP2 half) | **done, label-free claim not met** (−4.0 AUROC vs supervised); wins on alignment-breaking families, loses on amplitude-only ones. **CinC half (2026-12-07): condition 3 met as registered** (set B +11.7 [+11.0, +12.3]), but the margin is lead-off, where the supervised model inverts (0.14 vs 0.77); without lead-off it is a tie, and both are near chance on NSTDB noise. Same pattern as PAMAP2: detectability tracks broken cross-channel agreement |
 | X5 (ladder, PAMAP2 half) | **done, ladder holds** on real IMUs (M = 1 blind, M = 2 detects at chance isolation, M = 3 isolates 0.83, abstains at 2e + s = M) |
 | Main empirical claim | now rests on CinC (X6); conditions 2 and 3 of §4.3 are open, and condition 3 failed on PAMAP2 |
 | X12a (revised) + X3-R1, X4-R1 | **done 2026-12-06.** Per-person validity restored in 7 of 8 by nested-LOSO scaling; detection drops 0.41 → 0.16. X3 corrupted-stable gain survives (+2.0, CI excludes 0); G2 still failed. Endogenous checks narrow the X4 set-B gap from −4.0 to −1.7 but dilute the critic; not adopted. Subject 108 is a whole-person mismatch (all pairs disagree) |
@@ -87,12 +87,12 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X6 (CinC) | **done (v1); main claim not supported.** TNR 0.513 at TPR 0.949 (score 63.3), indistinguishable from flags-only fused heads (+0.37 [−1.86, +2.63]); the same decision on 731 of 750 records. The ladder direction holds (C5), the size does not (C4) |
 | X8 (TEP) | **done 2026-12-07.** Valid at full strength (c* = 1 for all detectors). Process-fault vs sensor-fault confound solved: false gauge blame during process faults 0.0001 per group-hour (critic) vs 0.44–0.53 (PCA). Critic nearly blind to single transmitters (detect 0.07; isolates 0.97 of its alarms); the z syndrome ties the strongest PCA on correct isolations per episode (0.355 vs 0.360). Ladder holds for M ≥ 3; M = 2 above chance (0.69) via single-channel atypicality |
 | X9 (Sleep-EDF) | **done 2026-12-07.** T3b on real signals with a paired control: exact codeword AUROC 0.500 vs the same content in one channel 0.938. T3c on mimics: M = 2 0.486, M = 3 0.855. Natural movement is a codeword (0.373); content-blind quality sees it only at 0.769 (movement looks like Wake, A2). Staging under one bad electrode +0.133 over HMM fused. Missed narrowly: X9-2 (0.782 vs 0.80), X9-6 (+0.011, CI touches 0). Critic c* = 1 in all folds |
-| X10 (delay law) | **done 2026-12-07; registered criteria not met.** Slope × L̂ in band on PAMAP2 (1.05) and TEP (1.00), out on Sleep-EDF (1.43) and CinC (−0.30); Spearman 0.61. Post hoc: per-episode (Jensen) check 0.81–0.91 on all three critic datasets; CinC's timing syndrome gets ~0 evidence from a lag mimic (periodic signal). By the plan's rule the figure is dropped as registered (novelty 6.5) unless re-registered |
+| X10 (delay law) | **done 2026-12-07; registered criteria not met.** Slope × L̂ in band on PAMAP2 (1.05) and TEP (1.00), out on Sleep-EDF (1.43) and CinC (−0.30); Spearman 0.61. Post hoc: per-episode (Jensen) check 0.81–0.91 on all three critic datasets; CinC's timing syndrome gets ~0 evidence from a lag mimic (periodic signal). By the plan's rule the figure is dropped as registered (novelty 6.5) unless re-registered. **X10-R1 (re-registered at the user's request): met.** Per-episode prediction from validation data, obs ÷ pred 0.98 (PAMAP2), 1.02 (Sleep-EDF), 1.14 (CinC, cross-record mimic); TEP undefined as registered (validation runs too short; 0.87 post hoc); Spearman 0.80. A second round, labelled as such |
 | X11 (ablations) | **done 2026-12-07.** Earn their place: critic over z (−0.035), per-sensor contamination over the fused gate (−0.079, P6), exogenous flags on stuck/saturation (−0.025). Do not: the syndrome over flags-only on corrupted-changing accuracy (−0.001), explain-away and CUSUM on accuracy, the time decoder (a trade-off), the critic over pairwise Recon-FD (+0.002); CinC flags (−0.93 score, n.s.) |
-| X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP) |
-| X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000 |
-| X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869) |
-| Next | All registered stages X0–X14 are done. Open decisions for the user: (1) X10 as a post-hoc appendix result or re-registered as X10-R1; (2) whether to run the cheap registered-first options X13-R1 (per-IMU shift augmentation, ~2 h GPU) and X14-R1 (soft E6 gate, motion-dependent Q, CPU seconds) |
+| X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP). **X12-R1 (unit-level LTT):** TEP 0 of 200 violations at coverage 0.40 (was 28 at 0.59); PAMAP2 and Sleep-EDF abstain always: a person-level guarantee needs ≥ 22 calibration units |
+| X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000. **X13-R1 (per-sensor shift augmentation): all three met.** Clean alarms +26% at 200 ms (was 5.6×), isolation at 200 ms 0.68 (was 0.44), accuracy unchanged; costs at 0 ms: isolation 0.75 → 0.69, subject 102 9 → 35 events |
+| X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869). **X14-R1: all three met.** A t₄ clean law fixes the gate: onsets −3.19 bpm [−6.84, −0.45] vs WoLF (carried by subjects 5 and 11); motion-dependent Q was switched off by training. Post hoc: the gain needs the quality prior (flat prior ≈ WoLF). Second round on the same 15 subjects |
+| Next | All registered stages X0–X14 and the follow-ups the user asked for (X4 CinC half, X13-R1, X14-R1, X10-R1, X12-R1) are done. Open for the user: the paper framing (theory + evidence, recommended, vs method paper); then 3 seeds on the main tables, a fresh-data check of X14-R1, related work against parity-space fault detection, and the cut to 7 pages |
 | Run cards | Every X1–X5 status block now has the exact command, runtime, seed, an errors-and-bugs table (fixed or open) and an "Improve" note |
 | Deadline | **not officially announced** (§13) |
 
@@ -1303,6 +1303,68 @@ Per family (supervised / label-free / Recon-FD; label-free isolation among alarm
 
 **Run.** `.venv\Scripts\python -I caf\exp\x04_cinc.py [--folds 0] [--summary]`, CPU, local. A one-fold smoke run comes first (X4 error 2). Results go to `caf/results/x04/cinc/`.
 
+#### X4 CinC half status: done (2026-12-07; 750 records, 5 folds, 9 injected streams per record; 1 seed)
+
+> **In plain words.** As registered, our check wins on ICU fault types it never saw, by 12 points. But the win has one main source. When a lead comes loose or a signal is clipped, the detector trained on example faults gets it backwards: it learned that "fault = more variance", so a signal going quiet looks extra healthy to it. Our check still sees that the heartbeats no longer line up. On real ECG noise (electrode motion, muscle, wander), both are close to guessing, and on a pure gain change the trained detector wins. It is the same pattern as on wearables: our check sees faults that break agreement between sensors, not faults that only change one sensor's loudness.
+
+**Run card.**
+- `.venv\Scripts\python -I caf\exp\x04_cinc.py --folds k` for k = 0–4 as five parallel CPU processes, about 27 min each (1,573–1,652 s), then `--summary`.
+- A 5-record smoke run of fold 0 went to the scratchpad first; it is not used.
+- Outputs:
+  - `caf/results/x04/cinc/` (`fold*.json` with per-stream rows, `summary.txt`, logs);
+  - per-window scores in `data/proc/x04_cinc/fold*.npz` (864,299 window-roles, 127,094 faulty; gitignored).
+- Checks: `caf/tests/test_x04_cinc.py` (3: faults only at 70–90 s, family shapes, lead-off above the flatline flag); `caf/checks/verify_x04_cinc.py`.
+- c* per fold: 0.35 / 0.18 / 0.25 / 0.50 / 0.35, inside X6's range (0.18–0.50), so the rebuilt models match X6.
+
+**Results** (window-role attribution AUROC, pooled over records; supervised / label-free / flags only; label-free isolation at the last step).
+
+| Set | Supervised (trained on A) | Label-free ERASE v3.1 (PTT) | Flags only | Label-free − supervised |
+|---|---|---|---|---|
+| A = mimic, stuck, spikes | 0.796 | 0.802 | 0.629 | +0.5 [+0.1, +0.9] |
+| B = never seen | 0.475 | 0.592 | 0.492 | **+11.7 [+11.0, +12.3]** |
+
+| Family | Set | Supervised | Label-free | Flags | Isolation (M = 3 / M = 2) |
+|---|---|---|---|---|---|
+| mimic | A | 0.732 | **0.778** | 0.497 | 0.22 / 0.02 |
+| stuck | A | 0.873 | **0.933** | 0.893 | 0.23 / 0.26 |
+| spikes | A | **0.775** | 0.689 | 0.497 | 0.08 / 0.02 |
+| em (NSTDB) | B | 0.552 | 0.543 | 0.485 | 0.03 / 0.01 |
+| ma (NSTDB) | B | 0.495 | 0.554 | 0.485 | 0.03 / 0.01 |
+| bw (NSTDB) | B | 0.481 | 0.515 | 0.485 | 0.00 / 0.01 |
+| lead-off | B | 0.138 | **0.769** | 0.492 | 0.05 / 0.00 |
+| saturation | B | 0.411 | **0.642** | 0.498 | 0.06 / 0.02 |
+| gain | B | **0.784** | 0.530 | 0.503 | 0.06 / 0.02 |
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X4C-1 | Supervised − label-free on A: −0.5 (label-free slightly ahead) | **Not met** as registered, in the direction favouring label-free |
+| X4C-2 | Label-free − supervised on B: **+11.7 [+11.0, +12.3]** | **Met** (§4.3 condition 3 on CinC). *My prediction (not met) was wrong.* But see the post-hoc breakdown: the margin is one family |
+| X4C-3 | Label-free: mimic 0.778, spikes 0.689; best set-B family lead-off 0.769 | **Does not hold** (lead-off beats spikes) |
+
+**Post-hoc breakdown (not registered; point estimates).**
+- **Lead-off drives the margin.** The supervised model scores 0.13–0.15 on every role: a quiet, flat-ish signal moves its features (log SD, amplitude) the opposite way from every set-A fault. The label-free check scores 0.75–0.81 on every role, because a lost signal no longer keeps time with its partners.
+- **Set B without lead-off:** supervised 0.545, label-free 0.557, a tie. **Without lead-off and saturation:** 0.579 vs 0.535, so supervised wins.
+- **Real ECG noise (NSTDB em/ma/bw):** 0.509 vs 0.537, both near chance. XQRS still finds the QRS complexes, so timing survives (as X6 found).
+- **Gain:** supervised wins on every role (0.776–0.795 vs 0.474–0.565), just as on PAMAP2.
+- **Isolation is poor throughout** (≤ 0.26). At c* ≤ 0.5 the evidence rarely singles out one role, X6's validity-versus-power problem again.
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | For records whose ECG lead is all-NaN over 30–70 s, the NSTDB scaling is NaN, so that lead becomes NaN (erased) during the fault. This affects 8 of 750 records (13 leads); X6's isolation test behaves the same | `nanvar` warnings in the logs; counted afterwards | Left as is (about 1% of records; the lead is erased anyway) |
+| 2 | [FLAG] The registered set-B pooled AUROC lets one family whose sign flips for the supervised model dominate the comparison. A per-family or two-sided-feature comparison would have been fairer. My design choice | Results | Registered verdict stands; per-family table and post-hoc pooled numbers reported |
+
+**What it means for us.**
+1. **§4.3 condition 3 is met on CinC as registered, but the honest reading is the same as PAMAP2's.**
+   - A label-free parity check generalises to faults that break cross-channel agreement: lead-off, clipping, mimics.
+   - A supervised detector generalises to faults that look like its training faults in feature space, and can *invert* on faults that move features the other way (lead-off 0.14).
+   - Neither sees additive ECG noise that leaves beat timing intact.
+2. **For the paper:** this is a good illustration of *why* label-free matters, since a supervised model trained on "noisy" faults confidently calls a dead lead healthy. It is not evidence that the label-free check is a strong detector overall (set B 0.59, isolation ≤ 0.26).
+3. Combined with X4 (PAMAP2), the defensible claim is the one stated there: *detectability tracks how much a fault breaks cross-channel agreement* (T3b/T3d). Lead-off and rotation are high; gain and additive noise are low. Both halves agree.
+
 ### X5. The redundancy ladder on real sensors
 
 - **What (plain).** Use 1, 2 or 3 sensors (up to 6 sensor groups on the chemical plant) and check the predictions on real data: one sensor cannot tell a fault from a change, two can notice but not name the broken sensor, three can name it.
@@ -2235,6 +2297,84 @@ Offsets C: PAMAP2 4.9, TEP 1.4, Sleep-EDF 4.3, CinC 6.4 steps. Detection at h = 
 3. The registered pooled measure was the wrong estimator for heterogeneous states. That lesson belongs in the method: predict with mean(1/L) over states, not 1/mean(L).
 4. **Decision for you (not taken here):** keep the delay law as a post-hoc appendix result, or re-register it with the per-episode estimator and a non-periodic CinC mimic as a new pre-registered test (X10-R1). Per your instruction there is no reframe until all stages are done.
 
+#### X10-R1: per-episode delay law and a cross-record CinC mimic; registered 2026-12-07 before any run (the X10 verdicts above stand; run at the user's request)
+
+> **In plain words.** X10 averaged the evidence rate over very different episodes before inverting it, which overstates the delay (Jensen). The law says each episode's delay is about h divided by *that episode's* evidence rate. So we predict the slope as the average of 1 / (rate) over validation episodes, then check it on test episodes. On ICU data, the old copycat (the same pulse 3 s later) lined up with the heartbeat rhythm and gave no evidence. It is replaced by a copycat pulse from *another patient*, whose beats do not keep time with this patient's ECG.
+
+**Unchanged from X10:** models, syndromes (critic minimum over partners at c = 1; exact PTT on CinC), lag mimic and Δ on PAMAP2 / TEP / Sleep-EDF, test episodes (same seeds, so identical to X10's; checked), h grid, CUSUM restarted at onset, the "detected at every h" selection and the ≥ 10-episode rule.
+
+**Changes.**
+1. **Prediction, per channel, from validation recordings only.**
+   - Validation recordings are cut into episodes exactly like the test ones: 120 steps, random phase, up to 20 per recording, with their own seed (20000 + fold).
+   - Lᵢ = the mean per-step log e of validation episode i.
+   - **Predicted slope = mean(1 / Lᵢ)** over validation episodes with Lᵢ ≥ L_min = log 10⁴ / (episode length). This mirrors, on the prediction side, the test side's "detected at every h".
+   - ≥ 10 such validation episodes are needed.
+2. **CinC mimic.** The role's beat train is replaced by the same role's beats from a different record of the same split, at the same times (validation ↔ validation, test ↔ test; seed 30000 + fold). It is a real pulse from the wrong patient.
+   - One episode per record: the 30–90 s segment for validation, the decision segment for test (57 steps, so L_min = log 10⁴ / 57).
+
+**Registered criteria.**
+
+| # | Claim | Pass if |
+|---|---|---|
+| X10R-1 | Per-episode delay law | Dataset-level observed slope ÷ predicted slope ∈ [0.8, 1.2] on ≥ 3 of 4 datasets (median over channels with ≥ 10 test and ≥ 10 validation episodes) |
+| X10R-2 | Ranking | Spearman(predicted slope, observed slope) ≥ 0.7 over the (dataset, channel) points |
+
+*Prediction:* PAMAP2, TEP and Sleep-EDF near the lower band edge (0.75–0.95). The reflected CUSUM and the "detected" selection both shorten delays below h / L. CinC is uncertain: the cross-record mimic should give positive evidence, but the PTT model's validity scaling is untested here.
+
+**Run.** `.venv\Scripts\python -I caf\exp\x10_r1.py` (local: critic datasets on cached models; CinC on CPU) → `caf/results/x10/r1/`.
+
+#### X10-R1 status: done, registered criteria met (2026-12-07; 4 datasets, 12 + 3 channels, 1 seed)
+
+> **In plain words.** With the averaging done the right way (episode by episode), one formula predicts how fast a copycat sensor is caught on wearables, sleep and ICU data, using only validation data: observed ÷ predicted = 0.98, 1.02 and 1.14. On ICU data, a copycat pulse from another patient is caught well, where the time-shifted copycat was not. The chemical plant could not be scored as registered, because its validation runs are shorter than one test episode, my oversight. Scored afterwards with whole runs, it gives 0.87.
+
+**Run card.**
+- `.venv\Scripts\python -I caf\exp\x10_r1.py`, about 4 min (PAMAP2 44 s, TEP 63 s, Sleep-EDF 116 s, CinC 18 s), cached models; run alongside X13-R1 and the X4 CinC half.
+- Outputs in `caf/results/x10/r1/`: `summary.txt` (registered part = `summary_run1.txt`), `{pamap2,tep,sleep,cinc}.json`, `tep_run1.json` (the registered TEP file), `points.json`, logs.
+- Checks: `caf/checks/verify_x10_r1.py`.
+- **X10's test episodes are reproduced exactly** on PAMAP2, TEP and Sleep-EDF (checked in the summary).
+
+| Dataset | Channel | Validation episodes (used) | Predicted slope | Test episodes (all h) | Observed slope | Obs ÷ pred |
+|---|---|---|---|---|---|---|
+| PAMAP2 | IMU0 / IMU1 / IMU2 | 156 (133 / 133 / 128) | 2.61 / 1.73 / 2.10 | 156 (144 / 143 / 147) | 1.81 / 1.69 / 2.17 | 0.69 / 0.98 / 1.03 → **0.98** |
+| Sleep-EDF | Fpz-Cz / Pz-Oz / EOG | 165 (160 / 157 / 157) | 2.28 / 2.16 / 2.51 | 327 (308 / 309 / 307) | 2.21 / 2.55 / 2.55 | 0.97 / 1.18 / 1.02 → **1.02** |
+| CinC | ECG / ABP / PLETH | 738 / 309 / 621 (513 / 165 / 431) | 0.82 / 1.01 / 0.73 | 742 / 313 / 621 (560 / 197 / 469) | 0.87 / 1.14 / 0.90 | 1.06 / 1.14 / 1.23 → **1.14** |
+| TEP | 6 groups | **0** (runs too short) | — | 250 each | 1.69–2.68 | not defined → OUT |
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X10R-1 | Median obs ÷ pred: PAMAP2 **0.98**, Sleep-EDF **1.02**, CinC **1.14** (in band); TEP undefined (OUT) | **Met** (3 of 4) |
+| X10R-2 | Spearman(predicted, observed slope) = **0.80** over 9 points | **Met** (registered ≥ 0.7) |
+
+For comparison, X10 as registered gave 1.05 / 1.00 / 1.43 / −0.30 and Spearman 0.61.
+
+**The CinC mimic now works.**
+- The test episodes' mean PTT log e is ECG 1.372, ABP 0.741, PLETH 1.331, against the lag mimic's 0.155 / −0.322 / −0.073.
+- Detection at h = log 10⁴ is 0.75 / 0.63 / 0.76.
+- A pulse from another patient does not keep time with this patient's ECG; one from the same patient 3 s later does (X10's T3b codeword).
+
+**Post hoc (not registered): TEP with whole validation runs.**
+- Each 101-step validation run is used as one episode, with L_min = log 10⁴ / 120.
+- Obs ÷ pred per group: 0.86 / 0.87 / 0.85 / 1.02 / 0.96 / 0.83, **median 0.87**, in band.
+- With it, all four datasets agree with the per-episode law. It is not counted.
+
+**My prediction** (0.75–0.95, near the lower edge) was right only for TEP (post hoc). PAMAP2 and Sleep-EDF sit at about 1, and CinC above 1.
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | [FLAG] TEP's validation runs (500 samples → 121 steps, 101 after the 20-step shift) are shorter than the registered 120-step episode, so the registered prediction is undefined for TEP. My oversight: run lengths were not checked at registration | Results (0 validation episodes) | Counted as OUT; post-hoc whole-run estimate reported (0.87) |
+| 2 | A shell heredoc collapsed `\\n`, so the scripted edit adding the post-hoc section did not match | Assertion in the edit script | Edited by hand; no effect on any number |
+| 3 | The post-hoc TEP rerun rewrote `r1/tep.json` | Planned | The registered file is kept as `tep_run1.json`; the rerun reproduces its episodes, L̂ and validation episodes exactly |
+
+**What it means for us.**
+1. **The delay law is back as a registered result, in its per-episode form:** slope = mean over episodes of 1 / Lᵢ, predicted from validation data. It holds within 0.98–1.14 (dataset medians) on three fields from three different syndromes (learned critic on IMU and EEG/EOG, exact PTT on ICU). TEP agrees post hoc. By the plan's rule (§4.3 condition 2) this restores the law figure.
+2. **Honest framing:** X10-R1 was designed after X10's diagnosis, so it is a second round. Two things keep it from being fishing: the estimator change is what T3d says (the per-episode rate), and it was fixed before the run on test episodes identical to X10's. The paper should show both: X10's pooled estimator failing (Jensen) and the per-episode one holding.
+3. Channel spread remains (PAMAP2 IMU0 0.69, CinC PLETH 1.23). The law is a dataset-level regularity with about ±30% per channel, not an exact per-channel identity.
+4. On a timing syndrome, a same-patient time-shifted copy is a codeword, and another patient's pulse is not. Both outcomes are what T3b predicts.
+
 ### X11. Ablations
 
 ### X11. Ablations
@@ -2433,6 +2573,52 @@ Verdict: **not met on PAMAP2 for any syndrome, including the "exact" ones; met o
 3. **The decoder is overconfident.** About 10–18% of its "≥ 0.99" answers are wrong on PAMAP2 and TEP. Any selective-prediction claim needs either belief calibration (temperature on the fused posterior) or a cluster-level LTT.
 4. **Option X12-R1 (not run):** a unit-level LTT that treats each calibration subject's selective risk as one sample, plus temperature-scaling of the fused belief. This is cheap on the stored rows, but with 4–10 calibration units it will mostly abstain. It belongs in the limitations, not in a rescue.
 
+#### X12-R1: unit-level LTT; registered 2026-12-07 before any run (the X12 verdicts above stand; run at the user's request)
+
+> **In plain words.** X12's "at most 10% wrong" promise counted windows as independent, but windows from one person are not. This version counts *people* (or plant runs): each calibration person contributes one number, their own error rate among answered windows. The catch is that a promise built from a handful of people has to be very cautious.
+
+**Method** (on X12's stored rows: unit, max belief, correct; no rerun of any model).
+- Per unit u and threshold τ: r_u(τ) = error rate among u's windows with max belief ≥ τ (0 if none).
+- H0(τ): mean over units of r_u(τ) > ε. Tested with the Hoeffding–Bentkus p-value on the calibration units' r_u (values in [0, 1], n = number of calibration units), in a fixed sequence over a descending grid. The grid is X12's post-hoc extended one: 1 − 10⁻⁶, 1 − 10⁻⁵, 1 − 10⁻⁴, 0.999, 0.995, then 0.99 … 0.30.
+- ε = δ = 0.10; X12's 200 random unit splits into halves (same seed).
+- **Violation:** the test units' mean r_u(τ̂) > ε. The window-pooled test risk (X12's measure) is reported beside it.
+- *Dropped from the option as first written:* temperature-scaling the fused belief. It is a monotone map of the max belief, so it changes only the grid's spacing, not which windows can be selected. The extended grid already covers that.
+
+**Registered criterion.**
+
+| # | Claim | Pass if |
+|---|---|---|
+| X12R-1 | Unit-level selective risk is controlled | Violations ≤ 20 of 200 per dataset. A dataset that abstains in more than half of the splits is reported as "no usable guarantee", not as a pass |
+
+*Prediction (arithmetic, before running):* HB cannot reject at ε = δ = 0.10 with fewer than 22 calibration units, even with zero observed risk (0.9²² ≈ 0.098). So **PAMAP2 (4 units) and Sleep-EDF (10) abstain in every split**. TEP (125 units) can give a threshold, and its violations should be ≤ 20.
+
+**Run.** `.venv\Scripts\python -I caf\exp\x12_r1.py` → `caf/results/x12/r1/`.
+
+#### X12-R1 status: done (2026-12-07; X12's stored rows; 200 unit splits)
+
+> **In plain words.** Counting people instead of windows makes the "at most 10% wrong" promise honest. On the chemical plant, with 125 calibration runs, it now holds in all 200 splits (it failed in 28 before). The price is answering on 40% of windows instead of 59%. On wearables (4 calibration people) and sleep (10), no honest promise is possible: the test refuses to answer at all, exactly as the arithmetic predicted. A promise of this kind needs at least 22 calibration people.
+
+**Run card.** `.venv\Scripts\python -I caf\exp\x12_r1.py`, 20 s, CPU, no model rerun. Outputs: `caf/results/x12/r1/results.json` (per split: τ̂, unit-mean risk, pooled risk, coverage), `summary.txt`. Check: `caf/checks/verify_x12_r1_x14_r1.py`.
+
+| Dataset | Units (calibration) | Abstain | Violations: unit-mean risk > ε | Pooled-window risk > ε | When a τ is chosen | X12 unit splits, extended grid (window-level LTT) |
+|---|---|---|---|---|---|---|
+| PAMAP2 | 8 (4) | **200 / 200** | 0 | 0 | — | 84 violations, coverage 0.83 |
+| TEP | 250 (125) | 3 / 200 | **0 / 200** | 0 / 200 | τ̂ = 1 − 10⁻⁶ in all 197; coverage median **0.397** (10–90%: 0.363–0.425); unit risk median 0.025, max 0.048 | 28 violations, coverage 0.59 |
+| Sleep-EDF | 20 (10) | **200 / 200** | 0 | 0 | — | 84 violations, coverage 0.82 |
+
+**Verdict.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X12R-1 | TEP 0 of 200 violations at coverage 0.40; PAMAP2 and Sleep-EDF abstain in every split | **Met on TEP. No usable guarantee on PAMAP2 and Sleep-EDF**, as predicted from the 22-unit minimum |
+
+**Errors and bugs.** None found. Temperature scaling was dropped from the option at registration, with the reason given there.
+
+**What it means for us.**
+1. **The selective-risk promise is fixable, at the right level.** A unit-level LTT is the correct procedure under person shift, and on TEP it holds where the window-level one failed (0 vs 28 violations). It costs coverage (0.59 → 0.40).
+2. **It sets a data requirement the paper must state:** at ε = δ = 0.10, at least 22 calibration units, before any errors are counted. PAMAP2 and Sleep-EDF are too small, so on people the paper can offer the guarantee only as a procedure, not as a demonstrated result.
+3. On TEP the threshold always lands at the top of the grid: only fully saturated beliefs are certified. Better-calibrated beliefs would buy coverage (X12's point 3 still stands).
+
 ### X13. Sensitivity and robustness
 
 - **What (plain).** Change the settings one at a time to show the results do not hinge on lucky choices, and test realistic sensor problems such as clocks drifting slightly out of sync.
@@ -2583,6 +2769,49 @@ The delay-vs-h slope law was tested in X10 and is not repeated here.
 *Prediction:* X13R-1 and X13R-3 met. X13R-2 is the risk: a critic taught to ignore 200-ms offsets may lose some timing-based detection (mimic).
 
 **Run.** `.venv\Scripts\python -I caf\exp\x13_r1.py` → `caf/results/x13/r1/`.
+
+#### X13-R1 status: done, all three registered criteria met (2026-12-07; PAMAP2, 8 LOSO folds, 1 seed)
+
+> **In plain words.** The fix works. Trained with each sensor's clock jittered by up to 200 ms, the checker no longer panics when one IMU really lags. False alarms rise at most 26% at a 200-ms lag (before the fix: 5.6×), and it still names the right broken sensor 68% of the time (before: 44%). Accuracy is unchanged. Two small costs at zero lag: naming the right sensor drops from 75% to 69%, and one person (subject 102) gets more false alarms (9 → 35 events).
+
+**Run card.**
+- `.venv\Scripts\python -I caf\exp\x13_r1.py`, about 20 min on the RTX 4060: R1_0ms 830 s including the 8 refits; the other lags about 2 min each.
+- Run alongside the X4 CinC half (CPU) and X10-R1.
+- Outputs in `caf/results/x13/r1/`: `R1_{0,50,100,200}ms.json`, `summary.txt`, logs. Fold models cached as `data/proc/models/x13_R1_fold*.pt`.
+- Checks: `caf/tests/test_x13_r1.py` (2: the gather is an edge-padded per-sensor delay; training runs with the shift); `caf/checks/verify_x13_r1.py`.
+
+| Setting | Clean-stable | Corrupted-stable | Corrupted-changing | Detect | Isolate | Clean alarm events (without 108) | ÷ bound | Lagged IMU's share |
+|---|---|---|---|---|---|---|---|---|
+| S0r (no augmentation) | 0.867 | 0.845 | 0.433 | 0.377 | 0.754 | 170 (37) | 2.5 | — |
+| S3 lag 50 / 100 / 200 ms | 0.870 / 0.859 / 0.861 | 0.842 / 0.832 / 0.827 | 0.431 / 0.424 / 0.408 | 0.410 / 0.382 / 0.392 | 0.712 / 0.525 / 0.438 | 229 / 556 / 966 (80 / 401 / 810) | 3.4 / 8.3 / 14.4 | not recorded |
+| **R1, 0 ms** | 0.868 | 0.850 | 0.441 | 0.360 | 0.689 | 149 (57) | 2.2 | 0.38 |
+| **R1, 50 ms** | 0.868 | 0.849 | 0.436 | 0.356 | 0.713 | 153 (58) | 2.3 | 0.38 |
+| **R1, 100 ms** | 0.867 | 0.850 | 0.431 | 0.357 | 0.705 | 165 (67) | 2.5 | 0.38 |
+| **R1, 200 ms** | 0.868 | 0.846 | 0.424 | 0.356 | 0.679 | 188 (85) | 2.8 | 0.37 |
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X13R-1 | Clean alarm events: 100 ms 165 vs 0 ms 149 (1.1×); 50 ms without subject 108: 58 vs 57 (1.0×) | **Met** |
+| X13R-2 | At 0 ms vs S0r: cells +0.1 / +0.5 / +0.8 points; detection −0.017 | **Met** |
+| X13R-3 | Isolation at 200 ms 0.679 (S3: 0.438) | **Met** |
+
+**Costs and checks (not registered).**
+- **Isolation at 0 ms: 0.689 vs 0.754 (S0r).** A critic taught that 200-ms offsets are normal is a little less sure which sensor broke.
+- **Typical subjects at 0 ms: 57 clean alarm events vs 37.** Almost all of it is subject 102 (9 → 35). Subject 108, the outlier, improves (133 → 92), so the total falls (170 → 149).
+- **The lagged IMU is not singled out:** it gets 37–38% of the clean alarms at every lag, the same share as at 0 ms. (S3 did not record alarms per IMU; that field was added for this run.)
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | The new unit test first used critic widths (4, 4, 4, 8), which GroupNorm(8) rejects | Test run | Test widths set to 8; code unchanged |
+
+**What it means for us.**
+1. **The clock-lag weakness from X13 is fixed by a one-line training change**, at no accuracy cost. This answers the reviewer question in advance: "lag between sensors is handled by per-sensor shift augmentation; tolerance ≥ 200 ms".
+2. **Recommendation:** use the per-sensor shift for every critic trained from now on (it is a default-off option, `critic_shift=20`), and report X13-R1 as the robustness result. The main tables (X3–X5, X11, X12) keep the original critic. Rerunning them is possible (refits are cached per fold), but it is a separate decision. The isolation cost (−0.065) would show up there.
+3. Subject 102's rise at 0 ms is one person and the only cost on accuracy-free measures. Worth watching if the augmented critic becomes the default.
 
 ### X14 (stretch). Continuous heart rate with a robust Kalman decoder (PPG-DaLiA)
 
@@ -2742,6 +2971,68 @@ Reported, no pass rule: primary − (WoLF + motion Q) at onsets, which says whet
 *Prediction:* X14R-3 met. X14R-1 not met. WoLF + motion Q about equal to the primary, i.e. the useful part is the process model, not E6.
 
 **Run.** `caf/exp/x14_r1.py` via `.github/workflows/x14.yml` (mode `r1`, cached npz) → artifact → `caf/results/x14/r1/`.
+
+#### X14-R1 status: done (2026-12-07; 15 subjects LOSO; deterministic)
+
+> **In plain words.** The repair worked, but not the way I predicted. Making the "is this reading junk?" test softer (a heavy-tailed law instead of a Gaussian) is what fixed the filter. It now beats WoLF at exercise onsets by 3.2 bpm on average, and the subject where it used to lose track drops from 62.5 to 31.3 bpm error. Letting wrist motion speed up the filter did nothing: training chose to switch it off in 12 of 15 folds. A later check shows the softer test only helps *together with* the wrist-quality signal. With a flat prior it is no better than WoLF.
+
+**Run card.**
+- GitHub Actions run 47872374192 (commit 70cf4e2): 57 s, cached npz (no download).
+- Post-hoc run 47873315538 (commit 1b7ec35, mode `r1post`). A first post-hoc dispatch, 47873240470, was cancelled (error 1).
+- Outputs in `caf/results/x14/r1/`: `results.json`, `summary.txt`, `posthoc.json`, `posthoc_flat_prior.txt`, `SOURCE.txt`.
+- Checks: `caf/tests/test_x14_r1.py` (3: the t density integrates to 1; the old decoders are reproduced; the t gate keeps lock on a step change); `caf/checks/verify_x12_r1_x14_r1.py`.
+- The recomputed Kalman, WoLF and E6 + quality match X14 per subject exactly.
+
+| Decoder | MAE all | MAE onsets |
+|---|---|---|
+| Kalman | 16.00 | 26.54 |
+| WoLF (IMQ) | 14.95 | 25.59 |
+| E6 + quality (X14) | 17.62 | 28.49 |
+| **E6-t + quality** | 14.53 | 22.48 |
+| E6 × WoLF + quality | **14.01** | 24.11 |
+| **E6-t + quality + motion Q (primary)** | 14.56 | **22.40** |
+| WoLF + motion Q (control) | 14.95 | 25.59 |
+
+**Verdicts.**
+
+| # | Result | Verdict |
+|---|---|---|
+| X14R-1 | Onsets, primary − WoLF: **−3.19 bpm [−6.84, −0.45]** | **Met** |
+| X14R-2 | All windows, primary − WoLF: −0.40 [−1.48, +0.49] | **Met** (point estimate; CI spans 0) |
+| X14R-3 | E6-t + quality 14.53 vs Kalman 16.00; subject 5: 31.3 vs raw 40.6 (X14: 62.5) | **Met** |
+
+Reported (no pass rule):
+- primary − (WoLF + motion Q) at onsets: −3.19 [−6.84, −0.45];
+- E6-t + quality − WoLF: −3.11 [−6.79, −0.31];
+- E6 × WoLF + quality − WoLF: −1.48 [−3.30, +0.03].
+
+**My prediction was wrong on the mechanism.**
+- I predicted the motion-aware process model would carry the gain. In fact a = 0 was chosen in 12 of 15 folds for the primary and in all 15 for WoLF.
+- The primary equals E6-t + quality on 12 subjects, and WoLF + motion Q equals WoLF.
+- The gain is the soft gate.
+
+**Where the gain is.**
+- It is concentrated. Subject 5's onset MAE goes from 59.4 (WoLF) to 36.8, and subject 11's from 52.0 to 38.4; WoLF itself loses lock there.
+- Over subjects the primary is better at onsets on 11 of 15, with a median difference of only −0.65 bpm. Over all windows it is better on 8 of 15.
+
+**Post hoc (not registered): is it the gate or the quality prior?** E6-t with a *flat* prior (the training clean rate) instead of π:
+- E6-t flat prior: MAE all 15.62, onsets 26.92. Against WoLF: all +0.66 [−0.10, +1.28], onsets +1.33 [−1.87, +5.55], so no better than WoLF.
+- E6-t + quality − E6-t flat prior: **all −1.09 [−2.16, −0.17]; onsets −4.44 [−9.47, −0.78].**
+- So the gain needs both the soft gate and the quality prior. The soft gate alone matches WoLF; the quality prior is what beats it.
+
+**Errors and bugs.**
+
+| # | Error or bug | Found by | Status |
+|---|---|---|---|
+| 1 | The first post-hoc dispatch would have failed: it reads `r1/results.json`, which was not yet committed | Code read right after dispatch | Cancelled; results committed; re-dispatched |
+| 2 | A heredoc turned an escaped `\n` in the post-hoc code into a real newline (syntax error) | Unit-test collection before push | Fixed before any run |
+| 3 | [FLAG] X14-R1 is a second round on the same 15 subjects, designed after X14's diagnosis. One primary was fixed in advance and met, but its CI's upper end (−0.45) is close to 0, and the mean is carried by two subjects | Design | Stated; needs a fresh dataset (e.g. WESAD or IEEE SPC 2015) before any headline use |
+
+**What it means for us.**
+1. **The continuous E6 works once its gate is heavy-tailed, and the quality prior is what makes it beat WoLF.** That is T2's message ("quality tells you when to distrust a reading") shown on a dataset where A2 is violated. It is a better appendix result than X14 alone.
+2. **The motion-as-process-noise idea found no support:** training switched it off. Drop it.
+3. **The design rule for the paper:** the contamination posterior must use a heavy-tailed clean law, or it becomes a hard gate under fast state change. This should be checked wherever the method uses a Gaussian contamination posterior.
+4. Evidence level: one dataset, second round, two subjects carry the mean. Appendix, labelled; not a headline.
 
 ### Summary: what the whole programme means for us
 
@@ -2980,6 +3271,7 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 | 2026-12-07 | X10 and X11 done in parallel (CinC halves on GitHub Actions). X10 registered criteria not met (2 of 4 datasets, Spearman 0.61); X11: A2, A4, A6 earn their place, A1 does not | X10: the pooled estimator is biased by between-state heterogeneity (post-hoc per-episode check 0.81–0.91), and a lag mimic is a near-codeword for a timing syndrome on periodic signals. X11 confirms X3: on PAMAP2 accuracy the syndrome adds nothing over flags-only; its value is validity, isolation and beating the fused gate |
 | 2026-12-07 | X12, X13, X14 registered before their runs and done in sequence at the user's request; X14 run on GitHub Actions CPU (PPG-DaLiA downloaded in the runner, pickles read only through a numpy-only unpickler, never committed) | X12: guarantees are exchangeability guarantees and break across people. X13: robust to every hyperparameter but window length; inter-sensor lag is a real weakness. X14: continuous E6 loses lock under fast HR change; quality-only ties WoLF |
 | 2026-12-07 | Post-hoc analyses added and labelled for X13 (S7 rescored with time-matched cells; per-subject clean alarms) and X14 (gate table, per-subject losses); registered verdicts unchanged | X13's S7 cell counts windows, not seconds (my design error); X13-2's aggregate is 79% subject 108; X14's E6 gate was never checked against HR slew (my design error) |
+| 2026-12-07 | At the user's request: the CinC half of X4 and the options X13-R1, X14-R1, X10-R1, X12-R1, each registered before its run (the original verdicts stand) | X4 CinC: condition 3 met as registered but carried by lead-off; X13-R1: per-sensor shift augmentation fixes clock lag (all met); X14-R1: a t₄ clean law fixes E6 (all met; post hoc, the quality prior is what beats WoLF); X10-R1: per-episode law met on 3 of 4 (TEP undefined as registered, 0.87 post hoc); X12-R1: unit-level LTT valid on TEP, impossible below 22 units |
 | 2026-12-06 | X6-v1 and X7 done. v0's beat-agreement syndrome dropped after its smoke test (it saw rate, not timing); v1 uses the plan's own PTT Kalman with the own-past alternative. The CinC main claim is not supported; the paper's framing is now a user decision | X6: ERASE = flags-only (+0.37 [−1.86, +2.63], same decision on 731/750); validity holds but c* ≤ 0.5 kills power. X7: physical > task, 2× (PAMAP2) and 4–6× (CinC mimics) |
 | 2026-12-06 | v3.1 adopted (registered rule: V1, V4 and X5 (3, 1, 0) ≥ +3 met); critic + endo (0.8 / 0.2) not adopted (V7 rotation missed by 0.011) | X12b: subject 108 alarms −65%; X3 +1.8 [+0.9, +2.8]; new regression at (3, 2, 0): two faulty sensors clear each other under explaining away + minimum |
 | 2026-12-06 | X12a redesigned before running (scale the e-values by c, chosen by nested LOSO; re-setting h cannot change accuracy); run with X3-R1 and X4-R1. Main variant stays the critic; critic + endo not adopted; X6 registers a robust c rule and a stream-level mismatch check | X12a: 7 of 8 people valid at c*, but one outlier (108, all pairs disagree) forces c = 0.12 and costs detection (0.41 → 0.16); X3 corrupted-stable +2.0 [+0.9, +3.3] survives; endogenous checks: set B −4.0 → −1.7, but rotation −0.10, axis swap −0.06 |

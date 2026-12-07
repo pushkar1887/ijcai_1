@@ -1,0 +1,23 @@
+X4 CinC half: 750 test records over 5 folds; one stream per family per record (fault at 70-90 s of the 30-90 s segment). c* per fold [0.35, 0.18, 0.25, 0.5, 0.35]. Supervised trained on set A in the validation records (288083 window-roles, 42257 faulty).
+Attribution AUROC at the window-role level, pooled over records; CI = record bootstrap (1000).
+
+Set A: supervised (trained on A) 0.796  ERASE v3.1 (PTT), label-free 0.802  flags only 0.629
+Set A: label-free - supervised +0.5 points [+0.1, +0.9]
+Set B: supervised (trained on A) 0.475  ERASE v3.1 (PTT), label-free 0.592  flags only 0.492
+Set B: label-free - supervised +11.7 points [+11.0, +12.3]
+
+Per family (AUROC: supervised / label-free / flags; label-free isolation at the last step, n streams, M=3 / M=2):
+    A mimic       0.732 / 0.778 / 0.497   isolation 0.07 (n=750; M=3 0.22, M=2 0.02)
+    A stuck       0.873 / 0.933 / 0.893   isolation 0.25 (n=750; M=3 0.23, M=2 0.26)
+    A spikes      0.775 / 0.689 / 0.497   isolation 0.04 (n=750; M=3 0.08, M=2 0.02)
+    B em          0.552 / 0.543 / 0.485   isolation 0.01 (n=750; M=3 0.03, M=2 0.01)
+    B ma          0.495 / 0.554 / 0.485   isolation 0.01 (n=750; M=3 0.03, M=2 0.01)
+    B bw          0.481 / 0.515 / 0.485   isolation 0.01 (n=750; M=3 0.00, M=2 0.01)
+    B lead-off    0.138 / 0.769 / 0.492   isolation 0.02 (n=750; M=3 0.05, M=2 0.00)
+    B saturation  0.411 / 0.642 / 0.498   isolation 0.03 (n=750; M=3 0.06, M=2 0.02)
+    B gain        0.784 / 0.530 / 0.503   isolation 0.04 (n=750; M=3 0.06, M=2 0.02)
+
+X4C-1 supervised >= label-free on A by 0-5 points: -0.5 -> not met
+X4C-2 label-free - supervised on B >= +5 points: +11.7 [+11.0, +12.3] -> met
+X4C-3 ordering: label-free mimic 0.778, spikes 0.689; best set-B family lead-off 0.769 -> does not hold
+supervised coefficients (standardised; Gamma, ptt_min, z, flag, log_amp, log_sd, log_mad): [0.5, 0.33, 0.12, 1.92, -0.69, 2.13, -0.24]
