@@ -9,7 +9,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from caf.models.nets import Critic, Head, ReconMLP
+from caf.models.nets import Critic, Head, ReconMLP, RegNet
 
 
 def _dev():
@@ -210,6 +210,108 @@ def critic_auroc(model, W, avail, subj, pos, min_gap, seed=0, n_max=4000):
     aucs = [roc_auc_score(np.r_[np.ones(ok[:, m].sum()), np.zeros(ok[:, m].sum())],
                           np.r_[lp[ok[:, m], m], ln[ok[:, m], m]]) for m in range(M)]
     return [float(x) for x in aucs]
+
+
+def _partner_dropout(a, dev):
+    """The critic's partner dropout: each sensor kept with prob 0.5; if none is kept, all are kept."""
+    keep = (torch.rand(a.shape, device=dev) < 0.5).float()
+    return a * keep + a * (1 - keep) * (keep.sum(1, keepdim=True) == 0).float()
+
+
+def train_regressor(W, avail, seed=0, epochs=20, bs=256, lr=1e-3, hetero=False, chmask=None, beta=0.5):
+    """Same-encoder regression of each sensor's window from the others' (plan §U, Stage K). W (n, M, C, L)
+    clean windows; avail (n, M); chmask (M, C) bool marks real (not zero-padded) signals. Augmentation: the
+    critic's shared +-2-sample roll only (a per-sensor gain would make the target unpredictable). Loss: MSE
+    (hetero=False) or beta-NLL (Seitzer et al., ICLR 2022; beta = 0.5) with a log-variance head."""
+    set_seed(seed)
+    rng = np.random.default_rng(seed)
+    dev = _dev()
+    n, M, C, L = W.shape
+    Wt = torch.tensor(W, device=dev)
+    At = torch.tensor(avail.astype(np.float32), device=dev)
+    cm = torch.tensor(np.ones((M, C), bool) if chmask is None else chmask, device=dev).float()[..., None]
+    model = RegNet([C] * M, L=L, hetero=hetero).to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
+    for ep in range(epochs):
+        model.train()
+        order = rng.permutation(n)
+        for k in range(0, n, bs):
+            i = order[k:k + bs]
+            x = torch.roll(Wt[i], int(rng.integers(-2, 3)), dims=-1)
+            a = At[i]
+            a_in = _partner_dropout(a, dev) if M > 2 else a
+            mus, lvs = model([x[:, m] for m in range(M)], a_in)
+            has_partner = ((a_in.sum(1, keepdim=True) - a_in) > 0).float()
+            loss, wsum = 0.0, 0.0
+            for m in range(M):
+                w = (a[:, m] * has_partner[:, m])[:, None, None] * cm[m][None]       # (B, C, 1)
+                r2 = (x[:, m] - mus[m]) ** 2
+                if hetero:
+                    lv = lvs[m]
+                    term = 0.5 * (r2 * torch.exp(-lv) + lv) * torch.exp(lv).detach() ** beta
+                else:
+                    term = r2
+                loss = loss + (term * w).sum()
+                wsum = wsum + w.sum() * L
+            loss = loss / wsum.clamp(min=1.0)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+    model.eval()
+    return model
+
+
+@torch.no_grad()
+def reg_residuals(model, W, avail, bs=1024):
+    """Yields (slice, mus, lvs, x) per batch with every available partner used (no dropout)."""
+    dev = next(model.parameters()).device
+    M = W.shape[1]
+    for i in range(0, len(W), bs):
+        x = torch.tensor(W[i:i + bs], device=dev)
+        a = torch.tensor(avail[i:i + bs].astype(np.float32), device=dev)
+        mus, lvs = model([x[:, m] for m in range(M)], a)
+        yield slice(i, i + len(x)), mus, lvs, x
+
+
+@torch.no_grad()
+def reg_resid_var(model, W, avail, chmask=None):
+    """Per-signal residual variance s2 (M, C) on (clean training) windows, for the homoscedastic score."""
+    n, M, C, L = W.shape
+    num, den = np.zeros((M, C)), np.zeros((M, C))
+    for sl, mus, _, x in reg_residuals(model, W, avail):
+        ok = (avail[sl].sum(1, keepdims=True) - avail[sl]) > 0
+        for m in range(M):
+            sel = torch.tensor(avail[sl][:, m] & ok[:, m], device=x.device)
+            r2 = ((x[:, m] - mus[m]) ** 2)[sel]
+            num[m] += r2.sum((0, 2)).cpu().numpy()
+            den[m] += float(sel.sum()) * L
+    s2 = num / np.maximum(den, 1.0)
+    if chmask is not None:
+        s2 = np.where(chmask, s2, 1.0)
+    return np.maximum(s2, 1e-6)
+
+
+@torch.no_grad()
+def reg_scores(model, W, avail, chmask=None, s2=None):
+    """Per-window, per-sensor anomaly score (n, M), larger = more suspicious; NaN if the target is erased or
+    has no available partner. Homoscedastic: mean of r^2 / s2 over real signals and samples (Kullaa-style).
+    Heteroscedastic: mean Gaussian NLL 0.5 (r^2 / sigma^2 + log sigma^2)."""
+    n, M, C, L = W.shape
+    cmask = np.ones((M, C), bool) if chmask is None else chmask
+    out = np.full((n, M), np.nan)
+    for sl, mus, lvs, x in reg_residuals(model, W, avail):
+        for m in range(M):
+            cs = torch.tensor(np.flatnonzero(cmask[m]), device=x.device)
+            r2 = ((x[:, m] - mus[m]) ** 2)[:, cs]
+            if lvs is not None:
+                lv = lvs[m][:, cs]
+                v = 0.5 * (r2 * torch.exp(-lv) + lv)
+            else:
+                v = r2 / torch.tensor(s2[m][cmask[m]], device=x.device, dtype=r2.dtype)[None, :, None]
+            out[sl, m] = v.mean((1, 2)).cpu().numpy()
+    ok = avail & ((avail.sum(1, keepdims=True) - avail) > 0)
+    out[~ok] = np.nan
+    return out
 
 
 def window_features(W):

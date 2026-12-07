@@ -15,3 +15,6 @@ __pycache__/
 
 # third-party paper PDFs (not ours to republish)
 /papers/
+
+# third-party baseline repositories (read here, run only on GitHub Actions; never committed)
+/external/

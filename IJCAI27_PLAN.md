@@ -24,6 +24,260 @@ Prepared 2026-11-29 (revised the same day). **This is the single plan file.** Co
 | 15 | Scorecard history |
 | 16 | Reviewer attacks answered in advance |
 | A–C | Appendices: diagnosis of the earlier work, decision log, sources |
+| **U** | **Upgrade of 2026-12-08: the problem, our errors, the gaps, the new plan and the kill test. Read first; it supersedes §0–§16 where they conflict** |
+
+---
+
+## U. Upgrade (2026-12-08): problems, errors, gaps, and the new plan
+
+**Why this section exists.** On 2026-12-08 Pushkar judged the earlier plan and runs not good enough: not air-tight, not a correct research path. The audit is `review/upgradation_doc.md`; Claude reviewed it in chat the same day. Pushkar approved four points:
+1. the decisive kill test (Stage K) runs before any baseline reproduction;
+2. base papers are Dunia & Qin 1998 and Kullaa 2011, with GDN as the learned competitor (WoLF is not the base);
+3. Pushkar requests SWaT/WADI from iTrust, as real "faked sensor vs real change" data;
+4. Pushkar puts the Dunia & Qin 1998 and Kullaa 2011 PDFs into Drive.
+
+Scope of the first go: Stages 0, K, 1 and 2, then stop and re-analyse together. §0–§16 stay as the record of what was done.
+
+### U.1 The problem
+
+When a multimodal stream changes, did a sensor break or did the world change? A good system blames the right sensor when a sensor breaks, and stays silent when the world really changes, including changes it never saw in training. Downstream accuracy is secondary.
+
+### U.2 What our results actually show (first-round results only)
+
+| # | Claim | Experiments | First-round result | Status |
+|---|---|---|---|---|
+| 1 | Beats gated-fused HMM and Recon-FD on corrupted-changing accuracy | X3, X6, X8, X11-A1 | PAMAP2 vs flags-only −0.001 [−0.026, +0.014]; CinC +0.37 [−1.86, +2.63], same decision on 731/750; TEP 0.000 | **Failed everywhere** |
+| 2 | Label-free beats supervised on unseen faults | X4 | PAMAP2 set B −0.040 [−0.069, −0.012]; CinC +11.7, carried by lead-off (the supervised model inverts) | Not supported |
+| 3 | Sensor alarms with ARL ≥ e^h | X3, X12 | PAMAP2 critic / z / Kalman 2.6× / 11.6× / 83.5× the bound; TEP 0.0×; Sleep-EDF 0.7× | Holds only under exchangeability |
+| 4 | Selective risk (LTT) | X12 | Unit splits 84 / 28 / 84 violations of 200 (limit 20) | Same |
+| 5 | Delay law in band on ≥ 3 of 4 datasets | X10 | 2 of 4; Spearman 0.61 | Failed (X10-R1 is exploratory) |
+| 6 | Ladder: M = 1 blind, M = 2 detects, M ≥ 3 isolates | X5, X8, X9, X6 | PAMAP2 0.00 / 0.45 / 0.83; TEP M ≥ 3 0.97–0.99 (M = 2 0.69, registered ≤ 0.6 fails); Sleep-EDF mimics 0.486 / 0.855; CinC M = 3 isolation 0.16 | Holds qualitatively on 3 fields |
+| 7 | Codeword errors undetectable | X9 | 0.500 vs 0.938 in a paired control | Holds (true by construction) |
+| 8 | Physical > task parity | X7 | ~2× on PAMAP2 (predicted ≥ 3×); 4–6× on CinC pulse mimics | Direction holds, smaller than predicted |
+| 9 | Sensor fault vs world change (the title question) | X8-5, X8-6 | False gauge blame in process faults 0.0001 per group-hour vs PCA 0.44–0.53; unseen faults 0.0016 vs Recon-FD 0.125 | **Promising but not evidence yet** (U.3 item 11) |
+| 10 | E6 beats WoLF on heart rate | X14 | 17.62 vs 14.95 bpm | Failed (X14-R1 is exploratory) |
+| 11 | Clinical headline | X6 | Score 63.3 | 18 points below the CinC 2015 real-time winner (81.39) |
+
+**Reading.** Every claim that the method improves a downstream number failed in its first round. The claims about the structure of the problem held at least qualitatively: the ladder, the codeword wall, physical > task, and staying quiet on real change. The evidence points to a paper on when and how a system can tell a broken sensor from a changed world, not a method paper about accuracy.
+
+### U.3 Errors and issues in our own programme
+
+| # | Issue | Evidence | Consequence | Fix |
+|---|---|---|---|---|
+| 1 | No published competitor was run | Recon-FD is a 3-layer MLP on four summary statistics per signal (`caf/models/train.py:215-219`); the critic sees raw waveforms | Strawman baseline. Even so, the pairwise version tied the critic on PAMAP2 (X11-A8 +0.002 [−0.017, +0.033]) | GDN, Dunia–Qin, same-encoder regression (Stage K, Stage 3) |
+| 2 | Seven "must" baselines never run | QMF/PDF, TMC, χ² innovation test, GOS bank on CinC, e-detector on the fused stream, robust GRU/TCN, MSP/energy | §8 not honoured | U.5: run what the new claim needs; the rest goes to related work |
+| 3 | Three papers in one | Theory T1–T4 and P5–P9, a 7-block method, a 5-field benchmark; 15 experiments + 6 re-runs, 1 seed each (5 promised) | No single claim is defended well | One claim; ≥ 3 seeds |
+| 4 | The accuracy metric has no headroom | One silent fault among 3 IMUs costs flags-only 2.45 points; head validation accuracy 0.62–0.75 | Accuracy gains are unmeasurable | Accuracy goes to the appendix |
+| 5 | "Corrupted-changing" measures an artefact | The annotated onset leads behaviour by ~5 s; a memoryless PoE scores 0.461 vs ERASE 0.425; removing the HMM gains +3.7 (X11-A5) | The headline cell rewards the wrong thing | Dropped as a headline metric |
+| 6 | Most of the theory is known | T1 = Fawzi et al. 2014 / Mishra et al.; T3c = triplex voting; P5 = NCE Theorem 1 with product-of-marginals noise; T3d = Lorden / Fellouris et al. 2018 with KL renamed Lautum | Overclaimed novelty | Theory cut to U.6 item 4 |
+| 7 | Guarantees mis-stated | Conformal p-values against one fixed calibration subject do not form a test martingale. With M per-sensor CUSUMs the system ARL is e^h/M. "Anytime-valid" is the wrong word for an ARL bound; the right statement is P(false alarm by t) ≤ t·e^−h. ESS tempering (1−ρ)/(1+ρ) is an AR(1) heuristic with no validity guarantee | Wrong statements in the paper | U.6 item 5 |
+| 8 | X12-R1's "≥ 22 units" was reported as a finding | It is arithmetic: ln 0.1 / ln 0.9 = 21.85 (Claude's error) | Inflated result | Stated as a design constraint |
+| 9 | Saturated beliefs | 86.6% of PAMAP2 windows at ≥ 0.99, 10.3% of those wrong (TEP 18.4%); the product over sensors has no tempering (`caf/decode/erase.py:176`); windows overlap 50% (256/128), so evidence is double-counted | Overconfident decoder | One ω fitted on validation (Stage 5) |
+| 10 | The critic's blind spots are built in | Gain, drift and noise score AUROC 0.51–0.69; TEP detection 7%; 72% of injected CinC faults missed. **New:** the encoder applies GroupNorm right after the first convolution (`caf/models/nets.py:22`), so it is close to invariant to a per-window gain and partly to an offset | Gain and drift cannot be fixed by more training | Copula/marginal composition (U.6 item 4b); partial-sensor negatives (Stage 5) |
+| 11 | X8-5 was overstated | 0.0001 false blames per group-hour comes with 7% detection (§0.4, X8 row). Recon-FD, GOS and z also sit at 0.0054–0.0072 on the same runs. The 0.44 comes from plain contribution plots, which Dunia & Qin 1998 already improved on. **Also:** the X8 critic and Recon-FD were trained on runs that include process faults (`caf/exp/x08_tep.py:322-323`), so X8-5's silence was on regimes they had seen; only X8-6's three faults were unseen. Claude's chat review of 2026-12-08 got this wrong, and the audit was right | A silent detector wins trivially | Stage K trains TEP models on fault-free runs only and compares at matched false blame |
+| 12 | Forking paths | X3-R1, X4-R1, X10-R1, X12-R1, X13-R1 and X14-R1 re-ran failed criteria on the same data; X6-v1 was redesigned after seeing fold-0 test records | R1 results cannot be headline evidence | Exploratory appendix only |
+| 13 | Statistics | n = 8 with a percentile bootstrap (anti-conservative); 1 seed; no Holm correction; CinC has no patient IDs, so a patient may sit in both train and test | Intervals too narrow; possible leakage | Exact sign-flip tests, ≥ 3 seeds, Holm, a stated leakage caveat |
+| 14 | Fault realism | Mostly synthetic faults. TEP faults injected open-loop, which is **optimistic for us**: in a closed loop the controller acts on the bad reading and the other sensors follow, so a sensor fault looks more like a process change. CinC has no channel-level truth; PAMAP2's natural faults are NaN dropouts | Detection numbers are upper bounds | SWaT/WADI attacks (if access arrives); CinC true vs false alarms |
+| 15 | Venue labels unreliable | SensorFault-Bench is NeurIPS 2026. Jensen et al., MCCF, Universality of e-detectors, online selective conformal and Abrardo et al. are preprints | Citation errors | Published-only selection (U.5) |
+| 16 | Heart rate is neither new nor competitive | Li, Mark & Clifford 2008 did quality-weighted Kalman fusion of heart rate. Our PPG-DaLiA MAE is 14.95–17.62 bpm; the audit quotes BeliefPPG at 3.57 bpm (unverified) | A weak application anchors the paper | Appendix at most |
+| 17 | The audit's proposed fix "online conformal within a recording" contradicts the claim | It tests exchangeability of the score stream, and the score shifts with the regime (X12-2 on TEP) | It would alarm on the very changes we claim to ignore | Recording-level calibration instead (U.6 item 5) |
+
+**Worth keeping:**
+- the registration discipline: criteria committed before runs, error tables, `caf/checks/`, the leakage fixes;
+- the direction of the TEP change-blindness result;
+- the ladder on three fields, and the codeword control;
+- all data and infrastructure: 5 datasets, subject splits, injectors, cached models and the GitHub Actions runner.
+
+### U.4 The gap in prior work
+
+**What is known.**
+- **Estimate each sensor from the others.** Separating sensor faults from real change this way exists, but only as linear, single-modality, residual-based methods: Chow & Willsky 1984; Dunia, Qin, Edgar & McAvoy 1996; Dunia & Qin 1998; Kullaa 2011; Darvishi et al. 2021.
+- **Learned per-sensor attribution.** GDN (AAAI 2021) scores forecast residuals, which also move when the regime moves.
+- **Per-sample modality weighting.** QMF, PDF and TMC have no isolation and no memory.
+- **Benchmarks.** SensorFault-Bench excludes process changes.
+- **Robust filtering.** WoLF (ICML 2024, §5) down-weights real state changes.
+
+**Open questions.**
+- Can a consistency test learned from normal data alone stay silent through regime changes it never saw?
+- Can it isolate the faulty sensor under known conditions on M?
+- Can it control false blame?
+- Which faults can such a test see at all?
+
+### U.5 Papers (published only)
+
+- **Base papers.**
+  - Dunia & Qin 1998 (Control Eng. Practice, joint diagnosis of process and sensor faults).
+  - Kullaa 2011 (MSSP; sensor fault vs structural change vs environmental effects).
+  - Lineage: Chow & Willsky 1984 → Dunia et al. 1996 → Dunia & Qin 1998 → Kullaa 2011.
+- **Main learned competitor.** GDN (Deng & Hooi, AAAI 2021, `d-ailin/GDN`).
+- **Run:**
+  - PCA reconstruction (Dunia & Qin; Alcala & Qin 2009);
+  - same-encoder regression, homoscedastic (Kullaa-style) and heteroscedastic;
+  - GDN;
+  - TranAD (PVLDB 2022) with its per-sensor diagnosis;
+  - a per-sensor CUSUM (Page 1954);
+  - Recon-FD, kept and labelled as ours.
+- **Quoted, not re-run.**
+  - CinC 2015 winners: Plešinger 81.39 (real-time), Fallet 85.04 (retrospective).
+  - Li, Mark & Clifford 2008.
+- **Related work only:**
+  - robust filtering and heart rate: WoLF, BeliefPPG, Robust BOCPD;
+  - multimodal fusion and weighting: QMF, PDF, TMC, AEMRL;
+  - multivariate anomaly detection: OmniAnomaly, InterFusion, MSCRED;
+  - sequential testing and theory: E-detectors, LTT, NCE, Fawzi, Mishra, Fellouris;
+  - benchmark: SensorFault-Bench;
+  - cross-modal: Yang et al. (CVPR 2021), Feng et al. (CVPR 2023), COCOA, FOCAL.
+- **Dropped.**
+  - The off-topic papers listed in the audit's §6.
+  - The preprints MCCF, Abrardo et al., Universality of e-detectors and online selective conformal.
+  - Jensen et al. get one line as concurrent work.
+- **To acquire.** First Dunia & Qin 1998 and Kullaa 2011; then Li-Mark-Clifford 2008, Yang 2021, Feng 2023, Plešinger 2016 and Au-Yeung 2019.
+
+### U.6 What changes
+
+1. **Headline.** Sensor-fault attribution that stays silent on real change.
+2. **Metrics.**
+   - FB: false blame per sensor-hour during real changes.
+   - ID (isolated detection): the share of fault episodes whose first alarm is on the faulty sensor alone.
+   - Delay.
+   - Methods are compared at matched FB, plus the full ID-vs-FB curve over thresholds for every method and dataset. Deployable numbers use thresholds from validation only. No point-adjust scoring.
+3. **Held-out regimes.**
+   - PAMAP2: leave whole activities out.
+   - TEP: train on fault-free runs only, so all 20 process faults are unseen; add unseen operating modes if a multi-mode TEP set is usable.
+   - CinC: true alarms count as real change.
+   - SWaT: actuator attacks count as real change.
+4. **Theory, cut to four items.**
+   - (a) The density-ratio statistic is the likelihood-ratio test against an independent replay. A residual norm matches it only when the conditionals are homoscedastic Gaussians.
+   - (b) **Copula vs marginal.** A test that sees only the dependence between sensors is blind to strictly increasing per-sensor distortions (gain, offset). A test that sees only each sensor's own distribution is blind to independent replays with matched marginals (mimics). So both are needed, and flags + critic is that composition.
+   - (c) The isolation conditions, stated as the stochastic, learned version of Fawzi et al. 2014 and Mishra et al.
+   - (d) Corrected guarantee statements.
+5. **Guarantee.**
+   - Calibrate h on whole held-out clean recordings, using the maximum CUSUM over a horizon T. Then P(any false alarm within T on a new recording) ≤ α, if recordings are exchangeable.
+   - α can be no smaller than 1/(n_cal + 1); on PAMAP2 that is 1/8.
+   - Report the empirical ARL, and drop "anytime-valid".
+6. **Statistics.**
+   - At least 3 seeds.
+   - Exact sign-flip tests over subjects (2⁸ patterns at n = 8), or Monte Carlo sign-flips over runs.
+   - Holm within each registered family.
+   - Only first-round results in the headline.
+7. **Demoted to the appendix:** heart rate (X14), the CinC challenge score, Sleep-EDF, selective risk (X12), all R1 runs, and the delay law (one remark citing Lorden 1971 and Fellouris et al. 2018). **Removed:** the coding dictionary.
+8. **Fallback if Stage K fails.** An evaluation paper on what separates sensor faults from real change, built on the copula/marginal result, the ladder and the frontier comparisons.
+
+### U.7 Redoing our experiments the better way (Stage 3 onward, after the joint re-analysis)
+
+| Old | What was wrong | Redo |
+|---|---|---|
+| X3, X11 (PAMAP2 table, ablations) | Accuracy cells, onset artefact, 1 seed, Recon-FD strawman | Stage 3 protocol: leave-activities-out, FB/ID curve, all baselines, 3 seeds |
+| X8 (TEP) | Models trained with process faults; 7% detection; contribution-plot baseline | Fault-free-only training; Dunia–Qin; GDN; matched FB |
+| X4 (unseen faults) | Pooled set B dominated by lead-off; the supervised model inverts | Per-family results; tested families kept out of any negative design |
+| X5, X9 (ladder, codeword) | 1 seed | Re-run on the Stage 3 protocol, 3 seeds |
+| X6, X10-11 (CinC) | Score 18 points below the winners; no patient IDs | True alarms = real change, artefact false alarms = sensor problems; the challenge score quoted, not headlined |
+| X12 (guarantees) | Fixed-calibration conformal; window-level LTT | Recording-level calibration; empirical ARL |
+| X7 (parity) | ~2× vs a predicted ≥ 3× | Appendix |
+| X10, X13, X14 | Re-runs; known results | Appendix |
+
+### U.8 Stages and time
+
+| Stage | What | Working days |
+|---|---|---|
+| 0 | `external/` (gitignored) with one environment per repo and pinned commits. Pushkar sends the iTrust request and puts the two PDFs into Drive | 0.5 |
+| K | Kill test (registered below) | 3 |
+| 1 | Paper-vs-code audit: GDN, TranAD (Dunia–Qin has no official code; it is implemented from the paper's equations and checked against the PDF) | 0.75 |
+| 2 | Smoke reproduction of GDN and TranAD on their own demo data, on GitHub Actions CPU (registered before running) | 0.75 |
+| — | **Stop: joint re-analysis with Pushkar; framing locked** | — |
+| 3 | Full protocol: all methods; TEP, PAMAP2, CinC; 3 seeds; ID-vs-FB curves | 3 |
+| 5 | One registered fix round: partial-sensor negatives, recording-level h, ω | 2 |
+| 6 | Re-run the Stage 3 protocol unchanged | 1.5 |
+| S | SWaT, if access arrives | +2 |
+| 7 | Write 7 pages | 6 |
+
+**Deadline.** No official IJCAI-27 call was found on 2026-12-08. Trackers give 4 Jan 2027 (myhuiban) and 15 Jan 2027 (OpenCurious, projected from the previous cycle).
+
+**Ground rules:**
+- a run card for every number;
+- baseline code is never edited except for documented porting patches;
+- one environment per repo;
+- reproduction tolerance fixed before running;
+- criteria committed before runs;
+- re-runs of failed criteria labelled exploratory;
+- third-party code runs only on GitHub Actions runners, never on Pushkar's machine, and no data is committed.
+
+### Stage K. Kill test: learned density ratio vs regression (registered 2026-12-08, before any run)
+
+**Question.** Does the learned density-ratio consistency test (the critic) beat a regression consistency test built on the same encoder at blaming the right sensor while staying silent through real changes never seen in training? Two regressions are tested: homoscedastic (Kullaa-style) and heteroscedastic.
+
+**Scores.** One score per window and sensor. All are trained on clean data from seen regimes only.
+
+| # | Score | Definition |
+|---|---|---|
+| 1 | Critic (all partners) | −T_m(x_m, x_−m), the existing critic and `train_critic` recipe (20 epochs) |
+| 2 | Critic (pairwise min), secondary | Minimum over partners j of the conformal log e-value of −T(x_m, x_j) |
+| 3 | Regression, homoscedastic | The same per-sensor encoders (flatten pooling); the partners' embeddings are averaged over available partners, and a per-target MLP (128 → 256 → C·L) predicts x_m. Loss: MSE. Score: mean over signals and samples of (x − x̂)²/s²_c, with s²_c the per-signal residual variance on the training windows |
+| 4 | Regression, heteroscedastic | The same network with a log-variance head. Trained with β-NLL (β = 0.5; Seitzer et al., ICLR 2022). Score: mean Gaussian NLL |
+| 5 | Recon-FD | Unchanged (summary-statistics MLP) |
+| 6 | PCA reconstruction (Dunia & Qin 1998; Alcala & Qin 2009) | PCA keeping 90% of variance, on window features. PAMAP2: the 24 Recon-FD features per IMU. TEP: window means and SDs. Score: the reconstruction-based contribution of the sensor's group |
+| 7 | GOS-ARX (TEP only) | Unchanged |
+
+**Training recipe.**
+- Regressions use the shared ±2-sample roll only. A per-sensor gain augmentation would make their target unpredictable, so the critic keeps its own recipe.
+- All networks: AdamW at 1e-3, batch 256, 20 epochs, and the same partner dropout as the critic.
+- Seeds 0, 1 and 2 affect training only. Fault schedules are identical across seeds and methods.
+
+**Same downstream for every score.**
+1. A plain conformal log e-value (κ = 0.5) against clean calibration windows from seen regimes.
+2. A per-sensor CUSUM, G = max(0, G + le), reset after each alarm.
+3. The threshold h swept over 120 log-spaced values from 0.5 to 2000. Tempering is not applied: it is a constant rescaling, and the h sweep absorbs it.
+4. No flags, heads or HMM.
+5. Where a sensor is erased (> 20% NaN), it gives no evidence. For PCA and Recon-FD, any window with an erased sensor gives no evidence, because they cannot drop a partner.
+
+**Data.**
+
+*PAMAP2.*
+- LOSO over subjects 101–108, with validation and calibration on the next subject (as in X3).
+- Three activity folds:
+  - A = {lying, walking, cycling, vacuum cleaning};
+  - B = {sitting, running, ascending stairs, ironing};
+  - C = {standing, Nordic walking, descending stairs, rope jumping}.
+- In each fold, normalisation, training and calibration use only windows labelled with one of the other 8 activities.
+- Test: the whole clean test stream, plus 10 faulted copies. The faults follow the X3 schedules: 7 families, ~20% coverage, 10–120 s bursts, half within ±10 s of a real change, one IMU at a time.
+- 8 × 3 × 3 = 72 fits.
+
+*TEP.*
+- Train on fault-free training runs 1–40 and calibrate on fault-free runs 41–50, so all 20 process faults are unseen.
+- Test: X8's test set (50 fault-free runs + 10 per process fault = 250 runs).
+- 2 sensor-fault schedules per run, using X8's `draw_fault` (bias, drift, stuck, precision).
+- 3 seeds.
+
+**Metrics.**
+- **FB:** alarm events per sensor-hour on clean streams, counted in windows of an unseen regime. PAMAP2: windows labelled with a held-out activity. TEP: windows after the onset in process-fault runs.
+- **ID (isolated detection):** the share of injected episodes whose first alarm (on any sensor) inside the episode is on the faulty sensor alone. Plain detection is also reported.
+- **Matched budgets.** b is the nominal bound for h = log 1000: PAMAP2 2.81 events per IMU-hour (X3), TEP 0.005 per group-hour (X8). The nine budgets are f = b × 10^(i/4), i = 0…8, i.e. 1× to 100× b. For each budget, each method gets h*(f) = the smallest grid h at which its pooled FB, and its FB at every larger h, is ≤ f. This compares ranking power at equal false blame (like reading TPR at a fixed FPR); it is not a deployable threshold.
+- **Primary statistic:** the mean over the nine budgets of ID at h*(f).
+
+**Amended before the first full run (2026-12-08), after the 2-epoch smoke run** (PAMAP2 subject 101, fold B; TEP 44 runs). Evidence accumulates steadily in held-out activities. As a result, at the single budget b no method reached FB ≤ b within h ≤ 60, and a single-budget comparison would have compared methods at different false blame. Two changes follow:
+- the h grid now extends to 2000;
+- the primary statistic averages over the nine budgets instead of using b alone.
+
+No full-run number had been seen.
+
+**Primary tests (Holm over the two, α = 0.05).**
+- **K-1 (PAMAP2).** The difference in the primary statistic, critic minus heteroscedastic regression. Per-subject means over seeds, activity folds and schedules. Exact one-sided sign-flip test over the 8 subjects.
+- **K-2 (TEP).** The same difference, with the 250 test runs as units (means over seeds and schedules). Monte Carlo sign-flip test with 100,000 draws.
+
+**Decision rule.** "A learned density ratio beats regression" survives if K-1 or K-2 rejects after Holm **and** the critic's mean ID on that dataset is at least the homoscedastic regression's. Otherwise the framing becomes the evaluation paper (U.6 item 8).
+
+**Secondary predictions (reported either way).**
+- **K-3 (mechanism).** On PAMAP2, at each method's h* for the 10× budget, the ratio FB(unseen activities) / FB(seen activities) is larger for both regressions than for the critic.
+- **K-4 (copula/marginal).** Per-family ID, averaged over the nine budgets: the critic's exceeds the heteroscedastic regression's on mimic and rotation, and is below it on gain and drift. On TEP, the heteroscedastic regression's exceeds the critic's on bias and drift.
+- **K-5.** On TEP, the critic's primary statistic is at least PCA reconstruction's.
+- **K-6.** Pairwise min vs all partners: reported only.
+
+**Outputs.**
+- `caf/exp/kill_test.py`; per-fit results in `caf/results/kill/`; summary in `caf/results/kill/summary.txt`.
+- One ID-vs-FB curve per dataset.
+- Checker `caf/checks/verify_kill.py`; tests `caf/tests/test_kill.py`.
+
+**Expected compute.** About 2 GPU-hours on the RTX 4060 for PAMAP2 (no heads), and under 1 hour for TEP.
 
 ---
 
@@ -66,7 +320,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 - **C4, the limits.** The single-channel Le Cam wall (T2) and the codeword-error wall (T3b) are the same impossibility, in time and in space.
 - **C5, evidence from four fields.** Wearables, critical care, chemical process control, sleep medicine. The headline dataset is real and expert-labelled: false ICU alarms, PhysioNet/CinC 2015.
 
-### 0.4 Status (2026-11-29; updated 2026-12-07)
+### 0.4 Status (2026-11-29; updated 2026-12-08; **§U supersedes the framing below**)
 
 | Item | State |
 |---|---|
@@ -92,7 +346,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP). **X12-R1 (unit-level LTT):** TEP 0 of 200 violations at coverage 0.40 (was 28 at 0.59); PAMAP2 and Sleep-EDF abstain always: a person-level guarantee needs ≥ 22 calibration units |
 | X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000. **X13-R1 (per-sensor shift augmentation): all three met.** Clean alarms +26% at 200 ms (was 5.6×), isolation at 200 ms 0.68 (was 0.44), accuracy unchanged; costs at 0 ms: isolation 0.75 → 0.69, subject 102 9 → 35 events |
 | X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869). **X14-R1: all three met.** A t₄ clean law fixes the gate: onsets −3.19 bpm [−6.84, −0.45] vs WoLF (carried by subjects 5 and 11); motion-dependent Q was switched off by training. Post hoc: the gain needs the quality prior (flat prior ≈ WoLF). Second round on the same 15 subjects |
-| Next | All registered stages X0–X14 and the follow-ups the user asked for (X4 CinC half, X13-R1, X14-R1, X10-R1, X12-R1) are done. Open for the user: the paper framing (theory + evidence, recommended, vs method paper); then 3 seeds on the main tables, a fresh-data check of X14-R1, related work against parity-space fault detection, and the cut to 7 pages |
+| Next | **Upgrade of 2026-12-08 (§U).** Stages 0, K, 1 and 2 run in sequence, then stop for the joint re-analysis. Earlier "Next" items (3 seeds, X14-R1 fresh data, parity-space related work, 7 pages) are folded into §U.7–U.8 |
 | Run cards | Every X1–X5 status block now has the exact command, runtime, seed, an errors-and-bugs table (fixed or open) and an "Improve" note |
 | Deadline | **not officially announced** (§13) |
 
@@ -3272,6 +3526,7 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 | 2026-12-07 | X12, X13, X14 registered before their runs and done in sequence at the user's request; X14 run on GitHub Actions CPU (PPG-DaLiA downloaded in the runner, pickles read only through a numpy-only unpickler, never committed) | X12: guarantees are exchangeability guarantees and break across people. X13: robust to every hyperparameter but window length; inter-sensor lag is a real weakness. X14: continuous E6 loses lock under fast HR change; quality-only ties WoLF |
 | 2026-12-07 | Post-hoc analyses added and labelled for X13 (S7 rescored with time-matched cells; per-subject clean alarms) and X14 (gate table, per-subject losses); registered verdicts unchanged | X13's S7 cell counts windows, not seconds (my design error); X13-2's aggregate is 79% subject 108; X14's E6 gate was never checked against HR slew (my design error) |
 | 2026-12-07 | At the user's request: the CinC half of X4 and the options X13-R1, X14-R1, X10-R1, X12-R1, each registered before its run (the original verdicts stand) | X4 CinC: condition 3 met as registered but carried by lead-off; X13-R1: per-sensor shift augmentation fixes clock lag (all met); X14-R1: a t₄ clean law fixes E6 (all met; post hoc, the quality prior is what beats WoLF); X10-R1: per-episode law met on 3 of 4 (TEP undefined as registered, 0.87 post hoc); X12-R1: unit-level LTT valid on TEP, impossible below 22 units |
+| 2026-12-08 | Pushkar judged the plan and runs not good enough; audit in `review/upgradation_doc.md`, reviewed in chat. Approved: kill test first; base papers Dunia & Qin 1998 + Kullaa 2011; GDN as competitor; SWaT/WADI request; PDFs to Drive. Scope: Stages 0, K, 1, 2, then re-analyse | New §U (problems, errors, gaps, new plan). Claude's chat review was wrong on one point: the X8 critic was trained on runs with process faults (the audit was right). Stage K registered; its matched-budget rule amended after the smoke, before any full run |
 | 2026-12-06 | X6-v1 and X7 done. v0's beat-agreement syndrome dropped after its smoke test (it saw rate, not timing); v1 uses the plan's own PTT Kalman with the own-past alternative. The CinC main claim is not supported; the paper's framing is now a user decision | X6: ERASE = flags-only (+0.37 [−1.86, +2.63], same decision on 731/750); validity holds but c* ≤ 0.5 kills power. X7: physical > task, 2× (PAMAP2) and 4–6× (CinC mimics) |
 | 2026-12-06 | v3.1 adopted (registered rule: V1, V4 and X5 (3, 1, 0) ≥ +3 met); critic + endo (0.8 / 0.2) not adopted (V7 rotation missed by 0.011) | X12b: subject 108 alarms −65%; X3 +1.8 [+0.9, +2.8]; new regression at (3, 2, 0): two faulty sensors clear each other under explaining away + minimum |
 | 2026-12-06 | X12a redesigned before running (scale the e-values by c, chosen by nested LOSO; re-setting h cannot change accuracy); run with X3-R1 and X4-R1. Main variant stays the critic; critic + endo not adopted; X6 registers a robust c rule and a stream-level mismatch check | X12a: 7 of 8 people valid at c*, but one outlier (108, all pairs disagree) forces c = 0.12 and costs detection (0.41 → 0.16); X3 corrupted-stable +2.0 [+0.9, +3.3] survives; endogenous checks: set B −4.0 → −1.7, but rotation −0.10, axis swap −0.06 |

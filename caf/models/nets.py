@@ -66,6 +66,36 @@ class Critic(nn.Module):
         return torch.einsum("bmd,mde,bme->bm", E_target, self.W, others) + self.b
 
 
+class RegNet(nn.Module):
+    """Same-encoder regression baseline (plan §U, Stage K): predict sensor m's window from the others'.
+    One encoder per sensor (flatten pooling, as in the critic); the partners' embeddings are averaged over
+    the available partners; a per-target MLP gives the mean of x^m (C_m, L), and with hetero=True also its
+    log-variance. hetero=False is the Kullaa-style residual test; hetero=True its heteroscedastic version."""
+
+    def __init__(self, in_chs, L=256, widths=(32, 64, 64, 128), hetero=False, hidden=256):
+        super().__init__()
+        self.encs = nn.ModuleList([Encoder(c, widths=widths, pool="flat", L=L) for c in in_chs])
+        d = self.encs[0].dim
+        self.M, self.L, self.in_chs, self.hetero = len(in_chs), L, list(in_chs), hetero
+        self.trunk = nn.ModuleList([nn.Sequential(nn.Linear(d, hidden), nn.GELU()) for _ in in_chs])
+        self.mu = nn.ModuleList([nn.Linear(hidden, c * L) for c in in_chs])
+        self.lv = nn.ModuleList([nn.Linear(hidden, c * L) for c in in_chs]) if hetero else None
+
+    def forward(self, xs, avail):
+        """xs: list of (B, C_m, L); avail (B, M) float. Returns lists of (B, C_m, L): means, log-variances
+        (None if not hetero). Target m's prediction never sees x^m."""
+        E = torch.stack([e(x) for e, x in zip(self.encs, xs)], 1)
+        w = avail[:, None, :] * (1.0 - torch.eye(self.M, device=E.device))[None]   # (B, target, partner)
+        others = torch.einsum("bmj,bjd->bmd", w, E) / w.sum(-1, keepdim=True).clamp(min=1.0)
+        mus, lvs = [], []
+        for m in range(self.M):
+            h = self.trunk[m](others[:, m])
+            mus.append(self.mu[m](h).view(-1, self.in_chs[m], self.L))
+            if self.hetero:
+                lvs.append(self.lv[m](h).view(-1, self.in_chs[m], self.L).clamp(-8.0, 8.0))
+        return mus, (lvs if self.hetero else None)
+
+
 class ReconMLP(nn.Module):
     """Cross-modal reconstruction baseline: predict sensor m's feature vector from the other sensors'."""
 
