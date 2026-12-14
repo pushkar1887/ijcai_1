@@ -1,0 +1,65 @@
+epoch (0 / 30) (Loss:0.47500580, ACU_loss:18.52522624)
+epoch (1 / 30) (Loss:0.27590246, ACU_loss:10.76019600)
+epoch (2 / 30) (Loss:0.21617016, ACU_loss:8.43063624)
+epoch (3 / 30) (Loss:0.21308257, ACU_loss:8.31022012)
+epoch (4 / 30) (Loss:0.20508189, ACU_loss:7.99819355)
+epoch (5 / 30) (Loss:0.18820935, ACU_loss:7.34016478)
+epoch (6 / 30) (Loss:0.17266194, ACU_loss:6.73381571)
+epoch (7 / 30) (Loss:0.15874676, ACU_loss:6.19112356)
+epoch (8 / 30) (Loss:0.15009099, ACU_loss:5.85354875)
+epoch (9 / 30) (Loss:0.13722855, ACU_loss:5.35191353)
+epoch (10 / 30) (Loss:0.13436599, ACU_loss:5.24027351)
+epoch (11 / 30) (Loss:0.13034066, ACU_loss:5.08328577)
+epoch (12 / 30) (Loss:0.12896776, ACU_loss:5.02974248)
+epoch (13 / 30) (Loss:0.12640415, ACU_loss:4.92976191)
+epoch (14 / 30) (Loss:0.12488819, ACU_loss:4.87063935)
+epoch (15 / 30) (Loss:0.12554390, ACU_loss:4.89621212)
+epoch (16 / 30) (Loss:0.12242639, ACU_loss:4.77462935)
+epoch (17 / 30) (Loss:0.11938703, ACU_loss:4.65609421)
+epoch (18 / 30) (Loss:0.12020893, ACU_loss:4.68814842)
+epoch (19 / 30) (Loss:0.11436785, ACU_loss:4.46034622)
+epoch (20 / 30) (Loss:0.11941572, ACU_loss:4.65721304)
+epoch (21 / 30) (Loss:0.12088769, ACU_loss:4.71461977)
+epoch (22 / 30) (Loss:0.11652233, ACU_loss:4.54437092)
+epoch (23 / 30) (Loss:0.11673077, ACU_loss:4.55249999)
+epoch (24 / 30) (Loss:0.11506909, ACU_loss:4.48769467)
+epoch (25 / 30) (Loss:0.11521470, ACU_loss:4.49337320)
+epoch (26 / 30) (Loss:0.11539527, ACU_loss:4.50041565)
+epoch (27 / 30) (Loss:0.11055136, ACU_loss:4.31150298)
+epoch (28 / 30) (Loss:0.11070529, ACU_loss:4.31750614)
+epoch (29 / 30) (Loss:0.10806795, ACU_loss:4.21464992)
+/opt/hostedtoolcache/Python/3.8.18/x64/lib/python3.8/site-packages/torch_geometric/transforms/gdc.py:13: NumbaDeprecationWarning: The 'nopython' keyword argument was not supplied to the 'numba.jit' decorator. The implicit default value for this argument is currently False, but it will be changed to True in Numba 0.59.0. See https://numba.readthedocs.io/en/stable/reference/deprecation.html#deprecation-of-object-mode-fall-back-behaviour-when-using-jit for details.
+  return numba.jit(cache=True)(func)
+=========================** Result **============================
+
+F1 score: 0.8841344818005002
+precision: 0.7957957957957958
+recall: 0.99375
+
+{
+ "repo_commit": "9853899da860682669a134e4af315d036aab4eca",
+ "n_test": 2044,
+ "anomaly_rate": 0.7827788649706457,
+ "n_features": 27,
+ "a_best_test_threshold": {
+  "f1": 0.8841344818005002,
+  "precision": 0.7957957957957958,
+  "recall": 0.99375,
+  "auc": 0.6211725788288289,
+  "threshold": 0.7024399164582522
+ },
+ "b_val_threshold_test_stats": {
+  "f1": 0.2082866741321389,
+  "precision": 1.0,
+  "recall": 0.11625,
+  "auc": 0.6211725788288289,
+  "threshold": 18.587607878008086
+ },
+ "c_heldout_val_stats": {
+  "f1": 0.8846287905193447,
+  "precision": 1.0,
+  "recall": 0.793125,
+  "auc": 0.9124774774774775,
+  "threshold": 18.587607878008086
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "repo_commit": "9853899da860682669a134e4af315d036aab4eca",
+ "n_test": 2044,
+ "anomaly_rate": 0.7827788649706457,
+ "n_features": 27,
+ "a_best_test_threshold": {
+  "f1": 0.8841344818005002,
+  "precision": 0.7957957957957958,
+  "recall": 0.99375,
+  "auc": 0.6211725788288289,
+  "threshold": 0.7024399164582522
+ },
+ "b_val_threshold_test_stats": {
+  "f1": 0.2082866741321389,
+  "precision": 1.0,
+  "recall": 0.11625,
+  "auc": 0.6211725788288289,
+  "threshold": 18.587607878008086
+ },
+ "c_heldout_val_stats": {
+  "f1": 0.8846287905193447,
+  "precision": 1.0,
+  "recall": 0.793125,
+  "auc": 0.9124774774774775,
+  "threshold": 18.587607878008086
+ }
+}
