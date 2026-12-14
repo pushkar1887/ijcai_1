@@ -426,6 +426,15 @@ The nominal bounds are 2.81 events per IMU-hour (PAMAP2) and 0.005 per group-hou
 
 **Stop here (per Pushkar, 2026-12-08): joint re-analysis before Stage 3.**
 
+### Exploratory TEP comparison, 2026-12-15
+
+Pushkar requested evaluating other papers and using measured gaps to build a method. This separate pilot preserves the Stage K verdict and leaves the full Stage 3 comparison open. See the [run card and analysis](caf/results/transfer/REPORT.md), [fixed design](caf/exp/transfer_protocol.md) and [second-block results](caf/results/transfer/check/summary.csv).
+
+* Independent implementations of selected mechanisms from GDN, TranAD, PCA reconstruction and Gaussian sensor estimation. The published implementations were not executed locally. Development and second block each contain 210 simulations and 420 injected episodes. Neural methods average three seeds.
+* Second-block isolation averaged over nine matched budgets was 16.17% for self-only forecasting, 13.82% for learned graph forecasting and 14.38% / 14.60% for the two reconstruction passes. The prototype combined level and two-sided movement scores and subtracted the median of the other groups' peaks. It achieved 33.81% vs 25.34% without subtraction.
+* **Low-false-alarm objective failed.** The clean-selected threshold gave 0.171875 false alarms per group-hour against a 0.005 target. At the strictest matched budget, 5 of the 6 correct first alarms out of 420 also earned credit on the unmodified paired run. This is group-level isolation with end-of-window timestamps. The Stage K numbers use a different protocol.
+* First scoring attempt preceded completion of seed 2. The final score tables include every planned fit. All 11 transfer and Stage K tests passed. Next isolate the contribution of peer subtraction on each individual score and test localized process changes with paired controls. No new superiority or novelty claim.
+
 ---
 
 ## 0. Summary

@@ -87,7 +87,8 @@ def score(block, extra=None):
         for seed in range(3 if name in NEURAL or (extra and name in extra and extra[name]) else 1):
             key = f'{name}_{seed}' if name in NEURAL or (extra and name in extra and extra[name]) else name
             path = dest / (key + '.npz')
-            if path.exists():
+            source = cache / (key + '.npz')
+            if path.exists() and path.stat().st_mtime_ns > source.stat().st_mtime_ns:
                 with np.load(path) as z:
                     rec = dict(z)
             else:

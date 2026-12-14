@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'exp'))
 import transfer_models as tm
 from transfer_eval import groups, index_at
 from transfer_tep import GAUGES
+from transfer_candidate import discount, features
 
 
 def test_graph_no_target_leak_or_cross_node_in_self():
@@ -49,3 +50,22 @@ def test_no_unattainable_threshold():
     assert index_at(np.array([.03, .01, .02, .005]), .01) == 3
     with np.testing.assert_raises(ValueError):
         index_at(np.array([.03, .01]), .005)
+
+
+def test_discount_excludes_own_group_and_uniform_shift():
+    x = np.zeros((1, 41))
+    for i, idx in enumerate(GAUGES):
+        x[0, idx] = i
+    d = discount(x)
+    assert d[0, GAUGES[0][0]] == -3
+    assert d[0, GAUGES[-1][0]] == 3
+    np.testing.assert_allclose(discount(x + 77), d)
+
+
+def test_no_future_samples_enter_candidate_window():
+    x = np.ones((1, 28, 52))
+    y = x.copy()
+    y[:, 20:, 0] *= 20
+    for a, b in zip(features(x), features(y)):
+        np.testing.assert_allclose(a[:, 0], b[:, 0])
+        assert a[0, 1, 0] != b[0, 1, 0]
