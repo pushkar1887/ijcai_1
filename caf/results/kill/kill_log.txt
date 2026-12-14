@@ -1,0 +1,612 @@
+TEP: 4840 training windows from 40 fault-free runs; 1210 calibration; 250 test runs (2 s)
+  subject 101 fold A seed 1: 6563 training windows, 1247 calibration
+  subject 101 fold A seed 0: 6563 training windows, 1247 calibration
+    critic [0.9566600579160635, 0.9791557476516213, 0.9768773042471136] (21 s)
+    critic [0.9384382984278546, 0.969817538033542, 0.9521096019379952] (21 s)
+    critic [0.9716057646335633, 0.988580015026296, 0.990093572843385, 0.979913940304624, 0.9711331193224507, 0.9857441431596202] (33 s)
+    regressions and Recon-FD (49 s)
+    regressions and Recon-FD (49 s)
+    regressions and Recon-FD (65 s)
+  done subject 101 fold A seed 1: 127 episodes (79.1 s)
+  done subject 101 fold A seed 0: 127 episodes (79.1 s)
+  subject 101 fold B seed 0: 7323 training windows, 1433 calibration
+  subject 101 fold B seed 1: 7323 training windows, 1433 calibration
+  seed 0 schedule 0 (95 s)
+    critic [0.9597772376672093, 0.967731504770661, 0.9739691812325266] (20 s)
+    critic [0.9534567752736927, 0.9702350487389997, 0.9682837356323798] (20 s)
+  seed 0 schedule 1 (114 s)
+  TEP seed 0 done (113.6 s)
+    regressions and Recon-FD (50 s)
+    regressions and Recon-FD (50 s)
+    critic [0.9590355850010246, 0.9865938118980944, 0.9869844955945631, 0.9827443480636568, 0.9574673861075064, 0.985173143910935] (23 s)
+  done subject 101 fold B seed 1: 127 episodes (80.3 s)
+  done subject 101 fold B seed 0: 127 episodes (80.3 s)
+    regressions and Recon-FD (48 s)
+  subject 101 fold C seed 0: 8136 training windows, 1390 calibration
+  subject 101 fold C seed 1: 8136 training windows, 1390 calibration
+    critic [0.9444645722271104, 0.9497836550903164, 0.9600087987164226] (23 s)
+    critic [0.9562874592412401, 0.9816381139692562, 0.9736913203250349] (23 s)
+  seed 1 schedule 0 (84 s)
+  seed 1 schedule 1 (103 s)
+  TEP seed 1 done (102.6 s)
+    regressions and Recon-FD (55 s)
+    regressions and Recon-FD (55 s)
+    critic [0.9796926439450858, 0.9952981353732668, 0.9949511645379414, 0.9898504200532751, 0.9764961409739772, 0.9919021924731917] (15 s)
+  done subject 101 fold C seed 1: 127 episodes (85.1 s)
+  done subject 101 fold C seed 0: 127 episodes (85.1 s)
+  subject 102 fold A seed 0: 6959 training windows, 794 calibration
+  subject 102 fold A seed 1: 6959 training windows, 794 calibration
+    critic [0.9180820892207932, 0.9477821697999479, 0.926041660057484] (22 s)
+    critic [0.911224930048411, 0.9487148576540679, 0.8635959875387826] (22 s)
+    regressions and Recon-FD (54 s)
+    regressions and Recon-FD (52 s)
+    regressions and Recon-FD (52 s)
+  seed 2 schedule 0 (93 s)
+  seed 2 schedule 1 (110 s)
+  TEP seed 2 done (109.6 s)
+Stage K (plan §U): kill test. Learned density ratio (critic) vs same-encoder regression.
+Every score -> plain conformal log e-value -> per-sensor CUSUM with reset; h swept over 120 values in [0.50, 2000.0].
+FB = alarm events per sensor-hour on CLEAN streams in unseen-regime windows; ID = share of injected episodes whose first alarm is on the faulty sensor alone. For each budget f in {1, 1.8, ..., 100} x the nominal bound b, h*(f) = smallest h with pooled FB <= f there and above; primary = mean ID over the nine.
+
+== PAMAP2: 6 fits, 762 episodes, 1 subjects; budget b = 2.8125 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.253  DET 0.347 | 0.088[163]  0.182[87]  0.269[35]  0.340[12]  0.373[4] | nominal FB 143.169 FBseen 15.625 ID 0.362
+    critic_pairmin   ID 0.288  DET 0.331 | 0.108[76]  0.206[31]  0.295[11]  0.383[3]  0.423[1] | nominal FB 43.120 FBseen 3.149 ID 0.328
+    reg_homo         ID 0.101  DET 0.165 | 0.013[163]  0.050[61]  0.113[22]  0.161[8]  0.189[2] | nominal FB 89.874 FBseen 42.393 ID 0.161
+    reg_hetero       ID 0.147  DET 0.206 | 0.007[284]  0.034[142]  0.142[53]  0.236[17]  0.306[5] | nominal FB 200.097 FBseen 64.196 ID 0.286
+    recon_fd         ID 0.209  DET 0.302 | 0.054[93]  0.123[46]  0.203[17]  0.310[6]  0.370[2] | nominal FB 68.314 FBseen 18.169 ID 0.293
+    pca_rbc          ID 0.142  DET 0.236 | 0.013[187]  0.050[76]  0.131[27]  0.234[9]  0.312[2] | nominal FB 111.434 FBseen 24.467 ID 0.252
+ID by fault family (mean over the nine budgets):
+    critic           drift 0.285  gain 0.045  mimic 0.609  rotation 0.172  saturation 0.047  spikes 0.104  stuck 0.541
+    critic_pairmin   drift 0.291  gain 0.042  mimic 0.762  rotation 0.148  saturation 0.051  spikes 0.115  stuck 0.652
+    reg_homo         drift 0.141  gain 0.133  mimic 0.172  rotation 0.106  saturation 0.011  spikes 0.101  stuck 0.035
+    reg_hetero       drift 0.347  gain 0.086  mimic 0.284  rotation 0.107  saturation 0.036  spikes 0.189  stuck 0.026
+    recon_fd         drift 0.309  gain 0.132  mimic 0.338  rotation 0.109  saturation 0.095  spikes 0.155  stuck 0.335
+    pca_rbc          drift 0.236  gain 0.057  mimic 0.242  rotation 0.107  saturation 0.057  spikes 0.189  stuck 0.127
+ID for episodes mostly inside held-out vs seen activities (mean over budgets); at the 10x budget's h*: FB unseen / FB seen (K-3):
+    critic           held 0.283  seen 0.240  h* 35.1  FB 27.374 / 2.665 = 10.27
+    critic_pairmin   held 0.331  seen 0.271  h* 10.7  FB 27.132 / 1.817 = 14.93
+    reg_homo         held 0.126  seen 0.091  h* 21.6  FB 28.101 / 12.839 = 2.19
+    reg_hetero       held 0.164  seen 0.141  h* 53.3  FB 27.616 / 7.752 = 3.56
+    recon_fd         held 0.228  seen 0.201  h* 17.5  FB 27.132 / 6.177 = 4.39
+    pca_rbc          held 0.144  seen 0.142  h* 26.6  FB 28.101 / 4.845 = 5.80
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): +0.1051 over 1 subjects; one-sided sign-flip p = 0.5
+
+== TEP: 3 fits, 1500 episodes, 250 test runs; budget b = 0.0050 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.163  DET 0.336 | 0.009[350]  0.024[174]  0.186[66]  0.293[23]  0.297[7] | nominal FB 0.468 FBseen 0.023 ID 0.297
+    critic_pairmin   ID 0.189  DET 0.259 | 0.012[66]  0.086[25]  0.203[8]  0.298[2]  0.337[0] | nominal FB 0.055 FBseen 0.000 ID 0.219
+    reg_homo         ID 0.188  DET 0.395 | 0.002[656]  0.007[350]  0.165[142]  0.382[50]  0.407[15] | nominal FB 0.904 FBseen 0.033 ID 0.358
+    reg_hetero       ID 0.192  DET 0.397 | 0.000[703]  0.016[350]  0.172[142]  0.397[50]  0.409[14] | nominal FB 0.890 FBseen 0.032 ID 0.367
+    recon_fd         ID 0.167  DET 0.395 | 0.000[703]  0.010[403]  0.083[174]  0.348[66]  0.421[20] | nominal FB 1.165 FBseen 0.022 ID 0.359
+    pca_rbc          ID 0.143  DET 0.390 | 0.000[703]  0.008[570]  0.034[215]  0.302[70]  0.362[22] | nominal FB 1.278 FBseen 0.019 ID 0.288
+    gos_arx          ID 0.146  DET 0.398 | 0.000[703]  0.004[612]  0.038[215]  0.318[76]  0.388[25] | nominal FB 1.382 FBseen 0.017 ID 0.278
+ID by fault family (mean over the nine budgets):
+    critic           bias 0.251  drift 0.143  precision 0.113  stuck 0.148
+    critic_pairmin   bias 0.312  drift 0.158  precision 0.127  stuck 0.163
+    reg_homo         bias 0.330  drift 0.148  precision 0.187  stuck 0.068
+    reg_hetero       bias 0.332  drift 0.155  precision 0.198  stuck 0.064
+    recon_fd         bias 0.205  drift 0.091  precision 0.208  stuck 0.166
+    pca_rbc          bias 0.172  drift 0.124  precision 0.134  stuck 0.145
+    gos_arx          bias 0.177  drift 0.145  precision 0.104  stuck 0.165
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): -0.0294 over 250 test runs; one-sided sign-flip p = 0.9994
+
+== Primary tests (Holm over K-1 PAMAP2 and K-2 TEP, alpha = 0.05)
+    K-1 pamap2: diff +0.1051, p 0.5, rejects after Holm: False; critic ID >= homoscedastic regression ID: True
+    K-2 tep: diff -0.0294, p 0.9994, rejects after Holm: False; critic ID >= homoscedastic regression ID: False
+Decision rule: 'a learned density ratio beats regression' DOES NOT SURVIVE
+  done subject 102 fold A seed 0: 140 episodes (92.4 s)
+  done subject 102 fold A seed 1: 140 episodes (92.4 s)
+  subject 102 fold B seed 1: 7775 training windows, 828 calibration
+  subject 102 fold B seed 0: 7775 training windows, 828 calibration
+    critic [0.9622336577283017, 0.9752007048005787, 0.9649627179164042] (21 s)
+    critic [0.9551681486149034, 0.9827723517468319, 0.9722761908095872] (21 s)
+    regressions and Recon-FD (50 s)
+    regressions and Recon-FD (50 s)
+  done subject 102 fold B seed 0: 140 episodes (88.7 s)
+  done subject 102 fold B seed 1: 140 episodes (88.7 s)
+  subject 102 fold C seed 0: 8460 training windows, 1072 calibration
+  subject 102 fold C seed 1: 8460 training windows, 1072 calibration
+    critic [0.9195611842838048, 0.9448948123190021, 0.9388922922699934] (23 s)
+    critic [0.9418074042102919, 0.9706878968032969, 0.959006564658053] (23 s)
+    regressions and Recon-FD (55 s)
+    regressions and Recon-FD (55 s)
+  done subject 102 fold C seed 1: 140 episodes (93.3 s)
+  done subject 102 fold C seed 0: 140 episodes (93.3 s)
+  subject 103 fold A seed 0: 7170 training windows, 1036 calibration
+  subject 103 fold A seed 1: 7170 training windows, 1036 calibration
+    critic [0.9499122329720785, 0.9711291200190814, 0.9576239918904011] (19 s)
+    critic [0.9247132198387025, 0.9630940579299653, 0.9359132988476617] (19 s)
+    regressions and Recon-FD (47 s)
+    regressions and Recon-FD (47 s)
+  done subject 103 fold A seed 0: 88 episodes (62.5 s)
+  done subject 103 fold A seed 1: 88 episodes (62.5 s)
+  subject 103 fold B seed 0: 7936 training windows, 1272 calibration
+  subject 103 fold B seed 1: 7936 training windows, 1272 calibration
+    critic [0.9707320962382817, 0.9818601420038764, 0.9718915638226336] (22 s)
+    critic [0.9745529003995097, 0.9857408973141886, 0.9775356245797239] (22 s)
+    regressions and Recon-FD (52 s)
+    regressions and Recon-FD (52 s)
+  done subject 103 fold B seed 1: 88 episodes (68.0 s)
+  done subject 103 fold B seed 0: 88 episodes (68.1 s)
+  subject 103 fold C seed 1: 8574 training windows, 1276 calibration
+  subject 103 fold C seed 0: 8574 training windows, 1276 calibration
+    critic [0.962379374219986, 0.9782849028606244, 0.972862884602156] (24 s)
+    critic [0.9630261101993888, 0.9767512848733798, 0.9706536639773587] (24 s)
+    regressions and Recon-FD (57 s)
+    regressions and Recon-FD (57 s)
+  done subject 103 fold C seed 1: 88 episodes (72.6 s)
+  done subject 103 fold C seed 0: 88 episodes (72.6 s)
+  subject 104 fold A seed 1: 6670 training windows, 1294 calibration
+  subject 104 fold A seed 0: 6670 training windows, 1294 calibration
+    critic [0.970479612239584, 0.9792825763421236, 0.9686802003779182] (19 s)
+    critic [0.9701678654782865, 0.9823313641130507, 0.9733080272999386] (19 s)
+    regressions and Recon-FD (45 s)
+    regressions and Recon-FD (45 s)
+  subject 105 fold A seed 2: 6476 training windows, 1230 calibration
+  done subject 104 fold A seed 1: 109 episodes (71.0 s)
+  done subject 104 fold A seed 0: 109 episodes (71.1 s)
+  subject 104 fold B seed 1: 7421 training windows, 1343 calibration
+  subject 104 fold B seed 0: 7421 training windows, 1343 calibration
+    critic [0.9714786172251966, 0.9830828210721132, 0.9723821799193602] (18 s)
+    critic [0.9719684927610639, 0.9826468453673637, 0.9775139176192265] (30 s)
+    critic [0.9718282215663911, 0.9790291791806499, 0.972083814533759] (30 s)
+    regressions and Recon-FD (66 s)
+    regressions and Recon-FD (66 s)
+    regressions and Recon-FD (66 s)
+  done subject 105 fold A seed 2: 122 episodes (100.0 s)
+  subject 105 fold B seed 2: 7509 training windows, 1184 calibration
+  done subject 104 fold B seed 1: 109 episodes (94.7 s)
+  done subject 104 fold B seed 0: 109 episodes (94.7 s)
+  subject 104 fold C seed 1: 8069 training windows, 1577 calibration
+  subject 104 fold C seed 0: 8069 training windows, 1577 calibration
+    critic [0.9738996016709277, 0.9835610790266619, 0.9784371575967861] (25 s)
+    critic [0.9452541668861476, 0.9783246727188433, 0.9739023510522415] (34 s)
+    critic [0.9567406226715761, 0.9804606404123317, 0.9720072426675631] (34 s)
+    regressions and Recon-FD (78 s)
+    regressions and Recon-FD (77 s)
+    regressions and Recon-FD (77 s)
+  done subject 105 fold B seed 2: 122 episodes (111.5 s)
+  done subject 104 fold C seed 1: 109 episodes (106.6 s)
+  done subject 104 fold C seed 0: 109 episodes (106.6 s)
+  subject 105 fold C seed 2: 7893 training windows, 1452 calibration
+  subject 105 fold A seed 1: 6476 training windows, 1230 calibration
+  subject 105 fold A seed 0: 6476 training windows, 1230 calibration
+    critic [0.9667691189107013, 0.9851384757750017, 0.972862053010774] (28 s)
+    critic [0.9628964240861921, 0.9827430762112499, 0.9726789609359507] (28 s)
+    critic [0.9749594935075776, 0.9858696848272355, 0.9826590472721201] (32 s)
+    regressions and Recon-FD (69 s)
+    regressions and Recon-FD (69 s)
+    regressions and Recon-FD (74 s)
+  done subject 105 fold A seed 0: 122 episodes (103.4 s)
+  done subject 105 fold A seed 1: 122 episodes (103.4 s)
+  subject 105 fold B seed 1: 7509 training windows, 1184 calibration
+  subject 105 fold B seed 0: 7509 training windows, 1184 calibration
+  done subject 105 fold C seed 2: 122 episodes (107.7 s)
+  subject 106 fold A seed 2: 6773 training windows, 997 calibration
+    critic [0.9613612239773557, 0.9805707576241782, 0.9728345850073047] (31 s)
+    critic [0.9711004553962745, 0.9757343122260773, 0.971180349479547] (31 s)
+    critic [0.9673574384135355, 0.9827516652263711, 0.9713503600068008] (29 s)
+    regressions and Recon-FD (72 s)
+    regressions and Recon-FD (77 s)
+    regressions and Recon-FD (77 s)
+  done subject 106 fold A seed 2: 112 episodes (103.3 s)
+  subject 106 fold B seed 2: 7537 training windows, 1315 calibration
+  done subject 105 fold B seed 0: 122 episodes (112.5 s)
+  done subject 105 fold B seed 1: 122 episodes (112.5 s)
+  subject 105 fold C seed 0: 7893 training windows, 1452 calibration
+  subject 105 fold C seed 1: 7893 training windows, 1452 calibration
+    critic [0.9627862192600734, 0.9840940305628244, 0.9734910147609478] (24 s)
+    critic [0.9738733123875873, 0.9767263165084352, 0.9780211961842314] (34 s)
+    critic [0.9711730376643976, 0.9808846352328696, 0.9758820359872201] (34 s)
+    regressions and Recon-FD (78 s)
+    regressions and Recon-FD (76 s)
+    regressions and Recon-FD (76 s)
+  done subject 106 fold B seed 2: 112 episodes (108.3 s)
+  subject 106 fold C seed 2: 8182 training windows, 1288 calibration
+  done subject 105 fold C seed 0: 122 episodes (110.5 s)
+  done subject 105 fold C seed 1: 122 episodes (110.5 s)
+  subject 106 fold A seed 1: 6773 training windows, 997 calibration
+  subject 106 fold A seed 0: 6773 training windows, 997 calibration
+    critic [0.9741449982639557, 0.982596760348752, 0.9752878939855715] (24 s)
+    critic [0.9572106489981479, 0.9820001629763916, 0.9641743686425375] (29 s)
+    critic [0.9681270491514663, 0.9845856526449962, 0.98069433978968] (29 s)
+    regressions and Recon-FD (75 s)
+    regressions and Recon-FD (68 s)
+    regressions and Recon-FD (68 s)
+  done subject 106 fold C seed 2: 112 episodes (102.8 s)
+  subject 107 fold A seed 2: 6791 training windows, 1212 calibration
+  done subject 106 fold A seed 1: 112 episodes (97.9 s)
+  done subject 106 fold A seed 0: 112 episodes (98.0 s)
+  subject 106 fold B seed 1: 7537 training windows, 1315 calibration
+  subject 106 fold B seed 0: 7537 training windows, 1315 calibration
+    critic [0.6501017057151259, 0.667678277728763, 0.6357696413205677] (25 s)
+    critic [0.9671141696424699, 0.9830860645664966, 0.9772516589801791] (32 s)
+    critic [0.975316109817982, 0.9834232098194278, 0.974388526652113] (32 s)
+    regressions and Recon-FD (73 s)
+    regressions and Recon-FD (74 s)
+    regressions and Recon-FD (74 s)
+  done subject 107 fold A seed 2: 100 episodes (99.7 s)
+  subject 107 fold B seed 2: 7340 training windows, 1381 calibration
+  done subject 106 fold B seed 1: 112 episodes (107.5 s)
+  done subject 106 fold B seed 0: 112 episodes (107.6 s)
+  subject 106 fold C seed 1: 8182 training windows, 1288 calibration
+  subject 106 fold C seed 0: 8182 training windows, 1288 calibration
+    critic [0.7483405963104321, 0.7688349331807854, 0.5670365532852234] (21 s)
+    critic [0.96797299969137, 0.9864431831333667, 0.9805165213533428] (35 s)
+    critic [0.9741902077466147, 0.9859832519964508, 0.9799896801820918] (35 s)
+    regressions and Recon-FD (75 s)
+    regressions and Recon-FD (75 s)
+    regressions and Recon-FD (75 s)
+  done subject 107 fold B seed 2: 100 episodes (100.4 s)
+  subject 107 fold C seed 2: 8163 training windows, 1471 calibration
+  done subject 106 fold C seed 1: 112 episodes (106.7 s)
+  done subject 106 fold C seed 0: 112 episodes (106.7 s)
+    critic [0.7647673743126229, 0.7211745225273021, 0.6196592078623152] (16 s)
+  subject 107 fold A seed 1: 6791 training windows, 1212 calibration
+  subject 107 fold A seed 0: 6791 training windows, 1212 calibration
+    critic [0.6680343158078184, 0.675519965362873, 0.6355129943687439] (29 s)
+    critic [0.6838790314675032, 0.7080773671426548, 0.6417297051487327] (29 s)
+    regressions and Recon-FD (74 s)
+    regressions and Recon-FD (63 s)
+    regressions and Recon-FD (63 s)
+skip s101_A_seed0.npz
+skip s101_B_seed0.npz
+skip s101_C_seed0.npz
+skip s102_A_seed0.npz
+skip s102_B_seed0.npz
+skip s101_A_seed1.npz
+skip s102_C_seed0.npz
+skip s101_B_seed1.npz
+skip s103_A_seed0.npz
+skip s101_C_seed1.npz
+skip s103_B_seed0.npz
+skip s102_A_seed1.npz
+skip s103_C_seed0.npz
+skip s102_B_seed1.npz
+skip s104_A_seed0.npz
+skip s102_C_seed1.npz
+skip s104_B_seed0.npz
+skip s103_A_seed1.npz
+skip s104_C_seed0.npz
+skip s103_B_seed1.npz
+skip s105_A_seed0.npz
+skip s103_C_seed1.npz
+skip s105_B_seed0.npz
+skip s104_A_seed1.npz
+skip s105_C_seed0.npz
+skip s104_B_seed1.npz
+skip s106_A_seed0.npz
+skip s104_C_seed1.npz
+skip s106_B_seed0.npz
+skip s105_A_seed1.npz
+skip s106_C_seed0.npz
+skip s105_B_seed1.npz
+skip s105_C_seed1.npz
+skip s106_A_seed1.npz
+skip s106_B_seed1.npz
+skip s106_C_seed1.npz
+  subject 101 fold A seed 2: 6563 training windows, 1247 calibration
+  subject 107 fold A seed 0: 6791 training windows, 1212 calibration
+  subject 107 fold A seed 1: 6791 training windows, 1212 calibration
+    critic [0.6675509753945692, 0.674969229596227, 0.6354602353799736] (34 s)
+    critic [0.9592864092748017, 0.9732239491861463, 0.9706143179878701] (34 s)
+    critic [0.673312256968271, 0.7008626605234781, 0.6400693287150496] (34 s)
+    regressions and Recon-FD (68 s)
+    regressions and Recon-FD (69 s)
+    regressions and Recon-FD (69 s)
+  done subject 107 fold A seed 1: 100 episodes (90.8 s)
+  done subject 107 fold A seed 0: 100 episodes (90.9 s)
+  subject 107 fold B seed 1: 7340 training windows, 1381 calibration
+  subject 107 fold B seed 0: 7340 training windows, 1381 calibration
+  done subject 101 fold A seed 2: 127 episodes (97.6 s)
+  subject 101 fold B seed 2: 7323 training windows, 1433 calibration
+    critic [0.7301103577516528, 0.7524393588165865, 0.6235241807062959] (25 s)
+    critic [0.7689586773219461, 0.785274027730223, 0.6937998417543144] (25 s)
+    critic [0.963044360111011, 0.9714554107667486, 0.973877629731642] (27 s)
+    regressions and Recon-FD (65 s)
+    regressions and Recon-FD (65 s)
+    regressions and Recon-FD (60 s)
+  done subject 107 fold B seed 1: 100 episodes (85.3 s)
+  done subject 107 fold B seed 0: 100 episodes (85.5 s)
+  subject 107 fold C seed 1: 8163 training windows, 1471 calibration
+  subject 107 fold C seed 0: 8163 training windows, 1471 calibration
+  done subject 101 fold B seed 2: 127 episodes (88.4 s)
+  subject 101 fold C seed 2: 8136 training windows, 1390 calibration
+    critic [0.8072769672078492, 0.7330252084141118, 0.6028862564301166] (27 s)
+    critic [0.7094888210362961, 0.6966704115505714, 0.5864682294124199] (27 s)
+    critic [0.960329175508514, 0.961118989700326, 0.9703364215102738] (30 s)
+    regressions and Recon-FD (72 s)
+    regressions and Recon-FD (72 s)
+    regressions and Recon-FD (65 s)
+  done subject 107 fold C seed 1: 100 episodes (92.4 s)
+  done subject 107 fold C seed 0: 100 episodes (92.5 s)
+  subject 108 fold A seed 1: 6598 training windows, 1190 calibration
+  subject 108 fold A seed 0: 6598 training windows, 1190 calibration
+  done subject 101 fold C seed 2: 127 episodes (93.6 s)
+  subject 102 fold A seed 2: 6959 training windows, 794 calibration
+    critic [0.9755843513876139, 0.9884965751006284, 0.9784789209801568] (20 s)
+    critic [0.9665171951133394, 0.9860814914200975, 0.974717887154862] (21 s)
+    critic [0.9189449841062377, 0.948478513282871, 0.9128444441624526] (26 s)
+    regressions and Recon-FD (57 s)
+    regressions and Recon-FD (58 s)
+    regressions and Recon-FD (53 s)
+  done subject 108 fold A seed 0: 142 episodes (92.1 s)
+  done subject 108 fold A seed 1: 142 episodes (92.6 s)
+  subject 108 fold B seed 0: 7375 training windows, 1280 calibration
+  subject 108 fold B seed 1: 7375 training windows, 1280 calibration
+  done subject 102 fold A seed 2: 140 episodes (90.1 s)
+  subject 102 fold B seed 2: 7775 training windows, 828 calibration
+    critic [0.9806207275390626, 0.9831182861328125, 0.982254638671875] (24 s)
+    critic [0.9757403564453125, 0.983760986328125, 0.9774468994140625] (24 s)
+    critic [0.9663469392517912, 0.9823872785829308, 0.9759373030875866] (29 s)
+    regressions and Recon-FD (66 s)
+    regressions and Recon-FD (66 s)
+    regressions and Recon-FD (63 s)
+  done subject 108 fold B seed 0: 142 episodes (101.8 s)
+  done subject 108 fold B seed 1: 142 episodes (101.8 s)
+  subject 108 fold C seed 1: 8055 training windows, 1396 calibration
+  subject 108 fold C seed 0: 8055 training windows, 1396 calibration
+  done subject 102 fold B seed 2: 140 episodes (101.5 s)
+  subject 102 fold C seed 2: 8460 training windows, 1072 calibration
+    critic [0.9712020016256023, 0.9887270014203494, 0.9812727317509709] (27 s)
+    critic [0.9718316146829665, 0.9858960517565537, 0.9738143570249833] (27 s)
+    critic [0.9383414666406772, 0.9626169525506795, 0.9135325587547338] (32 s)
+    regressions and Recon-FD (73 s)
+    regressions and Recon-FD (73 s)
+    regressions and Recon-FD (69 s)
+  done subject 108 fold C seed 0: 142 episodes (107.8 s)
+  done subject 108 fold C seed 1: 142 episodes (107.8 s)
+Stage K (plan §U): kill test. Learned density ratio (critic) vs same-encoder regression.
+Every score -> plain conformal log e-value -> per-sensor CUSUM with reset; h swept over 120 values in [0.50, 2000.0].
+FB = alarm events per sensor-hour on CLEAN streams in unseen-regime windows; ID = share of injected episodes whose first alarm is on the faulty sensor alone. For each budget f in {1, 1.8, ..., 100} x the nominal bound b, h*(f) = smallest h with pooled FB <= f there and above; primary = mean ID over the nine.
+
+== PAMAP2: 60 fits, 7061 episodes, 8 subjects; budget b = 2.8125 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.221  DET 0.387 | 0.068[305]  0.161[123]  0.246[46]  0.307[15]  0.317[4] | nominal FB 173.294 FBseen 75.762 ID 0.317
+    critic_pairmin   ID 0.260  DET 0.349 | 0.092[115]  0.193[46]  0.282[16]  0.349[5]  0.387[1] | nominal FB 62.712 FBseen 28.297 ID 0.336
+    reg_homo         ID 0.143  DET 0.219 | 0.032[231]  0.076[87]  0.140[31]  0.206[10]  0.244[3] | nominal FB 115.382 FBseen 65.837 ID 0.223
+    reg_hetero       ID 0.187  DET 0.254 | 0.032[265]  0.092[115]  0.207[40]  0.288[13]  0.328[4] | nominal FB 148.534 FBseen 75.054 ID 0.312
+    recon_fd         ID 0.213  DET 0.363 | 0.060[231]  0.129[100]  0.225[35]  0.304[12]  0.331[3] | nominal FB 135.711 FBseen 55.352 ID 0.325
+    pca_rbc          ID 0.158  DET 0.288 | 0.030[305]  0.068[132]  0.147[50]  0.239[16]  0.293[4] | nominal FB 183.705 FBseen 54.495 ID 0.283
+ID by fault family (mean over the nine budgets):
+    critic           drift 0.215  gain 0.088  mimic 0.448  rotation 0.237  saturation 0.104  spikes 0.106  stuck 0.410
+    critic_pairmin   drift 0.240  gain 0.067  mimic 0.660  rotation 0.225  saturation 0.086  spikes 0.097  stuck 0.538
+    reg_homo         drift 0.192  gain 0.198  mimic 0.200  rotation 0.159  saturation 0.018  spikes 0.139  stuck 0.075
+    reg_hetero       drift 0.281  gain 0.196  mimic 0.310  rotation 0.212  saturation 0.047  spikes 0.187  stuck 0.116
+    recon_fd         drift 0.280  gain 0.195  mimic 0.300  rotation 0.165  saturation 0.121  spikes 0.194  stuck 0.241
+    pca_rbc          drift 0.225  gain 0.132  mimic 0.183  rotation 0.147  saturation 0.048  spikes 0.215  stuck 0.132
+ID for episodes mostly inside held-out vs seen activities (mean over budgets); at the 10x budget's h*: FB unseen / FB seen (K-3):
+    critic           held 0.231  seen 0.222  h* 46.4  FB 26.852 / 11.950 = 2.25
+    critic_pairmin   held 0.271  seen 0.262  h* 16.3  FB 26.729 / 12.360 = 2.16
+    reg_homo         held 0.143  seen 0.138  h* 30.5  FB 27.541 / 15.490 = 1.78
+    reg_hetero       held 0.184  seen 0.193  h* 40.4  FB 26.926 / 12.633 = 2.13
+    recon_fd         held 0.217  seen 0.210  h* 35.1  FB 27.541 / 10.459 = 2.63
+    pca_rbc          held 0.149  seen 0.157  h* 49.7  FB 26.975 / 7.254 = 3.72
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): +0.0338 over 8 subjects; one-sided sign-flip p = 0.0625
+
+== TEP: 3 fits, 1500 episodes, 250 test runs; budget b = 0.0050 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.163  DET 0.336 | 0.009[350]  0.024[174]  0.186[66]  0.293[23]  0.297[7] | nominal FB 0.468 FBseen 0.023 ID 0.297
+    critic_pairmin   ID 0.189  DET 0.259 | 0.012[66]  0.086[25]  0.203[8]  0.298[2]  0.337[0] | nominal FB 0.055 FBseen 0.000 ID 0.219
+    reg_homo         ID 0.188  DET 0.395 | 0.002[656]  0.007[350]  0.165[142]  0.382[50]  0.407[15] | nominal FB 0.904 FBseen 0.033 ID 0.358
+    reg_hetero       ID 0.192  DET 0.397 | 0.000[703]  0.016[350]  0.172[142]  0.397[50]  0.409[14] | nominal FB 0.890 FBseen 0.032 ID 0.367
+    recon_fd         ID 0.167  DET 0.395 | 0.000[703]  0.010[403]  0.083[174]  0.348[66]  0.421[20] | nominal FB 1.165 FBseen 0.022 ID 0.359
+    pca_rbc          ID 0.143  DET 0.390 | 0.000[703]  0.008[570]  0.034[215]  0.302[70]  0.362[22] | nominal FB 1.278 FBseen 0.019 ID 0.288
+    gos_arx          ID 0.146  DET 0.398 | 0.000[703]  0.004[612]  0.038[215]  0.318[76]  0.388[25] | nominal FB 1.382 FBseen 0.017 ID 0.278
+ID by fault family (mean over the nine budgets):
+    critic           bias 0.251  drift 0.143  precision 0.113  stuck 0.148
+    critic_pairmin   bias 0.312  drift 0.158  precision 0.127  stuck 0.163
+    reg_homo         bias 0.330  drift 0.148  precision 0.187  stuck 0.068
+    reg_hetero       bias 0.332  drift 0.155  precision 0.198  stuck 0.064
+    recon_fd         bias 0.205  drift 0.091  precision 0.208  stuck 0.166
+    pca_rbc          bias 0.172  drift 0.124  precision 0.134  stuck 0.145
+    gos_arx          bias 0.177  drift 0.145  precision 0.104  stuck 0.165
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): -0.0294 over 250 test runs; one-sided sign-flip p = 0.9994
+
+== Primary tests (Holm over K-1 PAMAP2 and K-2 TEP, alpha = 0.05)
+    K-1 pamap2: diff +0.0338, p 0.0625, rejects after Holm: False; critic ID >= homoscedastic regression ID: True
+    K-2 tep: diff -0.0294, p 0.9994, rejects after Holm: False; critic ID >= homoscedastic regression ID: False
+Decision rule: 'a learned density ratio beats regression' DOES NOT SURVIVE
+Stage K (plan §U): kill test. Learned density ratio (critic) vs same-encoder regression.
+Every score -> plain conformal log e-value -> per-sensor CUSUM with reset; h swept over 120 values in [0.50, 2000.0].
+FB = alarm events per sensor-hour on CLEAN streams in unseen-regime windows; ID = share of injected episodes whose first alarm is on the faulty sensor alone. For each budget f in {1, 1.8, ..., 100} x the nominal bound b, h*(f) = smallest h with pooled FB <= f there and above; primary = mean ID over the nine.
+
+== PAMAP2: 61 fits, 7203 episodes, 8 subjects; budget b = 2.8125 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.218  DET 0.378 | 0.070[305]  0.150[132]  0.249[46]  0.308[15]  0.317[4] | nominal FB 179.801 FBseen 83.245 ID 0.317
+    critic_pairmin   ID 0.256  DET 0.343 | 0.094[115]  0.185[50]  0.277[17]  0.352[5]  0.385[1] | nominal FB 66.580 FBseen 30.352 ID 0.336
+    reg_homo         ID 0.143  DET 0.218 | 0.033[231]  0.077[93]  0.140[33]  0.207[10]  0.244[3] | nominal FB 117.757 FBseen 68.026 ID 0.224
+    reg_hetero       ID 0.188  DET 0.255 | 0.028[284]  0.091[115]  0.207[40]  0.289[13]  0.328[4] | nominal FB 148.319 FBseen 75.605 ID 0.312
+    recon_fd         ID 0.212  DET 0.360 | 0.056[247]  0.132[100]  0.225[38]  0.307[12]  0.332[3] | nominal FB 138.229 FBseen 57.474 ID 0.327
+    pca_rbc          ID 0.159  DET 0.290 | 0.031[305]  0.071[132]  0.148[50]  0.241[16]  0.294[4] | nominal FB 184.531 FBseen 56.670 ID 0.284
+ID by fault family (mean over the nine budgets):
+    critic           drift 0.221  gain 0.088  mimic 0.437  rotation 0.230  saturation 0.103  spikes 0.109  stuck 0.398
+    critic_pairmin   drift 0.236  gain 0.070  mimic 0.653  rotation 0.221  saturation 0.088  spikes 0.097  stuck 0.526
+    reg_homo         drift 0.192  gain 0.198  mimic 0.201  rotation 0.160  saturation 0.019  spikes 0.141  stuck 0.077
+    reg_hetero       drift 0.281  gain 0.197  mimic 0.309  rotation 0.211  saturation 0.047  spikes 0.188  stuck 0.116
+    recon_fd         drift 0.283  gain 0.195  mimic 0.301  rotation 0.164  saturation 0.123  spikes 0.194  stuck 0.240
+    pca_rbc          drift 0.227  gain 0.134  mimic 0.186  rotation 0.148  saturation 0.050  spikes 0.218  stuck 0.133
+ID for episodes mostly inside held-out vs seen activities (mean over budgets); at the 10x budget's h*: FB unseen / FB seen (K-3):
+    critic           held 0.227  seen 0.219  h* 46.4  FB 28.063 / 13.281 = 2.11
+    critic_pairmin   held 0.268  seen 0.259  h* 17.5  FB 26.729 / 12.209 = 2.19
+    reg_homo         held 0.143  seen 0.140  h* 32.7  FB 26.025 / 14.682 = 1.77
+    reg_hetero       held 0.183  seen 0.194  h* 40.4  FB 26.850 / 12.745 = 2.11
+    recon_fd         held 0.217  seen 0.211  h* 37.6  FB 26.292 / 10.259 = 2.56
+    pca_rbc          held 0.150  seen 0.159  h* 49.7  FB 27.117 / 7.615 = 3.56
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): +0.0299 over 8 subjects; one-sided sign-flip p = 0.07422
+
+== TEP: 3 fits, 1500 episodes, 250 test runs; budget b = 0.0050 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.163  DET 0.336 | 0.009[350]  0.024[174]  0.186[66]  0.293[23]  0.297[7] | nominal FB 0.468 FBseen 0.023 ID 0.297
+    critic_pairmin   ID 0.189  DET 0.259 | 0.012[66]  0.086[25]  0.203[8]  0.298[2]  0.337[0] | nominal FB 0.055 FBseen 0.000 ID 0.219
+    reg_homo         ID 0.188  DET 0.395 | 0.002[656]  0.007[350]  0.165[142]  0.382[50]  0.407[15] | nominal FB 0.904 FBseen 0.033 ID 0.358
+    reg_hetero       ID 0.192  DET 0.397 | 0.000[703]  0.016[350]  0.172[142]  0.397[50]  0.409[14] | nominal FB 0.890 FBseen 0.032 ID 0.367
+    recon_fd         ID 0.167  DET 0.395 | 0.000[703]  0.010[403]  0.083[174]  0.348[66]  0.421[20] | nominal FB 1.165 FBseen 0.022 ID 0.359
+    pca_rbc          ID 0.143  DET 0.390 | 0.000[703]  0.008[570]  0.034[215]  0.302[70]  0.362[22] | nominal FB 1.278 FBseen 0.019 ID 0.288
+    gos_arx          ID 0.146  DET 0.398 | 0.000[703]  0.004[612]  0.038[215]  0.318[76]  0.388[25] | nominal FB 1.382 FBseen 0.017 ID 0.278
+ID by fault family (mean over the nine budgets):
+    critic           bias 0.251  drift 0.143  precision 0.113  stuck 0.148
+    critic_pairmin   bias 0.312  drift 0.158  precision 0.127  stuck 0.163
+    reg_homo         bias 0.330  drift 0.148  precision 0.187  stuck 0.068
+    reg_hetero       bias 0.332  drift 0.155  precision 0.198  stuck 0.064
+    recon_fd         bias 0.205  drift 0.091  precision 0.208  stuck 0.166
+    pca_rbc          bias 0.172  drift 0.124  precision 0.134  stuck 0.145
+    gos_arx          bias 0.177  drift 0.145  precision 0.104  stuck 0.165
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): -0.0294 over 250 test runs; one-sided sign-flip p = 0.9994
+
+== Primary tests (Holm over K-1 PAMAP2 and K-2 TEP, alpha = 0.05)
+    K-1 pamap2: diff +0.0299, p 0.07422, rejects after Holm: False; critic ID >= homoscedastic regression ID: True
+    K-2 tep: diff -0.0294, p 0.9994, rejects after Holm: False; critic ID >= homoscedastic regression ID: False
+Decision rule: 'a learned density ratio beats regression' DOES NOT SURVIVE
+  done subject 102 fold C seed 2: 140 episodes (106.1 s)
+  subject 103 fold A seed 2: 7170 training windows, 1036 calibration
+    critic [0.9467192647694578, 0.9666653001595087, 0.9384782948972138] (10 s)
+    regressions and Recon-FD (27 s)
+  done subject 103 fold A seed 2: 88 episodes (40.2 s)
+  subject 103 fold B seed 2: 7936 training windows, 1272 calibration
+    critic [0.9758137286895296, 0.9788075778252442, 0.9713927949843756] (11 s)
+    regressions and Recon-FD (30 s)
+  done subject 103 fold B seed 2: 88 episodes (45.1 s)
+  subject 103 fold C seed 2: 8574 training windows, 1276 calibration
+    critic [0.9611141547351146, 0.9767469855838681, 0.9666755928106052] (12 s)
+    regressions and Recon-FD (32 s)
+  done subject 103 fold C seed 2: 88 episodes (45.4 s)
+  subject 104 fold A seed 2: 6670 training windows, 1294 calibration
+    critic [0.965524510939803, 0.9740957552274319, 0.9681988442675623] (10 s)
+    regressions and Recon-FD (25 s)
+  done subject 104 fold A seed 2: 109 episodes (44.5 s)
+  subject 104 fold B seed 2: 7421 training windows, 1343 calibration
+    critic [0.9692573222395265, 0.9814503819756505, 0.9703528790801315] (10 s)
+    regressions and Recon-FD (27 s)
+  done subject 104 fold B seed 2: 109 episodes (47.1 s)
+  subject 104 fold C seed 2: 8069 training windows, 1577 calibration
+    critic [0.9423067566464504, 0.9811868372599297, 0.9735690082024859] (12 s)
+    regressions and Recon-FD (32 s)
+  done subject 104 fold C seed 2: 109 episodes (51.0 s)
+skip s105_A_seed2.npz
+skip s105_B_seed2.npz
+skip s105_C_seed2.npz
+skip s106_A_seed2.npz
+skip s106_B_seed2.npz
+skip s106_C_seed2.npz
+skip s107_A_seed2.npz
+skip s107_B_seed2.npz
+  subject 107 fold C seed 2: 8163 training windows, 1471 calibration
+    critic [0.7668446988480206, 0.7201444098711504, 0.6183106799436743] (11 s)
+    regressions and Recon-FD (31 s)
+  done subject 107 fold C seed 2: 100 episodes (48.2 s)
+  subject 108 fold A seed 2: 6598 training windows, 1190 calibration
+    critic [0.9741967375185369, 0.9849763434785679, 0.9746359720358732] (9 s)
+    regressions and Recon-FD (24 s)
+  done subject 108 fold A seed 2: 142 episodes (53.9 s)
+  subject 108 fold B seed 2: 7375 training windows, 1280 calibration
+    critic [0.9747637939453125, 0.9863006591796875, 0.9788568115234374] (10 s)
+    regressions and Recon-FD (27 s)
+  done subject 108 fold B seed 2: 142 episodes (55.3 s)
+  subject 108 fold C seed 2: 8055 training windows, 1396 calibration
+    critic [0.9737476498550914, 0.9842586473017463, 0.9760244168767088] (11 s)
+    regressions and Recon-FD (30 s)
+  done subject 108 fold C seed 2: 142 episodes (58.8 s)
+Stage K (plan §U): kill test. Learned density ratio (critic) vs same-encoder regression.
+Every score -> plain conformal log e-value -> per-sensor CUSUM with reset; h swept over 120 values in [0.50, 2000.0].
+FB = alarm events per sensor-hour on CLEAN streams in unseen-regime windows; ID = share of injected episodes whose first alarm is on the faulty sensor alone. For each budget f in {1, 1.8, ..., 100} x the nominal bound b, h*(f) = smallest h with pooled FB <= f there and above; primary = mean ID over the nine.
+
+== PAMAP2: 72 fits, 8460 episodes, 8 subjects; budget b = 2.8125 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.213  DET 0.371 | 0.061[350]  0.152[142]  0.242[50]  0.307[16]  0.309[5] | nominal FB 189.126 FBseen 97.793 ID 0.318
+    critic_pairmin   ID 0.249  DET 0.332 | 0.072[142]  0.180[53]  0.277[19]  0.348[6]  0.379[2] | nominal FB 72.212 FBseen 36.273 ID 0.336
+    reg_homo         ID 0.140  DET 0.215 | 0.034[231]  0.078[93]  0.144[33]  0.212[10]  0.246[3] | nominal FB 120.811 FBseen 71.253 ID 0.229
+    reg_hetero       ID 0.191  DET 0.261 | 0.031[265]  0.099[107]  0.205[38]  0.294[12]  0.330[3] | nominal FB 143.319 FBseen 74.431 ID 0.313
+    recon_fd         ID 0.207  DET 0.353 | 0.053[265]  0.128[107]  0.230[38]  0.303[12]  0.327[4] | nominal FB 144.986 FBseen 60.979 ID 0.329
+    pca_rbc          ID 0.155  DET 0.281 | 0.033[305]  0.071[142]  0.144[53]  0.247[16]  0.296[5] | nominal FB 189.626 FBseen 59.395 ID 0.290
+ID by fault family (mean over the nine budgets):
+    critic           drift 0.207  gain 0.093  mimic 0.423  rotation 0.226  saturation 0.112  spikes 0.112  stuck 0.383
+    critic_pairmin   drift 0.228  gain 0.069  mimic 0.629  rotation 0.216  saturation 0.093  spikes 0.096  stuck 0.510
+    reg_homo         drift 0.191  gain 0.198  mimic 0.206  rotation 0.159  saturation 0.019  spikes 0.141  stuck 0.078
+    reg_hetero       drift 0.280  gain 0.201  mimic 0.315  rotation 0.215  saturation 0.048  spikes 0.185  stuck 0.118
+    recon_fd         drift 0.271  gain 0.196  mimic 0.299  rotation 0.165  saturation 0.129  spikes 0.189  stuck 0.235
+    pca_rbc          drift 0.227  gain 0.130  mimic 0.187  rotation 0.148  saturation 0.054  spikes 0.211  stuck 0.133
+ID for episodes mostly inside held-out vs seen activities (mean over budgets); at the 10x budget's h*: FB unseen / FB seen (K-3):
+    critic           held 0.225  seen 0.215  h* 49.7  FB 27.509 / 15.015 = 1.83
+    critic_pairmin   held 0.259  seen 0.254  h* 18.7  FB 26.759 / 13.838 = 1.93
+    reg_homo         held 0.143  seen 0.141  h* 32.7  FB 26.905 / 15.516 = 1.73
+    reg_hetero       held 0.186  seen 0.196  h* 37.6  FB 27.759 / 13.734 = 2.02
+    recon_fd         held 0.209  seen 0.212  h* 37.6  FB 27.676 / 10.952 = 2.53
+    pca_rbc          held 0.151  seen 0.158  h* 53.3  FB 26.321 / 7.315 = 3.60
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): +0.0213 over 8 subjects; one-sided sign-flip p = 0.1523
+
+== TEP: 3 fits, 1500 episodes, 250 test runs; budget b = 0.0050 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.163  DET 0.336 | 0.009[350]  0.024[174]  0.186[66]  0.293[23]  0.297[7] | nominal FB 0.468 FBseen 0.023 ID 0.297
+    critic_pairmin   ID 0.189  DET 0.259 | 0.012[66]  0.086[25]  0.203[8]  0.298[2]  0.337[0] | nominal FB 0.055 FBseen 0.000 ID 0.219
+    reg_homo         ID 0.188  DET 0.395 | 0.002[656]  0.007[350]  0.165[142]  0.382[50]  0.407[15] | nominal FB 0.904 FBseen 0.033 ID 0.358
+    reg_hetero       ID 0.192  DET 0.397 | 0.000[703]  0.016[350]  0.172[142]  0.397[50]  0.409[14] | nominal FB 0.890 FBseen 0.032 ID 0.367
+    recon_fd         ID 0.167  DET 0.395 | 0.000[703]  0.010[403]  0.083[174]  0.348[66]  0.421[20] | nominal FB 1.165 FBseen 0.022 ID 0.359
+    pca_rbc          ID 0.143  DET 0.390 | 0.000[703]  0.008[570]  0.034[215]  0.302[70]  0.362[22] | nominal FB 1.278 FBseen 0.019 ID 0.288
+    gos_arx          ID 0.146  DET 0.398 | 0.000[703]  0.004[612]  0.038[215]  0.318[76]  0.388[25] | nominal FB 1.382 FBseen 0.017 ID 0.278
+ID by fault family (mean over the nine budgets):
+    critic           bias 0.251  drift 0.143  precision 0.113  stuck 0.148
+    critic_pairmin   bias 0.312  drift 0.158  precision 0.127  stuck 0.163
+    reg_homo         bias 0.330  drift 0.148  precision 0.187  stuck 0.068
+    reg_hetero       bias 0.332  drift 0.155  precision 0.198  stuck 0.064
+    recon_fd         bias 0.205  drift 0.091  precision 0.208  stuck 0.166
+    pca_rbc          bias 0.172  drift 0.124  precision 0.134  stuck 0.145
+    gos_arx          bias 0.177  drift 0.145  precision 0.104  stuck 0.165
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): -0.0294 over 250 test runs; one-sided sign-flip p = 0.9994
+
+== Primary tests (Holm over K-1 PAMAP2 and K-2 TEP, alpha = 0.05)
+    K-1 pamap2: diff +0.0213, p 0.1523, rejects after Holm: False; critic ID >= homoscedastic regression ID: True
+    K-2 tep: diff -0.0294, p 0.9994, rejects after Holm: False; critic ID >= homoscedastic regression ID: False
+Decision rule: 'a learned density ratio beats regression' DOES NOT SURVIVE
+Stage K (plan §U): kill test. Learned density ratio (critic) vs same-encoder regression.
+Every score -> plain conformal log e-value -> per-sensor CUSUM with reset; h swept over 120 values in [0.50, 2000.0].
+FB = alarm events per sensor-hour on CLEAN streams in unseen-regime windows; ID = share of injected episodes whose first alarm is on the faulty sensor alone. For each budget f in {1, 1.8, ..., 100} x the nominal bound b, h*(f) = smallest h with pooled FB <= f there and above; primary = mean ID over the nine.
+
+== PAMAP2: 72 fits, 8460 episodes, 8 subjects; budget b = 2.8125 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.213  DET 0.371 | 0.061[350]  0.152[142]  0.242[50]  0.307[16]  0.309[5] | nominal FB 189.126 FBseen 97.793 ID 0.318
+    critic_pairmin   ID 0.249  DET 0.332 | 0.072[142]  0.180[53]  0.277[19]  0.348[6]  0.379[2] | nominal FB 72.212 FBseen 36.273 ID 0.336
+    reg_homo         ID 0.140  DET 0.215 | 0.034[231]  0.078[93]  0.144[33]  0.212[10]  0.246[3] | nominal FB 120.811 FBseen 71.253 ID 0.229
+    reg_hetero       ID 0.191  DET 0.261 | 0.031[265]  0.099[107]  0.205[38]  0.294[12]  0.330[3] | nominal FB 143.319 FBseen 74.431 ID 0.313
+    recon_fd         ID 0.207  DET 0.353 | 0.053[265]  0.128[107]  0.230[38]  0.303[12]  0.327[4] | nominal FB 144.986 FBseen 60.979 ID 0.329
+    pca_rbc          ID 0.155  DET 0.281 | 0.033[305]  0.071[142]  0.144[53]  0.247[16]  0.296[5] | nominal FB 189.626 FBseen 59.395 ID 0.290
+ID by fault family (mean over the nine budgets):
+    critic           drift 0.207  gain 0.093  mimic 0.423  rotation 0.226  saturation 0.112  spikes 0.112  stuck 0.383
+    critic_pairmin   drift 0.228  gain 0.069  mimic 0.629  rotation 0.216  saturation 0.093  spikes 0.096  stuck 0.510
+    reg_homo         drift 0.191  gain 0.198  mimic 0.206  rotation 0.159  saturation 0.019  spikes 0.141  stuck 0.078
+    reg_hetero       drift 0.280  gain 0.201  mimic 0.315  rotation 0.215  saturation 0.048  spikes 0.185  stuck 0.118
+    recon_fd         drift 0.271  gain 0.196  mimic 0.299  rotation 0.165  saturation 0.129  spikes 0.189  stuck 0.235
+    pca_rbc          drift 0.227  gain 0.130  mimic 0.187  rotation 0.148  saturation 0.054  spikes 0.211  stuck 0.133
+ID for episodes mostly inside held-out vs seen activities (mean over budgets); at the 10x budget's h*: FB unseen / FB seen (K-3):
+    critic           held 0.225  seen 0.215  h* 49.7  FB 27.509 / 15.015 = 1.83
+    critic_pairmin   held 0.259  seen 0.254  h* 18.7  FB 26.759 / 13.838 = 1.93
+    reg_homo         held 0.143  seen 0.141  h* 32.7  FB 26.905 / 15.516 = 1.73
+    reg_hetero       held 0.186  seen 0.196  h* 37.6  FB 27.759 / 13.734 = 2.02
+    recon_fd         held 0.209  seen 0.212  h* 37.6  FB 27.676 / 10.952 = 2.53
+    pca_rbc          held 0.151  seen 0.158  h* 53.3  FB 26.321 / 7.315 = 3.60
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): +0.0213 over 8 subjects; one-sided sign-flip p = 0.1523
+
+== TEP: 3 fits, 1500 episodes, 250 test runs; budget b = 0.0050 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.163  DET 0.336 | 0.009[350]  0.024[174]  0.186[66]  0.293[23]  0.297[7] | nominal FB 0.468 FBseen 0.023 ID 0.297
+    critic_pairmin   ID 0.189  DET 0.259 | 0.012[66]  0.086[25]  0.203[8]  0.298[2]  0.337[0] | nominal FB 0.055 FBseen 0.000 ID 0.219
+    reg_homo         ID 0.188  DET 0.395 | 0.002[656]  0.007[350]  0.165[142]  0.382[50]  0.407[15] | nominal FB 0.904 FBseen 0.033 ID 0.358
+    reg_hetero       ID 0.192  DET 0.397 | 0.000[703]  0.016[350]  0.172[142]  0.397[50]  0.409[14] | nominal FB 0.890 FBseen 0.032 ID 0.367
+    recon_fd         ID 0.167  DET 0.395 | 0.000[703]  0.010[403]  0.083[174]  0.348[66]  0.421[20] | nominal FB 1.165 FBseen 0.022 ID 0.359
+    pca_rbc          ID 0.143  DET 0.390 | 0.000[703]  0.008[570]  0.034[215]  0.302[70]  0.362[22] | nominal FB 1.278 FBseen 0.019 ID 0.288
+    gos_arx          ID 0.146  DET 0.398 | 0.000[703]  0.004[612]  0.038[215]  0.318[76]  0.388[25] | nominal FB 1.382 FBseen 0.017 ID 0.278
+ID by fault family (mean over the nine budgets):
+    critic           bias 0.251  drift 0.143  precision 0.113  stuck 0.148
+    critic_pairmin   bias 0.312  drift 0.158  precision 0.127  stuck 0.163
+    reg_homo         bias 0.330  drift 0.148  precision 0.187  stuck 0.068
+    reg_hetero       bias 0.332  drift 0.155  precision 0.198  stuck 0.064
+    recon_fd         bias 0.205  drift 0.091  precision 0.208  stuck 0.166
+    pca_rbc          bias 0.172  drift 0.124  precision 0.134  stuck 0.145
+    gos_arx          bias 0.177  drift 0.145  precision 0.104  stuck 0.165
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): -0.0294 over 250 test runs; one-sided sign-flip p = 0.9994
+
+== Primary tests (Holm over K-1 PAMAP2 and K-2 TEP, alpha = 0.05)
+    K-1 pamap2: diff +0.0213, p 0.1523, rejects after Holm: False; critic ID >= homoscedastic regression ID: True
+    K-2 tep: diff -0.0294, p 0.9994, rejects after Holm: False; critic ID >= homoscedastic regression ID: False
+Decision rule: 'a learned density ratio beats regression' DOES NOT SURVIVE

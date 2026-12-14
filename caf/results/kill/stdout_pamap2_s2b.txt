@@ -1,0 +1,35 @@
+  subject 105 fold A seed 2: 6476 training windows, 1230 calibration
+    critic [0.9714786172251966, 0.9830828210721132, 0.9723821799193602] (18 s)
+    regressions and Recon-FD (66 s)
+  done subject 105 fold A seed 2: 122 episodes (100.0 s)
+  subject 105 fold B seed 2: 7509 training windows, 1184 calibration
+    critic [0.9738996016709277, 0.9835610790266619, 0.9784371575967861] (25 s)
+    regressions and Recon-FD (78 s)
+  done subject 105 fold B seed 2: 122 episodes (111.5 s)
+  subject 105 fold C seed 2: 7893 training windows, 1452 calibration
+    critic [0.9749594935075776, 0.9858696848272355, 0.9826590472721201] (32 s)
+    regressions and Recon-FD (74 s)
+  done subject 105 fold C seed 2: 122 episodes (107.7 s)
+  subject 106 fold A seed 2: 6773 training windows, 997 calibration
+    critic [0.9673574384135355, 0.9827516652263711, 0.9713503600068008] (29 s)
+    regressions and Recon-FD (72 s)
+  done subject 106 fold A seed 2: 112 episodes (103.3 s)
+  subject 106 fold B seed 2: 7537 training windows, 1315 calibration
+    critic [0.9627862192600734, 0.9840940305628244, 0.9734910147609478] (24 s)
+    regressions and Recon-FD (78 s)
+  done subject 106 fold B seed 2: 112 episodes (108.3 s)
+  subject 106 fold C seed 2: 8182 training windows, 1288 calibration
+    critic [0.9741449982639557, 0.982596760348752, 0.9752878939855715] (24 s)
+    regressions and Recon-FD (75 s)
+  done subject 106 fold C seed 2: 112 episodes (102.8 s)
+  subject 107 fold A seed 2: 6791 training windows, 1212 calibration
+    critic [0.6501017057151259, 0.667678277728763, 0.6357696413205677] (25 s)
+    regressions and Recon-FD (73 s)
+  done subject 107 fold A seed 2: 100 episodes (99.7 s)
+  subject 107 fold B seed 2: 7340 training windows, 1381 calibration
+    critic [0.7483405963104321, 0.7688349331807854, 0.5670365532852234] (21 s)
+    regressions and Recon-FD (75 s)
+  done subject 107 fold B seed 2: 100 episodes (100.4 s)
+  subject 107 fold C seed 2: 8163 training windows, 1471 calibration
+    critic [0.7647673743126229, 0.7211745225273021, 0.6196592078623152] (16 s)
+    regressions and Recon-FD (74 s)

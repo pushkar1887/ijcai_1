@@ -1,0 +1,67 @@
+TEP: 4840 training windows from 40 fault-free runs; 1210 calibration; 250 test runs (2 s)
+    critic [0.9716057646335633, 0.988580015026296, 0.990093572843385, 0.979913940304624, 0.9711331193224507, 0.9857441431596202] (33 s)
+    regressions and Recon-FD (65 s)
+  seed 0 schedule 0 (95 s)
+  seed 0 schedule 1 (114 s)
+  TEP seed 0 done (113.6 s)
+    critic [0.9590355850010246, 0.9865938118980944, 0.9869844955945631, 0.9827443480636568, 0.9574673861075064, 0.985173143910935] (23 s)
+    regressions and Recon-FD (48 s)
+  seed 1 schedule 0 (84 s)
+  seed 1 schedule 1 (103 s)
+  TEP seed 1 done (102.6 s)
+    critic [0.9796926439450858, 0.9952981353732668, 0.9949511645379414, 0.9898504200532751, 0.9764961409739772, 0.9919021924731917] (15 s)
+    regressions and Recon-FD (54 s)
+  seed 2 schedule 0 (93 s)
+  seed 2 schedule 1 (110 s)
+  TEP seed 2 done (109.6 s)
+Stage K (plan §U): kill test. Learned density ratio (critic) vs same-encoder regression.
+Every score -> plain conformal log e-value -> per-sensor CUSUM with reset; h swept over 120 values in [0.50, 2000.0].
+FB = alarm events per sensor-hour on CLEAN streams in unseen-regime windows; ID = share of injected episodes whose first alarm is on the faulty sensor alone. For each budget f in {1, 1.8, ..., 100} x the nominal bound b, h*(f) = smallest h with pooled FB <= f there and above; primary = mean ID over the nine.
+
+== PAMAP2: 6 fits, 762 episodes, 1 subjects; budget b = 2.8125 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.253  DET 0.347 | 0.088[163]  0.182[87]  0.269[35]  0.340[12]  0.373[4] | nominal FB 143.169 FBseen 15.625 ID 0.362
+    critic_pairmin   ID 0.288  DET 0.331 | 0.108[76]  0.206[31]  0.295[11]  0.383[3]  0.423[1] | nominal FB 43.120 FBseen 3.149 ID 0.328
+    reg_homo         ID 0.101  DET 0.165 | 0.013[163]  0.050[61]  0.113[22]  0.161[8]  0.189[2] | nominal FB 89.874 FBseen 42.393 ID 0.161
+    reg_hetero       ID 0.147  DET 0.206 | 0.007[284]  0.034[142]  0.142[53]  0.236[17]  0.306[5] | nominal FB 200.097 FBseen 64.196 ID 0.286
+    recon_fd         ID 0.209  DET 0.302 | 0.054[93]  0.123[46]  0.203[17]  0.310[6]  0.370[2] | nominal FB 68.314 FBseen 18.169 ID 0.293
+    pca_rbc          ID 0.142  DET 0.236 | 0.013[187]  0.050[76]  0.131[27]  0.234[9]  0.312[2] | nominal FB 111.434 FBseen 24.467 ID 0.252
+ID by fault family (mean over the nine budgets):
+    critic           drift 0.285  gain 0.045  mimic 0.609  rotation 0.172  saturation 0.047  spikes 0.104  stuck 0.541
+    critic_pairmin   drift 0.291  gain 0.042  mimic 0.762  rotation 0.148  saturation 0.051  spikes 0.115  stuck 0.652
+    reg_homo         drift 0.141  gain 0.133  mimic 0.172  rotation 0.106  saturation 0.011  spikes 0.101  stuck 0.035
+    reg_hetero       drift 0.347  gain 0.086  mimic 0.284  rotation 0.107  saturation 0.036  spikes 0.189  stuck 0.026
+    recon_fd         drift 0.309  gain 0.132  mimic 0.338  rotation 0.109  saturation 0.095  spikes 0.155  stuck 0.335
+    pca_rbc          drift 0.236  gain 0.057  mimic 0.242  rotation 0.107  saturation 0.057  spikes 0.189  stuck 0.127
+ID for episodes mostly inside held-out vs seen activities (mean over budgets); at the 10x budget's h*: FB unseen / FB seen (K-3):
+    critic           held 0.283  seen 0.240  h* 35.1  FB 27.374 / 2.665 = 10.27
+    critic_pairmin   held 0.331  seen 0.271  h* 10.7  FB 27.132 / 1.817 = 14.93
+    reg_homo         held 0.126  seen 0.091  h* 21.6  FB 28.101 / 12.839 = 2.19
+    reg_hetero       held 0.164  seen 0.141  h* 53.3  FB 27.616 / 7.752 = 3.56
+    recon_fd         held 0.228  seen 0.201  h* 17.5  FB 27.132 / 6.177 = 4.39
+    pca_rbc          held 0.144  seen 0.142  h* 26.6  FB 28.101 / 4.845 = 5.80
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): +0.1051 over 1 subjects; one-sided sign-flip p = 0.5
+
+== TEP: 3 fits, 1500 episodes, 250 test runs; budget b = 0.0050 events per sensor-hour
+Mean over the nine matched budgets (1x to 100x b) of ID and plain detection; then the pooled ID at budgets 1x, 3.2x, 10x, 32x, 100x (h* in brackets; '!' = budget not reachable on the grid); then the fixed nominal h = log 1000 (FB unseen, FB seen, ID):
+    critic           ID 0.163  DET 0.336 | 0.009[350]  0.024[174]  0.186[66]  0.293[23]  0.297[7] | nominal FB 0.468 FBseen 0.023 ID 0.297
+    critic_pairmin   ID 0.189  DET 0.259 | 0.012[66]  0.086[25]  0.203[8]  0.298[2]  0.337[0] | nominal FB 0.055 FBseen 0.000 ID 0.219
+    reg_homo         ID 0.188  DET 0.395 | 0.002[656]  0.007[350]  0.165[142]  0.382[50]  0.407[15] | nominal FB 0.904 FBseen 0.033 ID 0.358
+    reg_hetero       ID 0.192  DET 0.397 | 0.000[703]  0.016[350]  0.172[142]  0.397[50]  0.409[14] | nominal FB 0.890 FBseen 0.032 ID 0.367
+    recon_fd         ID 0.167  DET 0.395 | 0.000[703]  0.010[403]  0.083[174]  0.348[66]  0.421[20] | nominal FB 1.165 FBseen 0.022 ID 0.359
+    pca_rbc          ID 0.143  DET 0.390 | 0.000[703]  0.008[570]  0.034[215]  0.302[70]  0.362[22] | nominal FB 1.278 FBseen 0.019 ID 0.288
+    gos_arx          ID 0.146  DET 0.398 | 0.000[703]  0.004[612]  0.038[215]  0.318[76]  0.388[25] | nominal FB 1.382 FBseen 0.017 ID 0.278
+ID by fault family (mean over the nine budgets):
+    critic           bias 0.251  drift 0.143  precision 0.113  stuck 0.148
+    critic_pairmin   bias 0.312  drift 0.158  precision 0.127  stuck 0.163
+    reg_homo         bias 0.330  drift 0.148  precision 0.187  stuck 0.068
+    reg_hetero       bias 0.332  drift 0.155  precision 0.198  stuck 0.064
+    recon_fd         bias 0.205  drift 0.091  precision 0.208  stuck 0.166
+    pca_rbc          bias 0.172  drift 0.124  precision 0.134  stuck 0.145
+    gos_arx          bias 0.177  drift 0.145  precision 0.104  stuck 0.165
+Primary: mean-over-budgets ID(critic) - ID(reg_hetero): -0.0294 over 250 test runs; one-sided sign-flip p = 0.9994
+
+== Primary tests (Holm over K-1 PAMAP2 and K-2 TEP, alpha = 0.05)
+    K-1 pamap2: diff +0.1051, p 0.5, rejects after Holm: False; critic ID >= homoscedastic regression ID: True
+    K-2 tep: diff -0.0294, p 0.9994, rejects after Holm: False; critic ID >= homoscedastic regression ID: False
+Decision rule: 'a learned density ratio beats regression' DOES NOT SURVIVE

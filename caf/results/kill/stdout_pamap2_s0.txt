@@ -1,0 +1,75 @@
+  subject 101 fold A seed 0: 6563 training windows, 1247 calibration
+    critic [0.9384382984278546, 0.969817538033542, 0.9521096019379952] (21 s)
+    regressions and Recon-FD (49 s)
+  done subject 101 fold A seed 0: 127 episodes (79.1 s)
+  subject 101 fold B seed 0: 7323 training windows, 1433 calibration
+    critic [0.9534567752736927, 0.9702350487389997, 0.9682837356323798] (20 s)
+    regressions and Recon-FD (50 s)
+  done subject 101 fold B seed 0: 127 episodes (80.3 s)
+  subject 101 fold C seed 0: 8136 training windows, 1390 calibration
+    critic [0.9562874592412401, 0.9816381139692562, 0.9736913203250349] (23 s)
+    regressions and Recon-FD (55 s)
+  done subject 101 fold C seed 0: 127 episodes (85.1 s)
+  subject 102 fold A seed 0: 6959 training windows, 794 calibration
+    critic [0.9180820892207932, 0.9477821697999479, 0.926041660057484] (22 s)
+    regressions and Recon-FD (52 s)
+  done subject 102 fold A seed 0: 140 episodes (92.4 s)
+  subject 102 fold B seed 0: 7775 training windows, 828 calibration
+    critic [0.9551681486149034, 0.9827723517468319, 0.9722761908095872] (21 s)
+    regressions and Recon-FD (50 s)
+  done subject 102 fold B seed 0: 140 episodes (88.7 s)
+  subject 102 fold C seed 0: 8460 training windows, 1072 calibration
+    critic [0.9418074042102919, 0.9706878968032969, 0.959006564658053] (23 s)
+    regressions and Recon-FD (55 s)
+  done subject 102 fold C seed 0: 140 episodes (93.3 s)
+  subject 103 fold A seed 0: 7170 training windows, 1036 calibration
+    critic [0.9499122329720785, 0.9711291200190814, 0.9576239918904011] (19 s)
+    regressions and Recon-FD (47 s)
+  done subject 103 fold A seed 0: 88 episodes (62.5 s)
+  subject 103 fold B seed 0: 7936 training windows, 1272 calibration
+    critic [0.9745529003995097, 0.9857408973141886, 0.9775356245797239] (22 s)
+    regressions and Recon-FD (52 s)
+  done subject 103 fold B seed 0: 88 episodes (68.1 s)
+  subject 103 fold C seed 0: 8574 training windows, 1276 calibration
+    critic [0.9630261101993888, 0.9767512848733798, 0.9706536639773587] (24 s)
+    regressions and Recon-FD (57 s)
+  done subject 103 fold C seed 0: 88 episodes (72.6 s)
+  subject 104 fold A seed 0: 6670 training windows, 1294 calibration
+    critic [0.9701678654782865, 0.9823313641130507, 0.9733080272999386] (19 s)
+    regressions and Recon-FD (45 s)
+  done subject 104 fold A seed 0: 109 episodes (71.1 s)
+  subject 104 fold B seed 0: 7421 training windows, 1343 calibration
+    critic [0.9718282215663911, 0.9790291791806499, 0.972083814533759] (30 s)
+    regressions and Recon-FD (66 s)
+  done subject 104 fold B seed 0: 109 episodes (94.7 s)
+  subject 104 fold C seed 0: 8069 training windows, 1577 calibration
+    critic [0.9567406226715761, 0.9804606404123317, 0.9720072426675631] (34 s)
+    regressions and Recon-FD (77 s)
+  done subject 104 fold C seed 0: 109 episodes (106.6 s)
+  subject 105 fold A seed 0: 6476 training windows, 1230 calibration
+    critic [0.9628964240861921, 0.9827430762112499, 0.9726789609359507] (28 s)
+    regressions and Recon-FD (69 s)
+  done subject 105 fold A seed 0: 122 episodes (103.4 s)
+  subject 105 fold B seed 0: 7509 training windows, 1184 calibration
+    critic [0.9613612239773557, 0.9805707576241782, 0.9728345850073047] (31 s)
+    regressions and Recon-FD (77 s)
+  done subject 105 fold B seed 0: 122 episodes (112.5 s)
+  subject 105 fold C seed 0: 7893 training windows, 1452 calibration
+    critic [0.9711730376643976, 0.9808846352328696, 0.9758820359872201] (34 s)
+    regressions and Recon-FD (76 s)
+  done subject 105 fold C seed 0: 122 episodes (110.5 s)
+  subject 106 fold A seed 0: 6773 training windows, 997 calibration
+    critic [0.9681270491514663, 0.9845856526449962, 0.98069433978968] (29 s)
+    regressions and Recon-FD (68 s)
+  done subject 106 fold A seed 0: 112 episodes (98.0 s)
+  subject 106 fold B seed 0: 7537 training windows, 1315 calibration
+    critic [0.975316109817982, 0.9834232098194278, 0.974388526652113] (32 s)
+    regressions and Recon-FD (74 s)
+  done subject 106 fold B seed 0: 112 episodes (107.6 s)
+  subject 106 fold C seed 0: 8182 training windows, 1288 calibration
+    critic [0.9741902077466147, 0.9859832519964508, 0.9799896801820918] (35 s)
+    regressions and Recon-FD (75 s)
+  done subject 106 fold C seed 0: 112 episodes (106.7 s)
+  subject 107 fold A seed 0: 6791 training windows, 1212 calibration
+    critic [0.6838790314675032, 0.7080773671426548, 0.6417297051487327] (29 s)
+    regressions and Recon-FD (63 s)

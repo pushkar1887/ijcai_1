@@ -353,6 +353,79 @@ Table 4 (TranAD, SMD): H@100% 0.4981, N@100% 0.4941. These are the last extracte
   - TranAD's F1 without point-adjust is at least 0.2 below its as-is F1, on both datasets.
   - GDN: (a) ≥ (b) and (a) ≥ (c).
 
+### Stage K status: done 2026-12-15. **Kill criterion triggered: the claim "a learned density ratio beats regression" does not survive**
+
+**Run card.**
+- Command: `.venv\Scripts\python -I caf\exp\kill_test.py {tep,pamap2,summary}`; figure `caf\exp\kill_figure.py`; checker `caf\checks\verify_kill.py` (0 BAD).
+- Seeds 0, 1, 2. RTX 4060, up to 4 processes in parallel. TEP about 100 s per seed; PAMAP2 about 2 to 2.5 min per fit (72 fits).
+- Registration and code: commit `c382d54`, made before any full run. Outputs: `caf/results/kill/{summary.txt, summary.json, curves.csv, frontier.png}`, plus per-fit `.npz` files.
+
+**Results.** ID is the mean over the nine matched budgets (1× to 100× the nominal bound). Also shown: plain detection, and false blame at the fixed nominal h = log 1000 in unseen and seen regimes.
+
+| Method | PAMAP2 ID | PAMAP2 DET | PAMAP2 FB at log 1000 (unseen / seen, per IMU-h) | TEP ID | TEP DET | TEP FB at log 1000 (unseen / seen, per group-h) |
+|---|---|---|---|---|---|---|
+| Critic (all partners) | 0.213 | 0.371 | 189.1 / 97.8 | 0.163 | 0.336 | 0.468 / 0.023 |
+| Critic (pairwise min) | **0.249** | 0.332 | 72.2 / 36.3 | 0.189 | 0.259 | **0.055** / 0.000 |
+| Regression, homoscedastic | 0.140 | 0.215 | 120.8 / 71.3 | 0.188 | 0.395 | 0.904 / 0.033 |
+| Regression, heteroscedastic | 0.191 | 0.261 | 143.3 / 74.4 | **0.192** | 0.397 | 0.890 / 0.032 |
+| Recon-FD | 0.207 | 0.353 | 145.0 / 61.0 | 0.167 | 0.395 | 1.165 / 0.022 |
+| PCA reconstruction | 0.155 | 0.281 | 189.6 / 59.4 | 0.143 | 0.390 | 1.278 / 0.019 |
+| GOS-ARX | — | — | — | 0.146 | 0.398 | 1.382 / 0.017 |
+
+The nominal bounds are 2.81 events per IMU-hour (PAMAP2) and 0.005 per group-hour (TEP).
+
+**Verdicts.**
+
+| Criterion | Result | Verdict |
+|---|---|---|
+| K-1 (PAMAP2) | Critic − heteroscedastic regression +0.021; exact sign-flip p = 0.152 (8 subjects) | **Not met** |
+| K-2 (TEP) | −0.029; p = 0.9994 (250 runs) | **Not met** (the regression is better) |
+| Decision rule | Neither rejects | **Does not survive → evaluation-paper framing (U.6 item 8)** |
+| K-3 (mechanism) | FB unseen/seen at the 10× budget: critic 1.83, homoscedastic 1.73, heteroscedastic 2.02 | **Not met** (the homoscedastic regression is below the critic) |
+| K-4 (copula/marginal) | PAMAP2, critic vs heteroscedastic: mimic 0.423 vs 0.315 and rotation 0.226 vs 0.215 (critic higher); gain 0.093 vs 0.201 and drift 0.207 vs 0.280 (regression higher). TEP: bias 0.251 vs 0.332, drift 0.143 vs 0.155 (regression higher) | **Met** on all six |
+| K-5 | TEP: critic 0.163 ≥ PCA 0.143 | Met |
+| K-6 (report only) | Pairwise min beats all partners: PAMAP2 0.249 vs 0.213, TEP 0.189 vs 0.163 | — |
+
+**What it means.**
+1. **The learned-ratio-beats-regression claim is dead as registered.** On TEP the variance-aware regression isolates slightly better. On PAMAP2 the critic is ahead by only 0.02, and the test cannot tell that apart from noise.
+2. **Nobody stays silent on unseen change.** At the nominal threshold, false blame in held-out activities is 25–67× the bound for every method on PAMAP2. It is 11–280× on TEP when models are trained on fault-free runs only (the critic: 94×). X8-5's 0.0001 depended on the critic having seen the process faults, plus Mondrian calibration, tempering and the HMM. FB is also high in *seen* activities of a new person (13–35× on PAMAP2), so the person shift adds to the regime shift.
+3. **What held is the structural prediction.** K-4 is met on all six family comparisons. Dependence tests (critic) see mimic, rotation and stuck faults; they are the only family with stuck ≥ 0.38, against 0.08–0.12 for the regressions. Residual/marginal tests see gain, drift, bias and noise. This is the copula/marginal proposition (U.6 item 4b) confirmed on two fields: the two classes need different tests.
+4. **Not registered as primary, so reported as exploratory:** the pairwise-min critic (ERASE's isolation form) is the best method on PAMAP2 (0.249) and ties the regressions on TEP (0.189 vs 0.192). It also has by far the lowest TEP false blame at the nominal h (0.055).
+
+**Errors and issues.**
+
+| # | Issue | Fix / status |
+|---|---|---|
+| 1 | The 2-epoch smoke showed that a single budget could not be matched (evidence piles up in unseen regimes) | Amended before any full run: nine budgets, h grid to 2000 (recorded above) |
+| 2 | The workers stopped on 2026-12-08 at 05:42 (the machine slept) with 44 of 72 fits saved | Resumed 2026-12-15 (per-fit files, deterministic); keep-awake requested |
+| 3 | K-3's prediction rested on a mechanism (regressions blow up more in unseen regimes) that the data do not show | Reported as not met; no re-run |
+| 4 | Plain conformal (no Mondrian) and no tempering for every method; X8 used both | Deliberate, for a controlled comparison. The absolute false-blame levels are therefore not comparable to X8 |
+
+**Improve.** These follow from the evidence. None is run before the re-analysis.
+- Make the paper about the structure: which fault classes each test family can see (K-4), the ladder, and the codeword limit, with the pairwise-min dependence test plus a marginal test as the composite method.
+- A recording-level threshold (U.6 item 5) is now required: no method reaches the nominal bound in unseen regimes.
+
+### Stage 2 status: done 2026-12-08 (runs 47948202531 and 47948987992, GitHub Actions CPU)
+
+| Repo, data | As run (their protocol) | Paper | Same scores, honest protocol | Verdict |
+|---|---|---|---|---|
+| TranAD, MSL C-1 | P 0.9038, R 1.000, AUC 0.9916, **F1 0.9495** | P 0.9038, R 0.9999, AUC 0.9916, F1 0.9494 | **No point-adjust: F1 0.057** (P 0.23, R 0.03) | Reproduced exactly: the paper's MSL row is one channel, C-1 |
+| TranAD, SMD machine-1-1 | F1 0.950 (P 0.907, R 0.997); H@100% 0.440, N@100% 0.469 | F1 0.9605; H@100% 0.4981 | **No point-adjust: F1 0.288** | F1 reproduced (−0.011). Diagnosis not reproduced (−0.058, outside ±0.05) |
+| GDN, MSL demo (78.3% of test points anomalous) | (a) best-on-test threshold: F1 0.884, AUC 0.621 | — | (b) paper's validation rule: F1 0.208; (c) validation statistics only: **F1 0.885, AUC 0.912** | Runs end to end. Flagging every point gives F1 0.878 |
+
+**Predictions.**
+- TranAD loses ≥ 0.2 F1 without point-adjust: **met** (−0.66 on SMD, −0.89 on MSL).
+- GDN: (a) ≥ (b) is met; (a) ≥ (c) is **not met** (0.884 vs 0.885, a tie). On this demo, normalising with the test set's own statistics *hurts* ranking (AUC 0.62 vs 0.91), because 78% of the test points are anomalies.
+
+**What it means.**
+1. TranAD's headline F1 (≈ 0.95) is almost entirely point-adjust. On the same scores and threshold, plain F1 is 0.06–0.29.
+2. GDN's demo F1 is indistinguishable from flagging everything.
+3. Neither number is a usable reference, which confirms the Stage 1 conclusion: in Stage 3 every method runs under one honest protocol. GDN's real benchmark (SWaT/WADI, paper F1 0.81 and 0.57) waits for iTrust access.
+
+**Errors.** The first GDN job failed on a dependency missing from torch-geometric 1.5.0 (`googledrivedownloader`), and `tee` hid the failure. Fixed by installing the dependency and adding `set -o pipefail`; no GDN code was changed.
+
+**Stop here (per Pushkar, 2026-12-08): joint re-analysis before Stage 3.**
+
 ---
 
 ## 0. Summary
@@ -420,7 +493,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP). **X12-R1 (unit-level LTT):** TEP 0 of 200 violations at coverage 0.40 (was 28 at 0.59); PAMAP2 and Sleep-EDF abstain always: a person-level guarantee needs ≥ 22 calibration units |
 | X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000. **X13-R1 (per-sensor shift augmentation): all three met.** Clean alarms +26% at 200 ms (was 5.6×), isolation at 200 ms 0.68 (was 0.44), accuracy unchanged; costs at 0 ms: isolation 0.75 → 0.69, subject 102 9 → 35 events |
 | X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869). **X14-R1: all three met.** A t₄ clean law fixes the gate: onsets −3.19 bpm [−6.84, −0.45] vs WoLF (carried by subjects 5 and 11); motion-dependent Q was switched off by training. Post hoc: the gain needs the quality prior (flat prior ≈ WoLF). Second round on the same 15 subjects |
-| Next | **Upgrade of 2026-12-08 (§U).** Stages 0, K, 1 and 2 run in sequence, then stop for the joint re-analysis. Earlier "Next" items (3 seeds, X14-R1 fresh data, parity-space related work, 7 pages) are folded into §U.7–U.8 |
+| Next | **Stages 0, K, 1, 2 done (2026-12-15).** Stage K's kill criterion triggered (the learned ratio does not beat a same-encoder regression; nobody stays silent in unseen regimes); K-4 (copula/marginal) met on all six comparisons. Stage 2: TranAD's F1 is point-adjust (0.95 → 0.06–0.29). **Waiting for the joint re-analysis before Stage 3** |
 | Run cards | Every X1–X5 status block now has the exact command, runtime, seed, an errors-and-bugs table (fixed or open) and an "Improve" note |
 | Deadline | **not officially announced** (§13) |
 
@@ -3601,6 +3674,7 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 | 2026-12-07 | Post-hoc analyses added and labelled for X13 (S7 rescored with time-matched cells; per-subject clean alarms) and X14 (gate table, per-subject losses); registered verdicts unchanged | X13's S7 cell counts windows, not seconds (my design error); X13-2's aggregate is 79% subject 108; X14's E6 gate was never checked against HR slew (my design error) |
 | 2026-12-07 | At the user's request: the CinC half of X4 and the options X13-R1, X14-R1, X10-R1, X12-R1, each registered before its run (the original verdicts stand) | X4 CinC: condition 3 met as registered but carried by lead-off; X13-R1: per-sensor shift augmentation fixes clock lag (all met); X14-R1: a t₄ clean law fixes E6 (all met; post hoc, the quality prior is what beats WoLF); X10-R1: per-episode law met on 3 of 4 (TEP undefined as registered, 0.87 post hoc); X12-R1: unit-level LTT valid on TEP, impossible below 22 units |
 | 2026-12-08 | Pushkar judged the plan and runs not good enough; audit in `review/upgradation_doc.md`, reviewed in chat. Approved: kill test first; base papers Dunia & Qin 1998 + Kullaa 2011; GDN as competitor; SWaT/WADI request; PDFs to Drive. Scope: Stages 0, K, 1, 2, then re-analyse | New §U (problems, errors, gaps, new plan). Claude's chat review was wrong on one point: the X8 critic was trained on runs with process faults (the audit was right). Stage K registered; its matched-budget rule amended after the smoke, before any full run |
+| 2026-12-15 | Stages 0, K, 1, 2 done in sequence (Pushkar: "do till stage 2"; GitHub Actions used for third-party code) | Kill test: K-1 +0.021 (p 0.15), K-2 −0.029 → claim dropped, evaluation-paper framing; K-4 met (dependence tests see mimic/rotation/stuck, residual tests see gain/drift/bias). TranAD MSL row reproduced exactly and is one channel with point-adjust; plain F1 0.06 |
 | 2026-12-06 | X6-v1 and X7 done. v0's beat-agreement syndrome dropped after its smoke test (it saw rate, not timing); v1 uses the plan's own PTT Kalman with the own-past alternative. The CinC main claim is not supported; the paper's framing is now a user decision | X6: ERASE = flags-only (+0.37 [−1.86, +2.63], same decision on 731/750); validity holds but c* ≤ 0.5 kills power. X7: physical > task, 2× (PAMAP2) and 4–6× (CinC mimics) |
 | 2026-12-06 | v3.1 adopted (registered rule: V1, V4 and X5 (3, 1, 0) ≥ +3 met); critic + endo (0.8 / 0.2) not adopted (V7 rotation missed by 0.011) | X12b: subject 108 alarms −65%; X3 +1.8 [+0.9, +2.8]; new regression at (3, 2, 0): two faulty sensors clear each other under explaining away + minimum |
 | 2026-12-06 | X12a redesigned before running (scale the e-values by c, chosen by nested LOSO; re-setting h cannot change accuracy); run with X3-R1 and X4-R1. Main variant stays the critic; critic + endo not adopted; X6 registers a robust c rule and a stream-level mismatch check | X12a: 7 of 8 people valid at c*, but one outlier (108, all pairs disagree) forces c = 0.12 and costs detection (0.41 → 0.16); X3 corrupted-stable +2.0 [+0.9, +3.3] survives; endogenous checks: set B −4.0 → −1.7, but rotation −0.10, axis swap −0.06 |
