@@ -567,6 +567,40 @@ Also relevant: DataFix (Barrabes et al., NeurIPS 2023, arXiv 2312.04546) localiz
 
 **Not read.** Kullaa 2013 (paywalled), Ni 2009, Salem 2013 (full text). PDFs of the rest are in `papers/directionA/` (gitignored).
 
+#### Deciding check: can a second cue tell a real local change from a sensor fault? (definitions fixed 2026-12-19 before any output; exploratory, on already-used development data)
+
+**Question.** When a real change moves only one sensor, the count rule (LaRosa, Kullaa, direction A) blames that sensor. Can evidence from inside that sensor, not from agreement between sensors, separate this from a fault on the same sensor? Code: `caf/exp/second_cue.py`.
+
+**Cues left out, with the reason.**
+- *Persistence and return to normal:* our injector chooses when a fault ends, so these would separate the groups by construction.
+- *Abrupt start:* injected faults start at one sample, activities have unlabelled gaps. Same problem.
+- *Known transition:* all PAMAP2 subjects follow the same activity order, so it would only test memory of the protocol.
+
+**Set A (primary): one-sensor changes.**
+- *Real:* check 1's changes A to B that move exactly one sensor m (PAMAP2 24; TEP 55 process-fault runs at the 2 h horizon). Same thresholds as check 1.
+- *Faults, matched:* same subject, same sensor, injected while A continues. Pre-block = windows -40 to -25 of the bout, post-block = its last 16 windows, fault from window -24 to the end of the bout. 7 families (Stage K's), 10 draws each, in physical units. TEP: same group, on fault-free test runs 1-50, from onset to the end, 4 families, 10 draws.
+- *Kept only if confusable:* exactly one sensor moved, and it is m. The kept share per family is reported.
+
+**Cues, all computed on the blamed sensor's post-block only.** Each is scaled by clean data of the other subjects so that 1 = the 99% point of clean blocks.
+- **C0, size (control):** how far the sensor moved. If this alone separates, the injected faults are simply bigger.
+- **C1, known pattern:** mean distance to the 5 nearest clean blocks of the same sensor from other subjects (level and motion of each signal).
+- **C2, self-consistency:** PAMAP2: five physical checks inside one IMU (gravity magnitude; gyro vs turning of gravity; noise floor; clipping; spikes), largest one. TEP: largest of noise loss, noise gain, and one gauge leaving the rest of its own group.
+- **C3:** the larger of C1 and C2.
+- Two versions: **unseen** (activity B removed from the clean library; TEP: that process-fault type removed) is the one that counts. **Seen** keeps it.
+
+**Measure.** Win rate = probability that the fault scores higher than its matched real change (0.5 = no information), averaged over draws, cases, then families. Bootstrap over subjects (PAMAP2) or process-fault types (TEP). Three cues are tested, so intervals are 98.3%.
+**Placebo.** The same win rate for the *unfaulted* continuation of A against the real change. Far below 0.5 means the cue fires on the real change itself.
+
+**Reading (per domain, unseen version).**
+- **Works:** mean win rate at least 0.80, lower limit above 0.70, at least 5 of 7 families (TEP 3 of 4) at 0.70 or more, and better than C0 (lower limit of the difference above 0).
+- **Partly:** not "works", but lower limit above 0.50 and at least 2 families at 0.80 or more. The cue is then usable for those families, with "cannot tell" for the rest.
+- **No:** otherwise. The core is then the "cannot tell" outcome.
+- Also reported: at score > 1, the share of real changes blamed and of faults caught.
+
+**Set B (descriptive, no verdict): two-sensor changes.** Real: PAMAP2's 23 changes that move exactly two sensors; the odd one out is the third. Faults: injected on each sensor at the 30 changes that move all three, kept if the faulty sensor is the only one that did not move. Reported: how often the peer contrast of movement picks the odd one out in the real changes, how many faults can look like this at all, and the pooled win rate if at least 10 are kept.
+
+**Expected before running.** C2 should catch gain, stuck, saturation and spikes, be weak on drift, and be blind to mimic and rotation (a rotated IMU obeys the same physics). C1 should fire on unseen activities.
+
 ---
 
 ## 0. Summary
