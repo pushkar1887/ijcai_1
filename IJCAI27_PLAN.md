@@ -91,7 +91,7 @@ When a multimodal stream changes, did a sensor break or did the world change? A 
 ### U.4 The gap in prior work
 
 **What is known.**
-- **Estimate each sensor from the others.** Separating sensor faults from real change this way exists, but only as linear, single-modality, residual-based methods: Chow & Willsky 1984; Dunia, Qin, Edgar & McAvoy 1996; Dunia & Qin 1998; Kullaa 2011; Darvishi et al. 2021.
+- **Estimate each sensor from the others.** *(Corrected 2026-12-19: LaRosa et al. 2022 do this with CNN predictors; see "Closest papers read".)* Separating sensor faults from real change this way exists, but only as linear, single-modality, residual-based methods: Chow & Willsky 1984; Dunia, Qin, Edgar & McAvoy 1996; Dunia & Qin 1998; Kullaa 2011; Darvishi et al. 2021.
 - **Learned per-sensor attribution.** GDN (AAAI 2021) scores forecast residuals, which also move when the regime moves.
 - **Per-sample modality weighting.** QMF, PDF and TMC have no isolation and no memory.
 - **Benchmarks.** SensorFault-Bench excludes process changes.
@@ -499,18 +499,64 @@ Pushkar requested evaluating other papers and using measured gaps to build a met
 
 | Paper (venue and DOI checked) | Why it matters for direction A | Read? |
 |---|---|---|
-| Lau & Tay 2019, IEEE TSP, 10.1109/tsp.2019.2939080 | **Closest theory.** Detect a critical change while ignoring a nuisance change; GLR CuSum. One stream; no sensor isolation | Abstract, introduction and model |
+| Lau & Tay 2019, IEEE TSP, 10.1109/tsp.2019.2939080 | **Closest theory.** Detect a critical change while ignoring a nuisance change; GLR CuSum. One stream; no sensor isolation | Through the test statistic (§III); proofs not read |
 | Chen, Zuo, Veeravalli & Towsley 2024, Asilomar, 10.1109/ieeeconf60004.2024.10942912 | "Confusing change": S-CuSum and J-CuSum. One stream; all three distributions known | Abstract, model, main theorems |
-| Krishnamachari & Iyengar 2004, IEEE Trans. Computers, 10.1109/tc.2004.1261832 | **Closest idea.** Event vs sensor fault in sensor networks | Title only |
-| Rognvaldsson et al. 2017, Data Min. Knowl. Discov., 10.1007/s10618-017-0538-6 | Vehicle fleet self-monitoring; likely precedent for peer comparison | Title only |
-| Weston et al. 2008, ADAC, 10.1007/s11634-008-0021-8 | Peer group analysis for fraud; likely precedent for peer-relative scores | Title only |
-| Xie & Siegmund 2013, Ann. Statist., 10.1214/13-aos1094 | Change affecting an unknown subset of sensors | Title only |
-| Dayanik, Goulding & Poor 2008, Math. Oper. Res., 10.1287/moor.1070.0307 | Joint detection and identification of a change | Title only |
-| Tartakovsky 2021, IEEE TIT, 10.1109/tit.2021.3064344 | Joint detection and identification, general models | Title only |
-| Kullaa 2013, MSSP, 10.1016/j.ymssp.2013.05.007 | Detection, identification and quantification of sensor faults | Title only |
-| Ni et al. 2009, ACM TOSN, 10.1145/1525856.1525863 | Sensor fault taxonomy | Title only |
+| Krishnamachari & Iyengar 2004, IEEE Trans. Computers, 10.1109/tc.2004.1261832 | Event vs sensor fault in sensor networks; neighbour vote on binary readings | Model, main theorem, limits |
+| Rognvaldsson et al. 2017, Data Min. Knowl. Discov., 10.1007/s10618-017-0538-6 | Vehicle fleet self-monitoring; precedent for peer comparison (confirmed) | Method and main results |
+| Weston et al. 2008, ADAC, 10.1007/s11634-008-0021-8 | Peer group analysis for fraud; precedent for peer-relative scores (confirmed) | Abstract only |
+| Xie & Siegmund 2013, Ann. Statist., 10.1214/13-aos1094 | Change affecting an unknown subset of sensors; streams independent | Abstract and model |
+| Dayanik, Goulding & Poor 2008, Math. Oper. Res., 10.1287/moor.1070.0307 | Joint detection and identification of a change; i.i.d., finite known alternatives | Abstract and introduction |
+| Tartakovsky 2021, IEEE TIT, 10.1109/tit.2021.3064344 | Joint detection and identification, general models; independent streams | Abstract, introduction, model |
+| Kullaa 2013, MSSP, 10.1016/j.ymssp.2013.05.007 | Detection, identification and quantification of sensor faults; Gaussian, linear | Abstract only (paywalled) |
+| Ni et al. 2009, ACM TOSN, 10.1145/1525856.1525863 | Sensor fault taxonomy | Title only (download failed) |
 
-**Novelty risk.** Neither "compare with peers" nor "ignore a nuisance change" is new alone. The candidate gap is their combination: learned scores, unknown distributions, several sensors, isolation of the faulty one, and a stated limit when a real change is local. This must be confirmed by reading the title-only papers.
+**Novelty risk.** Neither "compare with peers" nor "ignore a nuisance change" is new alone. The candidate gap is their combination: learned scores, unknown distributions, several sensors, isolation of the faulty one, and a stated limit when a real change is local. This must be confirmed by reading the title-only papers. **Updated the same day after reading: see the next section. The idea as stated is taken.**
+
+#### Closest papers read: is direction A new? (2026-12-19)
+
+**Verdict. No, not as stated.** "One sensor moves = sensor fault, several move = the world changed" is published, including with learned predictors, a nested test and a guarantee. What is still open, in the papers read, is the hard part: real, never-seen changes; real changes that hit one sensor; and false-blame control when they happen.
+
+**The papers that matter most.**
+
+| Paper | What it already does | What it does not do | Read |
+|---|---|---|---|
+| **LaRosa et al. 2022**, IEEE SPL, 10.1109/lsp.2022.3193903 | **Direction A, nearly word for word.** Exactly one sensor deviates = data anomaly; two or more = process anomaly. CNN predictors on sensor groups, nested test, reliability theorem | Needs predictors that stay accurate and one clean group in every process change. Tested on one simulator with 10 anomalies; no false-alarm rate | Full |
+| **Suhr, Kaltenpoth & Vreeken**, NeurIPS 2026, arXiv 2601.23026 | Separates measurement errors from mechanism changes; identifiability theorem; shows the two cannot be told apart at sink nodes | Needs a causal graph; i.i.d. tabular samples; no streams | Main text |
+| **Kulinski, Bagchi & Inouye**, NeurIPS 2020, arXiv 2107.06929 | Names the shifted sensors with learned conditional tests | With the real time order kept, the time-aware versions localize at no more than 11.1% precision and 3.8% recall on all three datasets. The authors leave natural vs adversarial shift open | Main text |
+| **Wang, Lu & Wang 2026**, Sensors, 10.3390/s26154986 | Normal / sensor-local / process on UCI HAR wearables, from cross-channel residuals | Trained on injected fault labels; process faults are injected shocks. False-alarm rate on UCI HAR: **0.77** | Method, results, limits |
+| **Kullaa 2011**, MSSP, 10.1016/j.ymssp.2011.05.017 | Sensor fault vs structural damage vs environment: faults are local, damage is global; likelihood-ratio test | Gaussian, linear | Abstract only, through a search index (paywalled) |
+| Qin & Guiver 2003, patent US 6,594,620 | If all structured residuals are affected, it is likely a process change, not a sensor fault | Linear model | The section on process changes |
+| Krishnamachari & Iyengar 2004 | Faults are uncorrelated across sensors, events are correlated | Binary readings, fixed threshold; errors concentrate at the event boundary | Model, main theorem, limits |
+| Rognvaldsson et al. 2017; Weston et al. 2008 | Compare each unit with its peers, which removes shared seasonal change | One unit against a fleet (19 buses); the authors say their p-values do not hold as false-alarm guarantees | See above |
+| Lau & Tay 2019; Chen et al. 2024 | Ignore a nuisance change with a guarantee | One stream; known distributions (Lau & Tay also treat a parametrized post-change family) | See above |
+| Sun, Blum & Venkitasubramaniam 2025, arXiv 2502.12086 | Local "measurement" vs spreading "cyber" anomalies, Neural ODE | Retrains on the anomalous data; simulated systems | Definitions and method overview |
+| Jensen et al. 2026, arXiv 2609.16314 (preprint) | Cross-modal reconstruction that stays robust in unseen operating conditions | Detects faults; no sensor-vs-world decision found in the text | Introduction, partial method |
+
+Also relevant: DataFix (Barrabes et al., NeurIPS 2023, arXiv 2312.04546) localizes shifted features with discriminators, so **a learned critic for localization is not new either** (tabular, not online). Salem et al. 2013 (10.1109/icc.2013.6655254) separates sensor fault from patient anomaly with regression, the ICU version of our question (abstract only).
+
+**What we can no longer claim.** The one-vs-many rule; learned cross-sensor residuals for it; peer subtraction; ignoring a nuisance change; "some cases cannot be told apart" as a general statement.
+
+**What looks open (in the papers read; not a proof that nobody did it).**
+1. **Real changes never seen in training.** LaRosa's theorem assumes the predictors stay accurate. Kulinski fails on real time order. Wang injects the process class. Nobody read here reports false blame on real, unseen changes.
+2. **Real changes that hit one sensor.** LaRosa's definition rules them out. In check 1 they are 31% of detected PAMAP2 changes (24 of 77).
+3. **Online false-blame control** with unknown distributions, dependent sensors and new people.
+
+**Our own data against LaRosa's condition.** Of 77 detected PAMAP2 changes, 24 (31%) move one sensor, which their rule would call a sensor fault; 30 (39%) move all three, which leaves no clean group; only 23 (30%) fit. Caveat: check 1 measures movement before vs after, not deviation from a predictor, so this is an indication, not a test of their method.
+
+**What it means for the method.** The contribution cannot be the local-vs-shared rule. It has to be what happens where that rule breaks: a decision with three outcomes (blame, do not blame, cannot tell) that holds its false-blame rate on real unseen changes.
+
+**Proposed next (needs Pushkar's go).**
+1. Add LaRosa's rule and Kulinski's score test as baselines. They are closer to us than GDN and TranAD.
+2. One deciding check before any design: can any second cue (persistence, return to normal, known-transition pattern, level and motion limits) separate the one-sensor real changes from injected one-sensor faults on the same sensor? If yes, that cue is the method's core. If no, the honest core is the "cannot tell" outcome and its measured cost.
+
+**Errors.**
+
+| # | Issue | Status |
+|---|---|---|
+| 1 | The prior-work list missed LaRosa 2022, Kulinski 2020, Suhr 2026 and Wang 2026 | Added. The plan had no search on "sensor vs process anomaly", the field's own name for the problem |
+| 2 | U.4 says separating faults from real change exists "only as linear, single-modality, residual-based methods" | Wrong: LaRosa uses CNN predictors |
+
+**Not read.** Dunia & Qin 1998, Kullaa 2011 and 2013 (full texts paywalled; ScienceDirect showed a bot check, not bypassed), Ni 2009, Salem 2013 (full text). PDFs of the rest are in `papers/directionA/` (gitignored).
 
 ---
 
@@ -579,7 +625,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP). **X12-R1 (unit-level LTT):** TEP 0 of 200 violations at coverage 0.40 (was 28 at 0.59); PAMAP2 and Sleep-EDF abstain always: a person-level guarantee needs ≥ 22 calibration units |
 | X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000. **X13-R1 (per-sensor shift augmentation): all three met.** Clean alarms +26% at 200 ms (was 5.6×), isolation at 200 ms 0.68 (was 0.44), accuracy unchanged; costs at 0 ms: isolation 0.75 → 0.69, subject 102 9 → 35 events |
 | X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869). **X14-R1: all three met.** A t₄ clean law fixes the gate: onsets −3.19 bpm [−6.84, −0.45] vs WoLF (carried by subjects 5 and 11); motion-dependent Q was switched off by training. Post hoc: the gain needs the quality prior (flat prior ≈ WoLF). Second round on the same 15 subjects |
-| Next | **Stages 0, K, 1, 2 done (2026-12-15).** Stage K's kill criterion triggered (the learned ratio does not beat a same-encoder regression; nobody stays silent in unseen regimes); K-4 (copula/marginal) met on all six comparisons. Stage 2: TranAD's F1 is point-adjust (0.95 → 0.06–0.29). **Waiting for the joint re-analysis before Stage 3** |
+| Next | **Stages 0, K, 1, 2 done (2026-12-15).** Stage K's kill criterion triggered (the learned ratio does not beat a same-encoder regression; nobody stays silent in unseen regimes); K-4 (copula/marginal) met on all six comparisons. Stage 2: TranAD's F1 is point-adjust (0.95 → 0.06–0.29). **2026-12-19:** direction A checked and the closest papers read: the local-vs-shared rule is already published (LaRosa et al. 2022). Open: real unseen changes, one-sensor real changes, false-blame control. **Waiting for Pushkar's go on the deciding check** |
 | Run cards | Every X1–X5 status block now has the exact command, runtime, seed, an errors-and-bugs table (fixed or open) and an "Improve" note |
 | Deadline | **not officially announced** (§13) |
 
@@ -3761,6 +3807,7 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 | 2026-12-07 | At the user's request: the CinC half of X4 and the options X13-R1, X14-R1, X10-R1, X12-R1, each registered before its run (the original verdicts stand) | X4 CinC: condition 3 met as registered but carried by lead-off; X13-R1: per-sensor shift augmentation fixes clock lag (all met); X14-R1: a t₄ clean law fixes E6 (all met; post hoc, the quality prior is what beats WoLF); X10-R1: per-episode law met on 3 of 4 (TEP undefined as registered, 0.87 post hoc); X12-R1: unit-level LTT valid on TEP, impossible below 22 units |
 | 2026-12-08 | Pushkar judged the plan and runs not good enough; audit in `review/upgradation_doc.md`, reviewed in chat. Approved: kill test first; base papers Dunia & Qin 1998 + Kullaa 2011; GDN as competitor; SWaT/WADI request; PDFs to Drive. Scope: Stages 0, K, 1, 2, then re-analyse | New §U (problems, errors, gaps, new plan). Claude's chat review was wrong on one point: the X8 critic was trained on runs with process faults (the audit was right). Stage K registered; its matched-budget rule amended after the smoke, before any full run |
 | 2026-12-15 | Stages 0, K, 1, 2 done in sequence (Pushkar: "do till stage 2"; GitHub Actions used for third-party code) | Kill test: K-1 +0.021 (p 0.15), K-2 −0.029 → claim dropped, evaluation-paper framing; K-4 met (dependence tests see mimic/rotation/stuck, residual tests see gain/drift/bias). TranAD MSL row reproduced exactly and is one channel with point-adjust; plain F1 0.06 |
+| 2026-12-19 | Direction A checks run; closest papers read (Pushkar: "Read closest papers") | Peer contrast helps, false blame stays 19-97x the bound. The one-sensor-vs-many rule is taken (LaRosa 2022; Kullaa 2011), so novelty must come from where it breaks |
 | 2026-12-06 | X6-v1 and X7 done. v0's beat-agreement syndrome dropped after its smoke test (it saw rate, not timing); v1 uses the plan's own PTT Kalman with the own-past alternative. The CinC main claim is not supported; the paper's framing is now a user decision | X6: ERASE = flags-only (+0.37 [−1.86, +2.63], same decision on 731/750); validity holds but c* ≤ 0.5 kills power. X7: physical > task, 2× (PAMAP2) and 4–6× (CinC mimics) |
 | 2026-12-06 | v3.1 adopted (registered rule: V1, V4 and X5 (3, 1, 0) ≥ +3 met); critic + endo (0.8 / 0.2) not adopted (V7 rotation missed by 0.011) | X12b: subject 108 alarms −65%; X3 +1.8 [+0.9, +2.8]; new regression at (3, 2, 0): two faulty sensors clear each other under explaining away + minimum |
 | 2026-12-06 | X12a redesigned before running (scale the e-values by c, chosen by nested LOSO; re-setting h cannot change accuracy); run with X3-R1 and X4-R1. Main variant stays the critic; critic + endo not adopted; X6 registers a robust c rule and a stream-level mismatch check | X12a: 7 of 8 people valid at c*, but one outlier (108, all pairs disagree) forces c = 0.12 and costs detection (0.41 → 0.16); X3 corrupted-stable +2.0 [+0.9, +3.3] survives; endogenous checks: set B −4.0 → −1.7, but rotation −0.10, axis swap −0.06 |
