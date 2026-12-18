@@ -435,6 +435,17 @@ Pushkar requested evaluating other papers and using measured gaps to build a met
 * **Low-false-alarm objective failed.** The clean-selected threshold gave 0.171875 false alarms per group-hour against a 0.005 target. At the strictest matched budget, 5 of the 6 correct first alarms out of 420 also earned credit on the unmodified paired run. This is group-level isolation with end-of-window timestamps. The Stage K numbers use a different protocol.
 * First scoring attempt preceded completion of seed 2. The final score tables include every planned fit. All 11 transfer and Stage K tests passed. Next isolate the contribution of peer subtraction on each individual score and test localized process changes with paired controls. No new superiority or novelty claim.
 
+### Direction A checks (definitions fixed 2026-12-19 before any output; exploratory, on already-used development data)
+
+**Why.** Pushkar asked for a method paper. Direction A tests a *local* change (one sensor leaves its peers) against a *shared* one (the sensors move together). Three cheap checks come before any method design. Code: `caf/exp/local_shared.py`.
+
+**Correction.** Stage K saved only alarm counts, not per-window scores, so checks 2 and 3 need a refit: Stage K's own code, seed 0 on PAMAP2 (24 fits) and seeds 0-2 on TEP. Each refit is compared with the saved Stage K counts.
+
+- **Check 1: how many sensors does a real change move?** A sensor moved if its before/after distance exceeds the 95% quantile of the same distance when nothing changed. PAMAP2: activity changes (the 8 windows after each change are skipped). TEP: 20 process faults x 10 runs, 2 h / 8 h / to the end. CinC: true vs false alarms, ECG / ABP / PLETH. Direction A needs most real changes to move at least 2 sensors.
+- **Check 2: peer-relative scores.** Each score minus the median of the other sensors' scores at the same time, against the same score without it: critic, heteroscedastic regression, marginal (level and two-sided motion, the TEP pilot's recipe).
+- **Check 3: combination.** Mean of the two e-values: pairwise-min critic + peer-relative marginal, against each part alone and the heteroscedastic regression.
+- **Reading.** Stage K's matched-budget ID. New: the same episodes scored on the unmodified stream ("null" credit), and net ID = ID - null. Cluster bootstrap over 8 subjects (PAMAP2) or simulation index (TEP). No claim is tested here.
+
 ---
 
 ## 0. Summary
