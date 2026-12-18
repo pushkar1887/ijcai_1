@@ -1,0 +1,512 @@
+{
+ "pamap2": {
+  "n": 97,
+  "by_count": [
+   0.20618556701030927,
+   0.24742268041237114,
+   0.23711340206185566,
+   0.30927835051546393
+  ],
+  "shared_given_any": 0.6883116883116883,
+  "n_any": 77,
+  "per_sensor": [
+   0.5154639175257731,
+   0.5567010309278351,
+   0.5773195876288659
+  ],
+  "null": {
+   "n": 590,
+   "by_count": [
+    0.8796610169491526,
+    0.09661016949152543,
+    0.015254237288135594,
+    0.00847457627118644
+   ],
+   "shared_given_any": 0.19718309859154928,
+   "n_any": 71,
+   "per_sensor": [
+    0.05084745762711865,
+    0.05084745762711865,
+    0.05084745762711865
+   ]
+  },
+  "thr": [
+   1.9223469495773315,
+   1.6530194282531738,
+   1.3223254680633545
+  ],
+  "sensors": [
+   "hand",
+   "chest",
+   "ankle"
+  ],
+  "single": [
+   {
+    "subject": 101,
+    "change": "descending_stairs -> ascending_stairs",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 101,
+    "change": "descending_stairs -> walking",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 102,
+    "change": "standing -> ironing",
+    "sensor": "hand"
+   },
+   {
+    "subject": 102,
+    "change": "ironing -> vacuum_cleaning",
+    "sensor": "chest"
+   },
+   {
+    "subject": 102,
+    "change": "descending_stairs -> ascending_stairs",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 103,
+    "change": "lying -> sitting",
+    "sensor": "hand"
+   },
+   {
+    "subject": 103,
+    "change": "sitting -> standing",
+    "sensor": "hand"
+   },
+   {
+    "subject": 103,
+    "change": "ironing -> vacuum_cleaning",
+    "sensor": "chest"
+   },
+   {
+    "subject": 103,
+    "change": "descending_stairs -> walking",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 104,
+    "change": "sitting -> standing",
+    "sensor": "hand"
+   },
+   {
+    "subject": 104,
+    "change": "standing -> ironing",
+    "sensor": "hand"
+   },
+   {
+    "subject": 104,
+    "change": "ironing -> vacuum_cleaning",
+    "sensor": "chest"
+   },
+   {
+    "subject": 104,
+    "change": "descending_stairs -> ascending_stairs",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 104,
+    "change": "walking -> nordic_walking",
+    "sensor": "hand"
+   },
+   {
+    "subject": 105,
+    "change": "standing -> ironing",
+    "sensor": "hand"
+   },
+   {
+    "subject": 105,
+    "change": "ironing -> vacuum_cleaning",
+    "sensor": "chest"
+   },
+   {
+    "subject": 105,
+    "change": "walking -> nordic_walking",
+    "sensor": "hand"
+   },
+   {
+    "subject": 105,
+    "change": "running -> rope_jumping",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 107,
+    "change": "ironing -> vacuum_cleaning",
+    "sensor": "chest"
+   },
+   {
+    "subject": 107,
+    "change": "walking -> nordic_walking",
+    "sensor": "hand"
+   },
+   {
+    "subject": 108,
+    "change": "sitting -> standing",
+    "sensor": "ankle"
+   },
+   {
+    "subject": 108,
+    "change": "ironing -> vacuum_cleaning",
+    "sensor": "chest"
+   },
+   {
+    "subject": 108,
+    "change": "walking -> cycling",
+    "sensor": "hand"
+   },
+   {
+    "subject": 108,
+    "change": "cycling -> nordic_walking",
+    "sensor": "hand"
+   }
+  ]
+ },
+ "tep": {
+  "2 h": {
+   "n": 200,
+   "by_count": [
+    0.175,
+    0.275,
+    0.07,
+    0.06,
+    0.05,
+    0.05,
+    0.32
+   ],
+   "shared_given_any": 0.6666666666666666,
+   "n_any": 165,
+   "per_sensor": [
+    0.435,
+    0.655,
+    0.49,
+    0.505,
+    0.5,
+    0.38
+   ],
+   "null": {
+    "n": 50,
+    "by_count": [
+     0.82,
+     0.1,
+     0.02,
+     0.02,
+     0.04,
+     0.0,
+     0.0
+    ],
+    "shared_given_any": 0.4444444444444444,
+    "n_any": 9,
+    "per_sensor": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "mean_groups_by_fault": {
+    "1": 6.0,
+    "2": 5.9,
+    "3": 0.5,
+    "4": 1.5,
+    "5": 6.0,
+    "6": 6.0,
+    "7": 6.0,
+    "8": 4.9,
+    "9": 0.6,
+    "10": 1.0,
+    "11": 1.5,
+    "12": 5.5,
+    "13": 3.5,
+    "14": 1.5,
+    "15": 0.5,
+    "16": 1.2,
+    "17": 1.4,
+    "18": 1.6,
+    "19": 2.6,
+    "20": 1.6
+   }
+  },
+  "8 h": {
+   "n": 200,
+   "by_count": [
+    0.095,
+    0.185,
+    0.125,
+    0.09,
+    0.04,
+    0.0,
+    0.465
+   ],
+   "shared_given_any": 0.7955801104972375,
+   "n_any": 181,
+   "per_sensor": [
+    0.49,
+    0.775,
+    0.695,
+    0.635,
+    0.58,
+    0.48
+   ],
+   "null": {
+    "n": 50,
+    "by_count": [
+     0.8,
+     0.1,
+     0.04,
+     0.06,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "shared_given_any": 0.5,
+    "n_any": 10,
+    "per_sensor": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "mean_groups_by_fault": {
+    "1": 6.0,
+    "2": 6.0,
+    "3": 0.4,
+    "4": 1.4,
+    "5": 6.0,
+    "6": 6.0,
+    "7": 6.0,
+    "8": 6.0,
+    "9": 0.6,
+    "10": 2.6,
+    "11": 1.5,
+    "12": 6.0,
+    "13": 6.0,
+    "14": 1.6,
+    "15": 0.4,
+    "16": 1.8,
+    "17": 2.2,
+    "18": 6.0,
+    "19": 3.4,
+    "20": 3.2
+   }
+  },
+  "to the end": {
+   "n": 200,
+   "by_count": [
+    0.095,
+    0.115,
+    0.075,
+    0.055,
+    0.075,
+    0.03,
+    0.555
+   ],
+   "shared_given_any": 0.8729281767955801,
+   "n_any": 181,
+   "per_sensor": [
+    0.58,
+    0.845,
+    0.755,
+    0.75,
+    0.675,
+    0.605
+   ],
+   "null": {
+    "n": 50,
+    "by_count": [
+     0.84,
+     0.08,
+     0.0,
+     0.04,
+     0.04,
+     0.0,
+     0.0
+    ],
+    "shared_given_any": 0.5,
+    "n_any": 8,
+    "per_sensor": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "mean_groups_by_fault": {
+    "1": 6.0,
+    "2": 6.0,
+    "3": 0.5,
+    "4": 1.4,
+    "5": 6.0,
+    "6": 6.0,
+    "7": 6.0,
+    "8": 6.0,
+    "9": 0.9,
+    "10": 5.7,
+    "11": 1.9,
+    "12": 6.0,
+    "13": 6.0,
+    "14": 2.0,
+    "15": 1.1,
+    "16": 4.6,
+    "17": 3.0,
+    "18": 6.0,
+    "19": 4.5,
+    "20": 4.6
+   }
+  },
+  "groups": [
+   "feed",
+   "reactor",
+   "separator",
+   "stripper",
+   "compressor_purge",
+   "analysers"
+  ]
+ },
+ "cinc": {
+  "roles": [
+   "ECG",
+   "ABP",
+   "PLETH"
+  ],
+  "usable": 741,
+  "true_alarms": {
+   "n": 294,
+   "by_count": [
+    0.7857142857142857,
+    0.20068027210884354,
+    0.013605442176870748,
+    0.0
+   ],
+   "shared_given_any": 0.06349206349206349,
+   "n_any": 63,
+   "per_sensor": [
+    0.1292517006802721,
+    0.027210884353741496,
+    0.07142857142857142
+   ]
+  },
+  "false_alarms": {
+   "n": 447,
+   "by_count": [
+    0.767337807606264,
+    0.21700223713646533,
+    0.015659955257270694,
+    0.0
+   ],
+   "shared_given_any": 0.0673076923076923,
+   "n_any": 104,
+   "per_sensor": [
+    0.17225950782997762,
+    0.026845637583892617,
+    0.049217002237136466
+   ]
+  },
+  "null": {
+   "n": 743,
+   "by_count": [
+    0.9084791386271871,
+    0.08209959623149395,
+    0.009421265141318977,
+    0.0
+   ],
+   "shared_given_any": 0.10294117647058823,
+   "n_any": 68,
+   "per_sensor": [
+    0.047106325706594884,
+    0.016150740242261104,
+    0.03768506056527591
+   ]
+  },
+  "by_type": {
+   "Asystole": {
+    "n": 22,
+    "by_count": [
+     0.6363636363636364,
+     0.36363636363636365,
+     0.0,
+     0.0
+    ],
+    "shared_given_any": 0.0,
+    "n_any": 8,
+    "per_sensor": [
+     0.36363636363636365,
+     0.0,
+     0.0
+    ]
+   },
+   "Bradycardia": {
+    "n": 46,
+    "by_count": [
+     0.6956521739130435,
+     0.2826086956521739,
+     0.021739130434782608,
+     0.0
+    ],
+    "shared_given_any": 0.07142857142857142,
+    "n_any": 14,
+    "per_sensor": [
+     0.2826086956521739,
+     0.021739130434782608,
+     0.021739130434782608
+    ]
+   },
+   "Tachycardia": {
+    "n": 131,
+    "by_count": [
+     0.7557251908396947,
+     0.2366412213740458,
+     0.007633587786259542,
+     0.0
+    ],
+    "shared_given_any": 0.03125,
+    "n_any": 32,
+    "per_sensor": [
+     0.0916030534351145,
+     0.030534351145038167,
+     0.1297709923664122
+    ]
+   },
+   "Ventricular_Tachycardia": {
+    "n": 89,
+    "by_count": [
+     0.9325842696629213,
+     0.06741573033707865,
+     0.0,
+     0.0
+    ],
+    "shared_given_any": 0.0,
+    "n_any": 6,
+    "per_sensor": [
+     0.033707865168539325,
+     0.011235955056179775,
+     0.02247191011235955
+    ]
+   },
+   "Ventricular_Flutter_Fib": {
+    "n": 6,
+    "by_count": [
+     0.5,
+     0.16666666666666666,
+     0.3333333333333333,
+     0.0
+    ],
+    "shared_given_any": 0.6666666666666666,
+    "n_any": 3,
+    "per_sensor": [
+     0.3333333333333333,
+     0.3333333333333333,
+     0.16666666666666666
+    ]
+   }
+  }
+ }
+}

@@ -293,7 +293,8 @@ def check1(log):
 
 # --------------------------------------------------------------------------------------------- checks 2 and 3
 METHODS = ("critic", "critic_peer", "pairmin", "reg_hetero", "reg_hetero_peer", "marg", "marg_peer",
-           "pairmin+marg", "pairmin+marg_peer")
+           "pairmin+marg", "pairmin+marg_peer",
+           "critic_peer+marg_peer")                    # last one post hoc, added after the first summary
 
 
 def method_le(raw, pair, cal, calpair):
@@ -305,6 +306,7 @@ def method_le(raw, pair, cal, calpair):
         le[name + "_peer"] = kt.cle(*peer(s, c), seed=10 * (k + 1))
     for m in ("marg", "marg_peer"):
         le["pairmin+" + m] = np.logaddexp(le["pairmin"], le[m]) - LOG2
+    le["critic_peer+marg_peer"] = np.logaddexp(le["critic_peer"], le["marg_peer"]) - LOG2
     return np.stack([le[m] for m in METHODS])
 
 
@@ -365,7 +367,9 @@ def score_cmd(part, log):
 
 CONTRASTS = (("critic_peer", "critic"), ("reg_hetero_peer", "reg_hetero"), ("marg_peer", "marg"),            # check 2
              ("pairmin+marg_peer", "pairmin"), ("pairmin+marg_peer", "marg_peer"),                           # check 3
-             ("pairmin+marg_peer", "pairmin+marg"), ("pairmin+marg_peer", "reg_hetero"))
+             ("pairmin+marg_peer", "pairmin+marg"), ("pairmin+marg_peer", "reg_hetero"),
+             ("critic_peer+marg_peer", "critic_peer"), ("critic_peer+marg_peer", "marg_peer"),               # post hoc
+             ("critic_peer+marg_peer", "reg_hetero"))
 
 
 def summary(log):
@@ -401,14 +405,17 @@ def summary(log):
                      f"{r['fb_unseen_x']:>12.1f}{r['fb_seen_x']:>10.1f}   " + " ".join(f"{f} {v:.2f}" for f, v in fm.items()))
         rng = np.random.default_rng(731)
         boot = rng.integers(0, len(U), (20000, len(U)))
-        L.append("Paired differences in ID [95% cluster bootstrap], clusters above zero; then the same for net ID:")
+        w = np.array([(unit == u).sum() for u in U], float)              # clusters weighted by their episodes: on TEP
+        wb = w[boot] / w[boot].sum(1, keepdims=True)                    # indices 11-50 hold fault-free runs only
+        L.append("Paired differences in ID [95% cluster bootstrap, episode-weighted]; then the same for net ID; clusters above zero:")
         for a, c in CONTRASTS:
             d, dn = per[a][:, 0] - per[c][:, 0], (per[a][:, 0] - per[a][:, 1]) - (per[c][:, 0] - per[c][:, 1])
-            q, qn = np.quantile(d[boot].mean(1), (0.025, 0.975)), np.quantile(dn[boot].mean(1), (0.025, 0.975))
-            js[ds]["contrasts"][f"{a} - {c}"] = dict(ID=float(d.mean()), ci=q.tolist(), pos=int((d > 0).sum()), n=len(U),
-                                                    net=float(dn.mean()), net_ci=qn.tolist(), net_pos=int((dn > 0).sum()))
-            L.append(f"  {a + ' - ' + c:<38} {d.mean():+.3f} [{q[0]:+.3f}, {q[1]:+.3f}] {(d > 0).sum()}/{len(U)}   "
-                     f"net {dn.mean():+.3f} [{qn[0]:+.3f}, {qn[1]:+.3f}] {(dn > 0).sum()}/{len(U)}")
+            q, qn = (np.quantile((x[boot] * wb).sum(1), (0.025, 0.975)) for x in (d, dn))
+            m, mn = float((d * w).sum() / w.sum()), float((dn * w).sum() / w.sum())
+            js[ds]["contrasts"][f"{a} - {c}"] = dict(ID=m, ci=q.tolist(), pos=int((d > 0).sum()), n=len(U),
+                                                    net=mn, net_ci=qn.tolist(), net_pos=int((dn > 0).sum()))
+            L.append(f"  {a + ' - ' + c:<38} {m:+.3f} [{q[0]:+.3f}, {q[1]:+.3f}]   "
+                     f"net {mn:+.3f} [{qn[0]:+.3f}, {qn[1]:+.3f}] {(dn > 0).sum()}/{len(U)}")
         L.append("")
     (OUT / "summary.txt").write_text("\n".join(L), encoding="utf-8")
     (OUT / "summary.json").write_text(json.dumps(js, indent=1), encoding="utf-8")

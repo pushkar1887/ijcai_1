@@ -446,6 +446,72 @@ Pushkar requested evaluating other papers and using measured gaps to build a met
 - **Check 3: combination.** Mean of the two e-values: pairwise-min critic + peer-relative marginal, against each part alone and the heteroscedastic regression.
 - **Reading.** Stage K's matched-budget ID. New: the same episodes scored on the unmodified stream ("null" credit), and net ID = ID - null. Cluster bootstrap over 8 subjects (PAMAP2) or simulation index (TEP). No claim is tested here.
 
+#### Direction A checks: status, done 2026-12-19 (exploratory)
+
+**Run card.** `.venv\Scripts\python -I caf\exp\local_shared.py {dump-tep, dump-pamap, check1, score, summary}`; checker `caf\checks\verify_local_shared.py`; results `caf/results/local_shared/`. Definitions committed first (`4668279`).
+
+**Check 1. How many sensors does a real change move?**
+
+| Domain | Changes | None detected | One sensor | Two or more | Two or more, of the detected |
+|---|---|---|---|---|---|
+| PAMAP2 (3 IMUs) | 97 activity changes | 21% | 25% | 55% | 69% |
+| TEP (6 groups), first 2 h | 200 fault runs | 18% | 28% | 55% | 67% |
+| TEP, first 8 h | 200 | 10% | 19% | 72% | 80% |
+| TEP, to the end | 200 | 10% | 12% | 79% | 87% |
+| CinC, true alarms | 294 | 79% | 20% | 1% | 6% |
+
+- Most detected PAMAP2 and TEP changes are shared, but about a third start local. PAMAP2's one-sensor changes repeat by type: standing to ironing and walking to Nordic walking (hand), ironing to vacuuming (chest), descending stairs to walking or ascending (ankle).
+- CinC is inconclusive. The detector misses 79% of true alarms, and true and false alarms look alike (20% vs 22% one-sensor). Its beat-count features over 12 s are too weak. Not tuned afterwards.
+
+**Checks 2 and 3.** ID = Stage K's matched-budget isolation. Null = the same credit on the unmodified stream. Net = ID - null. FB = false blame in unseen regimes at h = log 1000, as a multiple of the bound.
+
+| Score | PAMAP2 ID | null | net | FB | TEP ID | null | net | FB |
+|---|---|---|---|---|---|---|---|---|
+| Critic | 0.222 | 0.088 | 0.134 | 68x | 0.162 | 0.050 | 0.112 | 94x |
+| Critic, peer-relative | 0.363 | 0.146 | **0.217** | 19x | 0.226 | 0.080 | 0.147 | 43x |
+| Critic, pairwise min | 0.260 | 0.078 | 0.182 | 26x | 0.189 | 0.059 | 0.129 | 11x |
+| Heteroscedastic regression | 0.198 | 0.120 | 0.078 | 51x | 0.191 | 0.046 | 0.145 | 178x |
+| Regression, peer-relative | 0.243 | 0.165 | 0.078 | 37x | 0.233 | 0.061 | 0.172 | 97x |
+| Marginal | 0.184 | 0.094 | 0.090 | 46x | 0.248 | 0.036 | 0.212 | 166x |
+| Marginal, peer-relative | 0.258 | 0.147 | 0.111 | 36x | 0.322 | 0.055 | **0.268** | 88x |
+| Pairwise min + marginal peer | 0.298 | 0.118 | 0.179 | 39x | 0.320 | 0.054 | 0.266 | 78x |
+| Critic peer + marginal peer (post hoc) | 0.344 | 0.150 | 0.194 | 35x | 0.310 | 0.057 | 0.253 | 92x |
+
+- **Check 2: supported, with a limit.** The peer contrast raises ID for all three scores on both datasets. Net ID: critic +0.083 [+0.068, +0.104] on PAMAP2 and +0.034 [+0.026, +0.045] on TEP; marginal +0.021 and +0.056; regression 0.000 on PAMAP2 and +0.027 on TEP. False blame falls 1.3-3.6x but stays 19-97x the bound.
+- **Check 3: not supported as stated.** The planned combination never beats its better part: PAMAP2 net -0.003 vs pairwise min, TEP -0.001 vs marginal peer. What it buys is robustness: the best single score differs by domain (critic on PAMAP2, marginal on TEP), and the combination is near the top in both and beats the regression in both (net +0.102 and +0.121).
+- **Still blind:** gain (net <= 0.12), saturation and spikes (about 0) on PAMAP2.
+
+**Errors.**
+
+| # | Issue | Status |
+|---|---|---|
+| 1 | Claude said checks 2 and 3 could use saved scores; Stage K kept only alarm counts | Refitted |
+| 2 | **Stage K's ID has no placebo control.** Unmodified PAMAP2 streams earn 40% of the critic's credit and 61% of the regression's | Stage K's verdict stands as registered. Every later stage reports net ID |
+| 3 | The first paired table weighted TEP's simulation indices equally; 40 of 50 hold only fault-free runs | Found because it disagreed with the pooled gap; now episode-weighted, and the checker tests the identity |
+| 4 | The checker's 95% refit-agreement limit fails on PAMAP2 (s108_C 90.1%, median 98.3%); GPU non-determinism | Left as a failure. Mean ID per method differs from Stage K seed 0 by at most 0.0003 |
+| 5 | Claude said the TEP pilot's second block was never opened | Wrong: commit `730a139` opened and reported it. Process-fault test runs 21-50 remain unused; fault-free runs 1-50 are used |
+
+**Improve.** Peer contrast is worth keeping but is not a solution. The open problem is now narrower: *local* real changes, and calibration across people (FB is also 11-32x in seen activities).
+
+#### Papers: Drive folder and missing prior work (2026-12-19)
+
+**Drive folder:** 49 PDFs, numbered 01-58 with gaps (31, 33, 34, 36-39, 50, 57 absent). **Not there:** Dunia & Qin 1998, Kullaa 2011, GDN, TranAD and everything below.
+
+| Paper (venue and DOI checked) | Why it matters for direction A | Read? |
+|---|---|---|
+| Lau & Tay 2019, IEEE TSP, 10.1109/tsp.2019.2939080 | **Closest theory.** Detect a critical change while ignoring a nuisance change; GLR CuSum. One stream; no sensor isolation | Abstract, introduction and model |
+| Chen, Zuo, Veeravalli & Towsley 2024, Asilomar, 10.1109/ieeeconf60004.2024.10942912 | "Confusing change": S-CuSum and J-CuSum. One stream; all three distributions known | Abstract, model, main theorems |
+| Krishnamachari & Iyengar 2004, IEEE Trans. Computers, 10.1109/tc.2004.1261832 | **Closest idea.** Event vs sensor fault in sensor networks | Title only |
+| Rognvaldsson et al. 2017, Data Min. Knowl. Discov., 10.1007/s10618-017-0538-6 | Vehicle fleet self-monitoring; likely precedent for peer comparison | Title only |
+| Weston et al. 2008, ADAC, 10.1007/s11634-008-0021-8 | Peer group analysis for fraud; likely precedent for peer-relative scores | Title only |
+| Xie & Siegmund 2013, Ann. Statist., 10.1214/13-aos1094 | Change affecting an unknown subset of sensors | Title only |
+| Dayanik, Goulding & Poor 2008, Math. Oper. Res., 10.1287/moor.1070.0307 | Joint detection and identification of a change | Title only |
+| Tartakovsky 2021, IEEE TIT, 10.1109/tit.2021.3064344 | Joint detection and identification, general models | Title only |
+| Kullaa 2013, MSSP, 10.1016/j.ymssp.2013.05.007 | Detection, identification and quantification of sensor faults | Title only |
+| Ni et al. 2009, ACM TOSN, 10.1145/1525856.1525863 | Sensor fault taxonomy | Title only |
+
+**Novelty risk.** Neither "compare with peers" nor "ignore a nuisance change" is new alone. The candidate gap is their combination: learned scores, unknown distributions, several sensors, isolation of the faulty one, and a stated limit when a real change is local. This must be confirmed by reading the title-only papers.
+
 ---
 
 ## 0. Summary

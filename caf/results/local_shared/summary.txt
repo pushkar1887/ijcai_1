@@ -1,0 +1,47 @@
+== pamap2: 24 fits, 2820 episodes, 8 clusters; bound 2.8125 false blames per sensor-hour
+method                   ID   null    net  ID@1x  ID@10x  FBunseen/b  FBseen/b   net ID by family
+critic                0.222  0.088  0.134  0.068   0.239        68.1      32.4   drift 0.12 gain 0.01 mimic 0.35 rotation 0.15 saturation 0.03 spikes 0.02 stuck 0.30
+critic_peer           0.363  0.146  0.217  0.140   0.388        19.0      11.5   drift 0.19 gain 0.01 mimic 0.61 rotation 0.23 saturation 0.06 spikes 0.03 stuck 0.46
+pairmin               0.260  0.078  0.182  0.071   0.276        26.4      12.3   drift 0.15 gain 0.00 mimic 0.56 rotation 0.14 saturation 0.03 spikes 0.02 stuck 0.43
+reg_hetero            0.198  0.120  0.078  0.032   0.213        51.3      27.4   drift 0.19 gain 0.07 mimic 0.20 rotation 0.09 saturation -0.05 spikes 0.05 stuck 0.01
+reg_hetero_peer       0.243  0.165  0.078  0.048   0.269        37.3      27.3   drift 0.17 gain 0.09 mimic 0.20 rotation 0.10 saturation -0.06 spikes 0.07 stuck -0.02
+marg                  0.184  0.094  0.090  0.031   0.182        46.3      24.6   drift 0.14 gain 0.09 mimic -0.00 rotation 0.00 saturation -0.04 spikes 0.01 stuck 0.43
+marg_peer             0.258  0.147  0.111  0.049   0.275        35.6      22.0   drift 0.16 gain 0.12 mimic 0.02 rotation 0.00 saturation -0.04 spikes 0.00 stuck 0.51
+pairmin+marg          0.251  0.089  0.162  0.046   0.276        47.2      21.5   drift 0.17 gain 0.07 mimic 0.38 rotation 0.07 saturation -0.01 spikes 0.01 stuck 0.48
+pairmin+marg_peer     0.298  0.118  0.179  0.051   0.332        39.0      19.9   drift 0.19 gain 0.10 mimic 0.39 rotation 0.08 saturation -0.02 spikes 0.01 stuck 0.54
+critic_peer+marg_peer  0.344  0.150  0.194  0.079   0.388        34.8      20.4   drift 0.20 gain 0.11 mimic 0.42 rotation 0.12 saturation -0.00 spikes 0.01 stuck 0.53
+Paired differences in ID [95% cluster bootstrap, episode-weighted]; then the same for net ID; clusters above zero:
+  critic_peer - critic                   +0.141 [+0.105, +0.180]   net +0.083 [+0.068, +0.104] 8/8
+  reg_hetero_peer - reg_hetero           +0.045 [+0.031, +0.061]   net +0.000 [-0.008, +0.008] 4/8
+  marg_peer - marg                       +0.074 [+0.054, +0.094]   net +0.021 [+0.014, +0.027] 8/8
+  pairmin+marg_peer - pairmin            +0.038 [+0.018, +0.063]   net -0.003 [-0.027, +0.021] 5/8
+  pairmin+marg_peer - marg_peer          +0.039 [+0.017, +0.055]   net +0.068 [+0.045, +0.089] 8/8
+  pairmin+marg_peer - pairmin+marg       +0.046 [+0.030, +0.065]   net +0.017 [+0.004, +0.030] 6/8
+  pairmin+marg_peer - reg_hetero         +0.100 [+0.065, +0.132]   net +0.102 [+0.074, +0.128] 8/8
+  critic_peer+marg_peer - critic_peer    -0.018 [-0.034, -0.002]   net -0.023 [-0.042, -0.006] 1/8
+  critic_peer+marg_peer - marg_peer      +0.086 [+0.062, +0.104]   net +0.083 [+0.056, +0.106] 8/8
+  critic_peer+marg_peer - reg_hetero     +0.147 [+0.116, +0.176]   net +0.117 [+0.090, +0.141] 8/8
+
+== tep: 3 fits, 1500 episodes, 50 clusters; bound 0.0050 false blames per sensor-hour
+method                   ID   null    net  ID@1x  ID@10x  FBunseen/b  FBseen/b   net ID by family
+critic                0.162  0.050  0.112  0.009   0.185        93.5       4.7   bias 0.20 drift 0.08 precision 0.07 stuck 0.10
+critic_peer           0.226  0.080  0.147  0.013   0.287        43.3       3.0   bias 0.27 drift 0.10 precision 0.10 stuck 0.12
+pairmin               0.189  0.059  0.129  0.012   0.202        11.0       0.0   bias 0.26 drift 0.09 precision 0.07 stuck 0.10
+reg_hetero            0.191  0.046  0.145  0.000   0.162       178.2       6.5   bias 0.28 drift 0.10 precision 0.14 stuck 0.03
+reg_hetero_peer       0.233  0.061  0.172  0.013   0.299        97.0       5.7   bias 0.32 drift 0.12 precision 0.18 stuck 0.04
+marg                  0.248  0.036  0.212  0.002   0.226       166.2       4.6   bias 0.30 drift 0.10 precision 0.19 stuck 0.28
+marg_peer             0.322  0.055  0.268  0.016   0.418        88.0       2.7   bias 0.35 drift 0.14 precision 0.25 stuck 0.35
+pairmin+marg          0.248  0.040  0.208  0.003   0.211       144.9       1.8   bias 0.30 drift 0.10 precision 0.18 stuck 0.27
+pairmin+marg_peer     0.320  0.054  0.266  0.015   0.417        77.6       0.6   bias 0.35 drift 0.15 precision 0.23 stuck 0.36
+critic_peer+marg_peer  0.310  0.057  0.253  0.015   0.409        91.7       2.5   bias 0.35 drift 0.14 precision 0.22 stuck 0.32
+Paired differences in ID [95% cluster bootstrap, episode-weighted]; then the same for net ID; clusters above zero:
+  critic_peer - critic                   +0.064 [+0.053, +0.077]   net +0.034 [+0.026, +0.045] 47/50
+  reg_hetero_peer - reg_hetero           +0.042 [+0.029, +0.057]   net +0.027 [+0.019, +0.039] 44/50
+  marg_peer - marg                       +0.074 [+0.065, +0.089]   net +0.056 [+0.047, +0.071] 48/50
+  pairmin+marg_peer - pairmin            +0.131 [+0.103, +0.181]   net +0.137 [+0.112, +0.182] 49/50
+  pairmin+marg_peer - marg_peer          -0.002 [-0.010, +0.006]   net -0.001 [-0.007, +0.005] 13/50
+  pairmin+marg_peer - pairmin+marg       +0.072 [+0.062, +0.088]   net +0.058 [+0.050, +0.074] 50/50
+  pairmin+marg_peer - reg_hetero         +0.130 [+0.113, +0.157]   net +0.121 [+0.108, +0.149] 50/50
+  critic_peer+marg_peer - critic_peer    +0.084 [+0.064, +0.116]   net +0.106 [+0.088, +0.137] 47/50
+  critic_peer+marg_peer - marg_peer      -0.012 [-0.022, -0.003]   net -0.014 [-0.026, -0.003] 14/50
+  critic_peer+marg_peer - reg_hetero     +0.120 [+0.106, +0.145]   net +0.108 [+0.095, +0.134] 50/50
