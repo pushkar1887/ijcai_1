@@ -601,6 +601,65 @@ Also relevant: DataFix (Barrabes et al., NeurIPS 2023, arXiv 2312.04546) localiz
 
 **Expected before running.** C2 should catch gain, stuck, saturation and spikes, be weak on drift, and be blind to mimic and rotation (a rotated IMU obeys the same physics). C1 should fire on unseen activities.
 
+#### Deciding check: status, done 2026-12-19 (exploratory)
+
+**Run card.** `.venv\Scripts\python -I caf\exp\second_cue.py {run, summary}`, about 80 s on CPU. Checker `caf\checks\verify_second_cue.py`: 0 BAD, 36 rows rebuilt from the raw recordings to 1e-15. Tests `caf/tests/test_second_cue.py`. Results `caf/results/second_cue/`. Definitions committed first (`7a27f0a`).
+
+**Verdict. PAMAP2: partly. TEP: no.** On wearables, checks inside one IMU recover most of what the count rule gets wrong, for faults that break its physics. On TEP no cue works.
+
+**Win rate, unseen version** (fault scores above its matched real change; 0.5 = no information; 98.3% intervals).
+
+| Cue | PAMAP2 | vs C0 | Verdict | TEP | Verdict |
+|---|---|---|---|---|---|
+| C0 size (control) | 0.711 [0.561, 0.835] | | partly | 0.445 [0.197, 0.787] | no |
+| C1 known pattern | 0.594 [0.521, 0.672] | -0.116 | partly | 0.572 [0.396, 0.823] | no |
+| **C2 self-consistency** | **0.812 [0.731, 0.874]** | +0.102 [-0.014, +0.212] | **partly** | 0.558 [0.345, 0.801] | no |
+| C3 larger of both | 0.789 [0.701, 0.874] | +0.078 | partly | 0.548 [0.332, 0.807] | no |
+
+- C2 meets every "works" condition on PAMAP2 except one: its gain over plain size is not established (the interval touches 0).
+- With the new activity in the clean library, C2 reaches 0.846 and "works" (real changes blamed 8%). The seen version does not count for the claim.
+
+**C2 on PAMAP2, at score > 1.** The count rule blames all 24 one-sensor changes by construction. C2 blames 5 (21%); clean continuations 1 of 23 (4%).
+
+| Fault | stuck | gain | saturation | spikes | drift | mimic | rotation |
+|---|---|---|---|---|---|---|---|
+| Confusable faults caught | 100% | 100% | 100% | 95% | 84% | **7%** | **7%** |
+| Win rate | 1.00 | 0.92 | 1.00 | 0.89 | 0.91 | 0.53 | 0.45 |
+
+- **Remaining false blame has a cause:** 4 of the 5 are Nordic walking on the hand (probably pole strikes, read as spikes); the fifth is rope jumping (gyro check, 1.17).
+- **Mimic and rotation are the "cannot tell" cases,** as expected: both obey the physics of a healthy IMU.
+- **C1 (known pattern) fails for the reason we care about:** it fires on new activities. This is the same weakness as the regression and Kullaa's method.
+
+**TEP.** Real one-group changes are mostly reactor faults (4, 11, 14, 17) that leave the normal range further than the injected faults, so C2 blames 87% of them. The TEP version has no physics in it, only statistics inside a group. Some of the 55 cases are probably not real movement: single runs of faults 3, 9 and 15, which are known to be nearly undetectable.
+
+**Set B (PAMAP2's 23 two-sensor changes).** The peer contrast of movement picks the healthy odd one out in 14 of 23 (61%), so the Dunia & Qin risk is real on our data. C2 on that sensor blames 2 of 23 (9%). Of 6,300 injected faults, 598 can look like this (mimic 289, saturation 221, gain 76, rotation 11, spikes 1); pooled win rate of C2 0.71.
+
+**Limits.**
+- Only 24 real changes from 7 people, in 10 kinds of transition.
+- Injected stuck and saturation repeat exact sample values, which makes the clipping check easy. Real faults may not.
+- The size control is itself informative (0.71): part of any separation is that injected faults are larger.
+- Scores use a 16-window block (about 22 s), not an online alarm.
+
+**Errors.**
+
+| # | Issue | Status |
+|---|---|---|
+| 1 | "From onset to the end" would have stretched TEP drift ramps over 40 h | Clarified before the run: Stage K's 4-12 h ramps, which cover the 2 h horizon |
+| 2 | Claude expected C2 to be weak on drift | Wrong: 84% caught, through the gravity check |
+| 3 | One of 24 cases has no matched fault (bout shorter than 40 windows) | Kept in the real-change counts, not in the win rates |
+| 4 | An edit script emptied this plan file before writing | Restored from the last commit; nothing lost |
+
+**What it means for the method.** Two kinds of evidence, with different blind spots:
+1. agreement between sensors finds that something is off and where;
+2. self-consistency inside the suspect sensor decides blame or no blame;
+3. when the suspect obeys its own physics, the answer is "cannot tell", not "fault".
+
+This is a wearables result. It supports wearables as the primary domain; TEP would need real process equations.
+
+**Next (needs Pushkar's go).**
+1. Novelty check on self-consistency: IMU self-calibration from gravity is an established topic, so the claim can only be the combination and its false-blame behaviour. Not searched yet.
+2. Then design the method and test it on fresh data. PAMAP2 cannot confirm it: it has now been used to choose the cue.
+
 ---
 
 ## 0. Summary
@@ -668,7 +727,7 @@ The syndrome is blind to world changes by construction, and it sees every fault 
 | X12 (guarantees) | **done 2026-12-07; P9 holds only under exchangeability.** Clean alarms within 2 × bound on TEP (0.0×) and Sleep-EDF (0.7×), not on PAMAP2 for any syndrome (critic 2.6×, z 11.6×, Kalman 83.5×). Mondrian calibration cuts alarms 10× under real TEP process faults. LTT holds on window splits (0 / 0 / 15 of 200) and fails on subject splits (84 / 28 / 84, extended grid). Decoder beliefs saturate (10–18% of "≥ 0.99" answers wrong on PAMAP2 and TEP). **X12-R1 (unit-level LTT):** TEP 0 of 200 violations at coverage 0.40 (was 28 at 0.59); PAMAP2 and Sleep-EDF abstain always: a person-level guarantee needs ≥ 22 calibration units |
 | X13 (sensitivity) | **done 2026-12-07; X13-1 not met (S7 only).** Temperature, Δ, critic width and 10% label noise move accuracy ≤ 2.1 points (refit floor 1.3). Window 5.12 s: +5.2 after changes with matched cells, detection 0.39 → 0.22. [FLAG] A 50-ms inter-IMU lag doubles clean alarms on typical subjects; ≥ 100 ms cuts isolation 0.71 → 0.53 (100 ms) → 0.44 (200 ms). The e^-h bound holds at h ≤ log 100, fails from log 1000. **X13-R1 (per-sensor shift augmentation): all three met.** Clean alarms +26% at 200 ms (was 5.6×), isolation at 200 ms 0.68 (was 0.44), accuracy unchanged; costs at 0 ms: isolation 0.75 → 0.69, subject 102 9 → 35 events |
 | X14 (PPG-DaLiA, stretch) | **done 2026-12-07; X14-1 and X14-2 not met.** E6 + quality 17.62 bpm vs WoLF 14.95 (onsets +2.90 [−1.46, +7.40]): E6's Gaussian-vs-uniform gate shuts beyond ~12 bpm and loses lock at exercise onsets. Quality-only ties WoLF (15.15). A2 violated (AUROC 0.869). **X14-R1: all three met.** A t₄ clean law fixes the gate: onsets −3.19 bpm [−6.84, −0.45] vs WoLF (carried by subjects 5 and 11); motion-dependent Q was switched off by training. Post hoc: the gain needs the quality prior (flat prior ≈ WoLF). Second round on the same 15 subjects |
-| Next | **Stages 0, K, 1, 2 done (2026-12-15).** Stage K's kill criterion triggered (the learned ratio does not beat a same-encoder regression; nobody stays silent in unseen regimes); K-4 (copula/marginal) met on all six comparisons. Stage 2: TranAD's F1 is point-adjust (0.95 → 0.06–0.29). **2026-12-19:** direction A checked and the closest papers read: the local-vs-shared rule is already published (LaRosa et al. 2022). Open: real unseen changes, one-sensor real changes, false-blame control. **Waiting for Pushkar's go on the deciding check** |
+| Next | **Stages 0, K, 1, 2 done (2026-12-15).** Stage K's kill criterion triggered (the learned ratio does not beat a same-encoder regression; nobody stays silent in unseen regimes); K-4 (copula/marginal) met on all six comparisons. Stage 2: TranAD's F1 is point-adjust (0.95 → 0.06–0.29). **2026-12-19:** direction A checked and the closest papers read: the local-vs-shared rule is already published (LaRosa et al. 2022). Open: real unseen changes, one-sensor real changes, false-blame control. **Deciding check done:** self-consistency inside the IMU separates real one-sensor changes from most faults on PAMAP2 ("partly"), not from mimic or rotation; nothing works on TEP. **Waiting for Pushkar's go on the novelty check and method design** |
 | Run cards | Every X1–X5 status block now has the exact command, runtime, seed, an errors-and-bugs table (fixed or open) and an "Improve" note |
 | Deadline | **not officially announced** (§13) |
 
@@ -3851,6 +3910,7 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 | 2026-12-08 | Pushkar judged the plan and runs not good enough; audit in `review/upgradation_doc.md`, reviewed in chat. Approved: kill test first; base papers Dunia & Qin 1998 + Kullaa 2011; GDN as competitor; SWaT/WADI request; PDFs to Drive. Scope: Stages 0, K, 1, 2, then re-analyse | New §U (problems, errors, gaps, new plan). Claude's chat review was wrong on one point: the X8 critic was trained on runs with process faults (the audit was right). Stage K registered; its matched-budget rule amended after the smoke, before any full run |
 | 2026-12-15 | Stages 0, K, 1, 2 done in sequence (Pushkar: "do till stage 2"; GitHub Actions used for third-party code) | Kill test: K-1 +0.021 (p 0.15), K-2 −0.029 → claim dropped, evaluation-paper framing; K-4 met (dependence tests see mimic/rotation/stuck, residual tests see gain/drift/bias). TranAD MSL row reproduced exactly and is one channel with point-adjust; plain F1 0.06 |
 | 2026-12-19 | Direction A checks run; closest papers read (Pushkar: "Read closest papers") | Peer contrast helps, false blame stays 19-97x the bound. The one-sensor-vs-many rule is taken (LaRosa 2022; Kullaa 2011), so novelty must come from where it breaks |
+| 2026-12-19 | Deciding check run (Pushkar: "Run the check") | PAMAP2 partly: C2 win 0.812, real changes blamed 100% -> 21%, mimic and rotation invisible. TEP no. Points to a method with two kinds of evidence and a "cannot tell" outcome, on wearables |
 | 2026-12-06 | X6-v1 and X7 done. v0's beat-agreement syndrome dropped after its smoke test (it saw rate, not timing); v1 uses the plan's own PTT Kalman with the own-past alternative. The CinC main claim is not supported; the paper's framing is now a user decision | X6: ERASE = flags-only (+0.37 [−1.86, +2.63], same decision on 731/750); validity holds but c* ≤ 0.5 kills power. X7: physical > task, 2× (PAMAP2) and 4–6× (CinC mimics) |
 | 2026-12-06 | v3.1 adopted (registered rule: V1, V4 and X5 (3, 1, 0) ≥ +3 met); critic + endo (0.8 / 0.2) not adopted (V7 rotation missed by 0.011) | X12b: subject 108 alarms −65%; X3 +1.8 [+0.9, +2.8]; new regression at (3, 2, 0): two faulty sensors clear each other under explaining away + minimum |
 | 2026-12-06 | X12a redesigned before running (scale the e-values by c, chosen by nested LOSO; re-setting h cannot change accuracy); run with X3-R1 and X4-R1. Main variant stays the critic; critic + endo not adopted; X6 registers a robust c rule and a stream-level mismatch check | X12a: 7 of 8 people valid at c*, but one outlier (108, all pairs disagree) forces c = 0.12 and costs detection (0.41 → 0.16); X3 corrupted-stable +2.0 [+0.9, +3.3] survives; endogenous checks: set B −4.0 → −1.7, but rotation −0.10, axis swap −0.06 |
