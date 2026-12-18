@@ -131,7 +131,7 @@ When a multimodal stream changes, did a sensor break or did the world change? A 
   - The off-topic papers listed in the audit's §6.
   - The preprints MCCF, Abrardo et al., Universality of e-detectors and online selective conformal.
   - Jensen et al. get one line as concurrent work.
-- **To acquire.** First Dunia & Qin 1998 and Kullaa 2011; then Li-Mark-Clifford 2008, Yang 2021, Feng 2023, Plešinger 2016 and Au-Yeung 2019.
+- **To acquire.** ~~Dunia & Qin 1998 and Kullaa 2011~~ (received and read 2026-12-19); Li-Mark-Clifford 2008, Yang 2021, Feng 2023, Plešinger 2016 and Au-Yeung 2019.
 
 ### U.6 What changes
 
@@ -287,8 +287,8 @@ No full-run number had been seen.
 | TranAD, `imperial-qore/TranAD` | `7ffb98d` (2023-09-13) | BSD-3 | 796 MB | Python 3.7/3.8, torch 1.8.1, dgl | SMD, SMAP/MSL, a small SWaT subset (`series.json`), NAB, UCR, MBA, MSDS, synthetic | `main.py --model --dataset --retrain` |
 
 - Clones live in `external/`, which is git-ignored. They are read locally and run only on GitHub Actions.
-- Dunia & Qin has no official code. It is implemented as PCA reconstruction (`fit_pca` and `pca_stats` in `caf/exp/x08_tep.py`), to be checked against the PDF when it arrives.
-- Pending with Pushkar: the iTrust SWaT/WADI request, and the Dunia & Qin and Kullaa PDFs.
+- Dunia & Qin has no official code. It is implemented as PCA reconstruction (`fit_pca` and `pca_stats` in `caf/exp/x08_tep.py`), to be checked against the PDF when it arrives. *(Checked 2026-12-19: equations match; component selection differs.)*
+- Pending with Pushkar: the iTrust SWaT/WADI request. (Dunia & Qin and Kullaa PDFs received 2026-12-19.)
 
 ### Stage 1 status: paper-vs-code cards, done 2026-12-08
 
@@ -524,7 +524,8 @@ Pushkar requested evaluating other papers and using measured gaps to build a met
 | **Suhr, Kaltenpoth & Vreeken**, NeurIPS 2026, arXiv 2601.23026 | Separates measurement errors from mechanism changes; identifiability theorem; shows the two cannot be told apart at sink nodes | Needs a causal graph; i.i.d. tabular samples; no streams | Main text |
 | **Kulinski, Bagchi & Inouye**, NeurIPS 2020, arXiv 2107.06929 | Names the shifted sensors with learned conditional tests | With the real time order kept, the time-aware versions localize at no more than 11.1% precision and 3.8% recall on all three datasets. The authors leave natural vs adversarial shift open | Main text |
 | **Wang, Lu & Wang 2026**, Sensors, 10.3390/s26154986 | Normal / sensor-local / process on UCI HAR wearables, from cross-channel residuals | Trained on injected fault labels; process faults are injected shocks. False-alarm rate on UCI HAR: **0.77** | Method, results, limits |
-| **Kullaa 2011**, MSSP, 10.1016/j.ymssp.2011.05.017 | Sensor fault vs structural damage vs environment: faults are local, damage is global; likelihood-ratio test | Gaussian, linear | Abstract only, through a search index (paywalled) |
+| **Kullaa 2011**, MSSP, 10.1016/j.ymssp.2011.05.017 | Sensor fault vs structural damage vs environment: faults are local, damage is global; likelihood-ratio test; remove the suspect sensor and re-test the rest | Gaussian, linear. Says itself that a novel environment raises false alarms and is hard to tell from damage | Full (PDF from Pushkar) |
+| **Dunia & Qin 1998**, Control Eng. Practice, 10.1016/s0967-0661(98)00027-6 | Process and sensor faults as directions in one PCA model; conditions for when two faults cannot be told apart | Linear, near steady state; needs the direction of each process fault; the boiler case study tests sensor faults only | Full (PDF from Pushkar) |
 | Qin & Guiver 2003, patent US 6,594,620 | If all structured residuals are affected, it is likely a process change, not a sensor fault | Linear model | The section on process changes |
 | Krishnamachari & Iyengar 2004 | Faults are uncorrelated across sensors, events are correlated | Binary readings, fixed threshold; errors concentrate at the event boundary | Model, main theorem, limits |
 | Rognvaldsson et al. 2017; Weston et al. 2008 | Compare each unit with its peers, which removes shared seasonal change | One unit against a fleet (19 buses); the authors say their p-values do not hold as false-alarm guarantees | See above |
@@ -546,8 +547,8 @@ Also relevant: DataFix (Barrabes et al., NeurIPS 2023, arXiv 2312.04546) localiz
 **What it means for the method.** The contribution cannot be the local-vs-shared rule. It has to be what happens where that rule breaks: a decision with three outcomes (blame, do not blame, cannot tell) that holds its false-blame rate on real unseen changes.
 
 **Proposed next (needs Pushkar's go).**
-1. Add LaRosa's rule and Kulinski's score test as baselines. They are closer to us than GDN and TranAD.
-2. One deciding check before any design: can any second cue (persistence, return to normal, known-transition pattern, level and motion limits) separate the one-sensor real changes from injected one-sensor faults on the same sensor? If yes, that cue is the method's core. If no, the honest core is the "cannot tell" outcome and its measured cost.
+1. Add LaRosa's rule, Kulinski's score test and Kullaa's remove-and-retest as baselines. They are closer to us than GDN and TranAD.
+2. One deciding check before any design: can any second cue (persistence, return to normal, known-transition pattern, level and motion limits) separate the one-sensor and two-sensor real changes from injected one-sensor faults on the blamed sensor? If yes, that cue is the method's core. If no, the honest core is the "cannot tell" outcome and its measured cost.
 
 **Errors.**
 
@@ -556,7 +557,15 @@ Also relevant: DataFix (Barrabes et al., NeurIPS 2023, arXiv 2312.04546) localiz
 | 1 | The prior-work list missed LaRosa 2022, Kulinski 2020, Suhr 2026 and Wang 2026 | Added. The plan had no search on "sensor vs process anomaly", the field's own name for the problem |
 | 2 | U.4 says separating faults from real change exists "only as linear, single-modality, residual-based methods" | Wrong: LaRosa uses CNN predictors |
 
-**Not read.** Dunia & Qin 1998, Kullaa 2011 and 2013 (full texts paywalled; ScienceDirect showed a bot check, not bypassed), Ni 2009, Salem 2013 (full text). PDFs of the rest are in `papers/directionA/` (gitignored).
+**Base papers read in full (2026-12-19, PDFs from Pushkar).**
+- **Kullaa 2011 names our gap as unsolved.** The method assumes the training data cover the environmental conditions. Trained on only the first ten measurements, the healthy bridge raised false alarms (his Fig. 14). His suggested fix is to measure the environment. That is open point 1 above, in the closest classical paper.
+- **His remove-and-retest step is a baseline we lack:** drop the suspect sensor; if the alarm stays, it was the world. It was shown on 47 simulated and 15 real sensors and needs more sensors than active modes, so three IMUs may be too few.
+- **Dunia & Qin 1998 already prove the "cannot tell" limit** for linear models: two faults are not separable when their residual directions are collinear. So that limit is not ours to claim (Suhr et al. is the causal version).
+- **With three sensors the limit is worse than we said.** In their Example 5, a process fault that shifts sensors 2 and 3 looks identical to a fault in sensor 1. Reproduced with our own PCA code: both give scores (6, 1.5, 1.5). So a two-sensor real change can also get the healthy third sensor blamed. 23 of our 77 detected PAMAP2 changes move exactly two of three sensors. They are at risk only if the two move coherently; not tested.
+- **Consequence for the deciding check:** no cue built only from agreement between sensors can settle these cases when the redundancy is this low. The second cue must come from elsewhere (time pattern, known transitions, level and motion limits, or more sensors). Include the two-sensor changes as well as the one-sensor ones.
+- **Our PCA baseline matches their equations.** `fit_pca`/`pca_stats` equals their SPE reduction (Eq. 25) to 1e-15 and reproduces Example 1. **One difference:** they choose the number of components by the smallest unreconstructed variance; we keep 90% of variance. Use their rule in the next run; Stage K's PCA row may be understated.
+
+**Not read.** Kullaa 2013 (paywalled), Ni 2009, Salem 2013 (full text). PDFs of the rest are in `papers/directionA/` (gitignored).
 
 ---
 
@@ -3834,4 +3843,6 @@ Old method: α_t = 1/(1+λ_s ψ_t), μ_t = μ_{t−1} + λ_c α_t (y_t − μ_{t
 - *Cross-field:* [CCDC abstract](https://modis.gsfc.nasa.gov/sci_team/pubs/abstract.php?id=10221) · [MELD modality audit](https://arxiv.org/pdf/2611.11987)
 - *Deadlines:* [IJCAI-ECAI 2026 dates](https://2026.ijcai.org/ijcai-ecai-2026-call-for-papers-main-track/) · [myhuiban](https://www.myhuiban.com/conference/405?tracker-page=1) · [OpenCurious](https://www.opencurious.com/ai-conference-deadlines/ijcai-2027)
 
-**Cited from memory (verify before the .bib):** Kalman 1960; Mehra & Peschon 1971; Willsky & Jones 1976; Clark 1978; Frank 1990; Chow & Willsky 1984; Gertler 1998; Dunia, Qin, Edgar & McAvoy 1996; Blom & Bar-Shalom 1988; Lorden 1971; Pollak 1987; Lai 1998; Palomar & Verdú 2008; Gutmann & Hyvärinen 2010; Chung & Zisserman 2016; Owens & Efros 2018; Vovk (conformal test martingales); Vovk & Wang (calibrators); Kendall & Gal 2017; Ghahramani & Hinton 2000; Huber 1964; Bourlard & Morgan 1994; Guo et al. 2017; Julier & Uhlmann 1997; Kemp et al. 2000; Reiss & Stricker 2012; Rieth et al. 2017; Moody, Muldrow & Mark 1984 (NSTDB); Zong et al. 2003 (slope-sum pulse detection).
+**Verified from the PDF (2026-12-19):** Mehra & Peschon 1971, Automatica 7, 637-640.
+
+**Cited from memory (verify before the .bib):** Kalman 1960; Willsky & Jones 1976; Clark 1978; Frank 1990; Chow & Willsky 1984; Gertler 1998; Dunia, Qin, Edgar & McAvoy 1996; Blom & Bar-Shalom 1988; Lorden 1971; Pollak 1987; Lai 1998; Palomar & Verdú 2008; Gutmann & Hyvärinen 2010; Chung & Zisserman 2016; Owens & Efros 2018; Vovk (conformal test martingales); Vovk & Wang (calibrators); Kendall & Gal 2017; Ghahramani & Hinton 2000; Huber 1964; Bourlard & Morgan 1994; Guo et al. 2017; Julier & Uhlmann 1997; Kemp et al. 2000; Reiss & Stricker 2012; Rieth et al. 2017; Moody, Muldrow & Mark 1984 (NSTDB); Zong et al. 2003 (slope-sum pulse detection).
