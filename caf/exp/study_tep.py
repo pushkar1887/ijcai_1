@@ -1,5 +1,5 @@
 """VOUCH failure study, TEP half (plan "VOUCH failure study", definitions fixed before any output). Development data only:
-the TRAINING split (runs 1-40 fit and certificate, runs 41-50 test).
+the TRAINING split (runs 1-40 fit and certificate, runs 41-50 test). Amendment A: hours after a plant trip are dropped, T5 and T6 added.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\study_tep.py [--smoke]
 """
@@ -30,9 +30,17 @@ ALPHAS = (1 / 18, 2 / 18, 0.2, 0.3)
 FAMS = ("bias3", "bias6", "bias10", "drift6", "stuck", "noise3")
 HORIZON, NPART, QS, EPS = 8, 4, 0.95, 0.05
 CONST = 2 * V
-STEPS = {"T0": dict(blocks=1, rule="any", layered=False, wait=0), "T1": dict(blocks=1, rule="vouch", layered=False, wait=0),
-         "T2": dict(blocks=1, rule="vouch", layered=True, wait=0), "T3": dict(blocks=2, rule="vouch", layered=True, wait=0),
-         "T4 W=2": dict(blocks=2, rule="vouch", layered=True, wait=2), "T4 W=4": dict(blocks=2, rule="vouch", layered=True, wait=4)}
+# between: relation types scored together (0 level, 1 spread); floor: the sensor's own noise floor as a second channel;
+# edge: boundary sensors cannot be blamed through relations with other sensors
+L, LS = (0,), (0, 1)
+STEPS = {"T0": dict(between=L, rule="any", layered=False, wait=0), "T1": dict(between=L, layered=False), "T2": dict(between=L),
+         "T3": dict(between=LS), "T4 W=2": dict(between=LS, wait=2), "T4 W=4": dict(between=LS, wait=4),
+         "T5 W=2": dict(between=LS, wait=2, floor=True), "T5 W=4": dict(between=LS, wait=4, floor=True),
+         "T6 W=2": dict(between=LS, wait=2, floor=True, edge=True), "T6 W=4": dict(between=LS, wait=4, floor=True, edge=True),
+         "T6 no spread": dict(between=L, wait=2, floor=True, edge=True), "T6 no floor": dict(between=LS, wait=2, edge=True),
+         "T6 no wait": dict(between=LS, floor=True, edge=True), "T6 whole world": dict(between=LS, wait=2, floor=True, edge=True, layered=False)}
+EDGE = np.array([VARS.index(f"xmeas_{i}") for i in (1, 2, 3, 4, 19, 21, 22)])      # feeds, steam, cooling water: set outside the plant
+MIN_LEFT = 4                                                           # hours the plant must still run after a sensor fault starts
 
 
 # ------------------------------------------------------------------------------------------------ data
@@ -40,7 +48,17 @@ def load():
     d = np.load(ROOT / "data" / "proc" / "tep" / "train.npz")
     X, f, r, on = d["X"].astype(float), d["fault"].astype(int), d["run"].astype(int), int(d["onset"])
     n = X[(f == 0) & (r <= 40)].reshape(-1, V)
-    return ((X - n.mean(0)) / (n.std(0) + 1e-9))[:, on: on + H * HOURS], f, r
+    flat = (np.diff(X[:, :, :22], axis=1) == 0).all(-1)                  # all 22 continuous sensors unchanged: the simulator has stopped
+    cut = np.where(flat.any(1), flat.argmax(1) + 1, X.shape[1])
+    live = np.minimum((cut - on) // H, HOURS)                            # whole hours before the trip
+    return ((X - n.mean(0)) / (n.std(0) + 1e-9))[:, on: on + H * HOURS], f, r, live
+
+
+def noise(Z, ref=None):
+    """Log SD of sample-to-sample steps per hour (N, HOURS-1, ...), relative to ref (normal step SD). First hour dropped."""
+    d = np.diff(Z, axis=1, prepend=Z[:, :1]).reshape(Z.shape[0], HOURS, H, *Z.shape[2:])
+    ref = d[:, 1:].reshape(-1, *Z.shape[2:]).std(0) if ref is None else ref
+    return np.log(d.std(2) / ref + 0.02)[:, 1:], ref
 
 
 def hourly(Z):
@@ -56,9 +74,9 @@ def rows(F):
 
 
 # ------------------------------------------------------------------------------------------------ relations
-def copies(F, idx):
+def copies(A, ok, idx):
     """(V, V) True where two variables are exact copies (|corr| > .999) in every world of idx."""
-    return np.min([np.abs(np.corrcoef(F[i, :, :, 0].reshape(-1, V).T)) for i in idx], 0) > 0.999
+    return np.min([np.abs(np.corrcoef(A[0][i][ok[i]][:, :V].T)) for i in idx], 0) > 0.999
 
 
 def few(M, ban):
@@ -102,85 +120,100 @@ def dense(M, ban):
 class Fold:
     """Everything learned from the 17 training worlds of one fold. kind: 'few' (all training worlds) or 'usual' (normal data only)."""
 
-    def __init__(self, A, f, r, copy, train, kind="few"):
+    def __init__(self, A, N, ok, f, r, train, kind="few"):
+        """A rows (2, N, T, 2V+1), N noise (N, T, V), ok (N, T) hours before any plant trip."""
         self.train, self.kind = train, kind
         fit = r <= 40
         self.idx = {w: np.flatnonzero((f == w) & fit) for w in train}
-        self.G = [{w: (lambda x: x.T @ x / len(x))(A[b][self.idx[w]].reshape(-1, CONST + 1)) for w in train} for b in (0, 1)]
+        self.ok = {w: ok[i] for w, i in self.idx.items()}
+        self.G = [{w: (lambda x: x.T @ x / len(x))(A[b][i][ok[i]]) for w, i in self.idx.items()} for b in (0, 1)]
+        self.copy = copies(A, ok, list(self.idx.values()))
+        self.base = np.median(N[self.idx[0]][:, :, :J], (0, 1))                 # normal noise level of each sensor
         ban = np.zeros((J, CONST), bool)
         for j in range(J):
-            same = np.flatnonzero(copy[j] | (np.arange(V) == j))
+            same = np.flatnonzero(self.copy[j] | (np.arange(V) == j))
             ban[j, same] = ban[j, V + same] = True
         self.ban = ban
         self.D = self.fit(())
+        own = {w: (A[:, i], N[i]) for w, i in self.idx.items()}
         one = {w: self.fit((w,)) for w in train}
-        self.peak = {w: self.peaks(A, one[w], w) for w in train}                # leave-one-world-out peak per relation
+        self.peak = {w: self.peaks(own[w], one[w], w) for w in train}           # leave-one-world-out peak per relation
         self.s = self.scale([self.peak[w] for w in train])
-        self.cal = {}                                                           # errors of each training world, never seen by its fit
-        pair = {}
+        self.cal, pair = {}, {}
         for x, e in enumerate(train):
             for g in train[:x]:
                 D = self.fit((e, g))
-                pair[e, g], pair[g, e] = self.peaks(A, D, g), self.peaks(A, D, e)   # pair[out, in]: peak of world `in`
-        for e in train:
+                pair[e, g], pair[g, e] = self.peaks(own[g], D, g), self.peaks(own[e], D, e)   # pair[out, in]: peak of world `in`
+        for e in train:                                                         # errors of each training world, never seen by its fit
             s = self.scale([pair[e, g] for g in train if g != e])
-            self.cal[e] = (self.err(A[:, self.idx[e]], one[e]) / s, one[e], s)
+            self.cal[e] = (self.err(*own[e], one[e]) / s, one[e], s)
 
     def fit(self, out):
         W = [0] if self.kind == "usual" else [w for w in self.train if w not in out]
         f = dense if self.kind == "usual" else few
         return np.stack([f(sum(self.G[b][w] for w in W) / len(W), self.ban) for b in (0, 1)])
 
-    @staticmethod
-    def err(A, D):
-        """(2, N, T, 2V+1) -> (N, T, 2, J)"""
-        return np.stack([A[b] @ D[b].T for b in (0, 1)], -2)
+    def err(self, A, N, D):
+        """(N, T, 3, J): level and spread errors of the relations, and how far the sensor is below its noise floor."""
+        return np.stack([A[0] @ D[0].T, A[1] @ D[1].T, np.maximum(self.base - N[..., :J], 0.0)], -2)
 
-    def peaks(self, A, D, w):
-        return np.abs(self.err(A[:, self.idx[w]], D)).max((0, 1))               # (2, J)
+    def peaks(self, own, D, w):
+        return np.abs(self.err(*own, D))[self.ok[w]].max(0)                     # (3, J)
 
     @staticmethod
     def scale(p):
-        return np.quantile(np.array(p), QS, axis=0) + 1e-9
+        return np.quantile(np.array(p), QS, axis=0) + np.array([1e-9, 1e-9, 0.05])[:, None]
 
 
-def patterns(D, s, blocks):
-    """(J, J*blocks, blocks): what a constant offset of sensor m's level / spread does to every relation (unnormalised)."""
-    S = np.zeros((J, J * blocks, blocks))
-    for b in range(blocks):
-        S[:, b * J: (b + 1) * J, b] = ((D[b][:, :J] + D[b][:, V: V + J]) / s[b][:, None]).T
+def patterns(D, s, between):
+    """(J, J*len(between), len(between)): what a constant offset of sensor m's level / spread does to every relation."""
+    S = np.zeros((J, J * len(between), len(between)))
+    for x, b in enumerate(between):
+        S[:, x * J: (x + 1) * J, x] = ((D[b][:, :J] + D[b][:, V: V + J]) / s[b][:, None]).T
     return S
+
+
+OWN = np.eye(J)[:, :, None]                                                # pattern of the noise-floor channel: sensor m moves only its own
 
 
 class Rule:
     """One step of the ladder: turns scaled errors into blames and sets its own limit."""
 
-    def __init__(self, fold, blocks, rule, layered, wait):
-        self.b, self.rule, self.wait = blocks, rule, wait
-        self.S = patterns(fold.D, fold.s, blocks)
+    def __init__(self, fold, between, rule="vouch", layered=True, wait=0, floor=False, edge=False):
+        self.b, self.rule, self.wait, self.floor, self.edge = between, rule, wait, floor, edge
+        self.S = patterns(fold.D, fold.s, between)
         self.U = vouch.unit(self.S)
         w = []
         for e in fold.train:
             q, D, s = fold.cal[e]
-            w.append(self.peak(q, vouch.unit(patterns(D, s, blocks))))
+            ok = fold.ok[e]
+            if rule == "any":
+                w.append(np.where(ok, np.abs(self.flat(q)).max(-1), 0).max(-1))
+            else:
+                w.append(self.score(q, vouch.unit(patterns(D, s, between)), ok).max((-1, -2)))
         self.worlds = w if layered else [np.array([x.max()]) for x in w]
 
     def flat(self, q):
-        return q[..., : self.b, :].reshape(*q.shape[:-2], -1)
+        return q[..., list(self.b), :].reshape(*q.shape[:-2], -1)
 
-    def peak(self, q, U):
-        q = self.flat(q)
-        return np.abs(q).max((-1, -2)) if self.rule == "any" else vouch.hold(vouch.scores(q, U), self.wait).max((-1, -2))
+    def score(self, q, U, ok):
+        """(N, T, J) score of every sensor; 0 after a plant trip."""
+        s = vouch.scores(self.flat(q), U)
+        if self.edge:
+            s[..., EDGE] = 0.0
+        if self.floor:
+            s = np.maximum(s, vouch.scores(q[..., 2, :], OWN))
+        return vouch.hold(np.where(ok[..., None], s, 0.0), self.wait)
 
-    def read(self, q):
+    def read(self, q, ok):
         """(N, T) strength and (N, T) best sensor; for 'any' also the error left after removing the best sensor."""
-        q = self.flat(q)
         if self.rule == "any":
+            q = self.flat(q)
             m = vouch.distances(q, self.U).argmin(-1)
             P = self.S[:, :, 0]
             a = np.einsum("...p,...p->...", q, P[m]) / (P ** 2).sum(1)[m]
-            return np.abs(q).max(-1), m, np.abs(q - a[..., None] * P[m]).max(-1)
-        s = vouch.hold(vouch.scores(q, self.U), self.wait)
+            return np.where(ok, np.abs(q).max(-1), 0.0), m, np.abs(q - a[..., None] * P[m]).max(-1)
+        s = self.score(q, self.U, ok)
         return s.max(-1), s.argmax(-1), None
 
     def blame(self, read, c):
@@ -220,26 +253,27 @@ def first(bl, m, h):
 # ------------------------------------------------------------------------------------------------ one fold
 def run_fold(a):
     k, smoke = a
-    Z, f, r = load()
-    F = hourly(Z)
-    A = rows(F)
+    Z, f, r, live = load()
+    A = rows(hourly(Z))
+    N, ref = noise(Z[(f == 0) & (r <= 40)])
+    N, _ = noise(Z, ref)
+    ok = np.arange(1, HOURS) < live[:, None]                                    # window t covers hour t+1
     held = FOLDS[k]
     train = [0] + [w for w in range(1, 21) if w not in held]
-    copy = copies(F, [(f == w) & (r <= 40) for w in train])
     te = np.flatnonzero((r > 40) & np.isin(f, [0] + held))
     h = np.array([4, 8, 12])[(r[te] - 41) % 3]
-    base = A[:, te]
+    keep = live[te] >= h + MIN_LEFT
     sens = range(0, J, 10) if smoke else range(J)
-    res = dict(fold=k, test=[[int(f[i]), int(r[i])] for i in te], limits={}, false={}, eps=[], autopsy=[], partners={})
+    res = dict(fold=k, limits={}, false={}, autopsy=[], partners={}, kept=int(keep.sum()), runs=len(te))
     steps = {n: ("few", c) for n, c in STEPS.items()}
-    steps.update({f"usual {n}": ("usual", STEPS[n]) for n in ("T3", "T4 W=2", "T4 W=4")})
-    folds = {kd: Fold(A, f, r, copy, train, kd) for kd in ("few", "usual")}
+    steps["usual T6"] = ("usual", STEPS["T6 W=2"])
+    folds = {kd: Fold(A, N, ok, f, r, train, kd) for kd in ("few", "usual")}
     rules = {n: (folds[kd], Rule(folds[kd], **c)) for n, (kd, c) in steps.items()}
     lim = {n: [vouch.limit(ru.worlds, al) for al in ALPHAS] for n, (_, ru) in rules.items()}
     res["limits"] = lim
-    clean = {}
+    clean, base, eps = {}, A[:, te], []
     for n, (fo, ru) in rules.items():
-        rd = ru.read(fo.err(base, fo.D) / fo.s)
+        rd = ru.read(fo.err(base, N[te], fo.D) / fo.s, ok[te])
         clean[n] = [(lambda b: (b, first(b, rd[1], h)))(ru.blame(rd, c)) for c in lim[n]]
         res["false"][n] = [[dict(world=int(f[i]), run=int(r[i]), any=bool(b[x].any()), hours=int(b[x].sum()),
                                  names=[VARS[m] for m in np.unique(rd[1][x][b[x]])]) for x, i in enumerate(te)] for b, _ in clean[n]]
@@ -248,22 +282,26 @@ def run_fold(a):
         for fam in FAMS:
             sign = np.where((r[te] + j) % 2 == 0, 1.0, -1.0)
             y = corrupt(Z[te][:, :, j], fam, h, sign, g)
-            F2 = F[te].copy()
-            F2[:, :, j] = hourly(y)
-            A2 = rows(F2)
+            F2, A2, N2 = hourly(y), base.copy(), N[te].copy()
+            A2[:, :, :, j], A2[:, :, :, V + j] = np.moveaxis(F2[:, 1:], -1, 0), np.moveaxis(F2[:, :-1], -1, 0)
+            N2[:, :, j] = noise(y[..., None], ref[j])[0][..., 0]
+            q = {kd: fo.err(A2, N2, fo.D) / fo.s for kd, fo in folds.items()}
             for n, (fo, ru) in rules.items():
-                rd = ru.read(fo.err(A2, fo.D) / fo.s)
+                rd = ru.read(q[fo.kind], ok[te])
                 for ai, c in enumerate(lim[n]):
                     nm = first(ru.blame(rd, c), rd[1], h)
-                    for x, i in enumerate(te):
-                        res["eps"].append((n, ai, int(f[i]), int(r[i]), j, fam, int(nm[x]), int(clean[n][ai][1][x])))
+                    x = np.flatnonzero(keep)
+                    eps.append(np.stack([np.full(len(x), list(rules).index(n)), np.full(len(x), ai), f[te[x]], r[te[x]], np.full(len(x), j),
+                                         np.full(len(x), FAMS.index(fam)), nm[x], clean[n][ai][1][x]], 1).astype(np.int16))
     fo, ru = rules["T3"]                                                        # autopsy on untouched runs of the unseen faults
-    q = fo.err(base, fo.D) / fo.s
+    q = fo.err(base, N[te], fo.D) / fo.s
     e = np.sort(vouch.distances(ru.flat(q), ru.U), -1)
     top = vouch.distances(ru.flat(q), ru.U).argmin(-1)
     for w in held + [0]:
-        x = np.flatnonzero(f[te] == w)
         for t in range(HOURS - 1):
+            x = np.flatnonzero((f[te] == w) & ok[te, t])
+            if not len(x):
+                continue
             nm, ct = np.unique(top[x, t], return_counts=True)
             res["autopsy"].append(dict(world=w, hour=t + 1, level_broken=float((np.abs(q[x, t, 0]) > 1).sum(-1).mean()),
                                        spread_broken=float((np.abs(q[x, t, 1]) > 1).sum(-1).mean()),
@@ -274,13 +312,12 @@ def run_fold(a):
                                  for i, b in enumerate(("level", "spread"))} for j in range(J)}
     res["scale"] = {VARS[j]: folds["few"].s[:, j].round(3).tolist() for j in range(J)}
     res["worlds"] = {n: {int(w): np.round(p, 3).tolist() for w, p in zip(train, ru.worlds)} for n, (_, ru) in rules.items()}
-    return res
+    return res, np.concatenate(eps)
 
 
 # ------------------------------------------------------------------------------------------------ summary
-def summarise(R):
+def summarise(R, eps):
     L, names = [], list(R[0]["limits"])
-    eps = np.array([(names.index(e[0]), e[1], e[2], e[3], e[4], FAMS.index(e[5]), e[6], e[7]) for q in R for e in q["eps"]])
     g = np.random.default_rng(0)
     boot = g.integers(0, 20, (2000, 20))
     L.append("TEP. Promise = at most this share of runs (a day of a process fault never seen) with any false blame. Averages over faults.")
@@ -293,28 +330,30 @@ def summarise(R):
             E = eps[(eps[:, 0] == ni) & (eps[:, 1] == ai)]
             ok, pl = (E[:, 6] == E[:, 4]).astype(float), (E[:, 7] == E[:, 4]).astype(float)
             wr = ((E[:, 6] >= 0) & (E[:, 6] != E[:, 4])).astype(float)
-            net = np.array([(ok - pl)[E[:, 2] == w].mean() for w in range(21)])
-            u = E[:, 2] > 0
-            fam = [np.mean([(ok - pl)[(E[:, 2] == w) & (E[:, 5] == i)].mean() for w in range(1, 21)]) for i in range(len(FAMS))]
-            ci = np.quantile(net[1:][boot].mean(1), [.025, .975])
+            has = np.unique(E[:, 2])                                            # fault 6 has no episode: the plant trips after 6 h
+            net = np.array([(ok - pl)[E[:, 2] == w].mean() if w in has else np.nan for w in range(21)])
+            u, hw = E[:, 2] > 0, [w for w in has if w > 0]
+            fam = [np.mean([(ok - pl)[(E[:, 2] == w) & (E[:, 5] == i)].mean() for w in hw]) for i in range(len(FAMS))]
+            ed = np.isin(E[:, 4], EDGE)
+            ci = np.nanquantile(np.nanmean(net[1:][boot], 1), [.025, .975])
             cf = np.quantile(np.array(fb[1:])[boot].mean(1), [.025, .975])
             row = dict(false=float(np.mean(fb[1:])), false_ci=cf.tolist(), false_normal=float(fb[0]), right=float(ok[u].mean()),
-                       wrong=float(wr[u].mean()), net=float(net[1:].mean()), net_ci=ci.tolist(), net_normal=float(net[0]),
+                       wrong=float(wr[u].mean()), net=float(np.nanmean(net[1:])), net_edge=float((ok - pl)[u & ed].mean()), net_inner=float((ok - pl)[u & ~ed].mean()), net_ci=ci.tolist(), net_normal=float(net[0]),
                        family=dict(zip(FAMS, map(float, fam))), by_world=dict(zip(map(str, range(21)), map(float, fb))),
                        limit=[q["limits"][n][ai] for q in R])
             table[f"{n}|{al:.3f}"] = row
             L.append(f"{n:14s} {al:7.3f} | {row['false']:8.3f} [{cf[0]:.3f}, {cf[1]:.3f}] {row['false_normal']:6.3f} | {row['right']:6.3f} {row['wrong']:6.3f} "
                      f"{row['net']:8.3f} [{ci[0]:.3f}, {ci[1]:.3f}] {row['net_normal']:6.3f} | {'':21s}" + " ".join(f"{x:7.3f}" for x in fam)
-                     + " | " + " ".join(f"{x:.2f}" for x in row["limit"]))
+                     + f" | inside plant {row['net_inner']:.3f} boundary {row['net_edge']:.3f} | " + " ".join(f"{x:.2f}" for x in row["limit"]))
         L.append("")
     L.append("Autopsy (T3 relations, untouched runs of each fault while it was held out). broken = relations over their scale (level+spread of 82).")
     L.append("e1 = unexplained if the best single sensor is broken; e2 = same for the runner-up. One-sensor look = small e1, large e2.")
     for w in range(21):
         a = [z for q in R for z in q["autopsy"] if z["world"] == w and (w or q["fold"] == 0)]
         pick = {z["hour"]: z for z in a}
-        fbw = {n: table[f"{n}|{ALPHAS[1]:.3f}"]["by_world"][str(w)] for n in ("T0", "T2", "T3", "T4 W=4")}
+        fbw = {n: table[f"{n}|{ALPHAS[1]:.3f}"]["by_world"][str(w)] for n in ("T0", "T2", "T4 W=2", "T6 W=2")}
         L.append(f"  fault {w:2d} | " + " | ".join(f"h{t}: broken {pick[t]['level_broken']:4.1f}+{pick[t]['spread_broken']:4.1f} e1 {pick[t]['e1']:6.1f} e2 {pick[t]['e2']:6.1f} {pick[t]['top']:>8s} {pick[t]['top_share']:.1f}"
-                                                   for t in (2, 8, 20)) + " | false blame at 0.111: " + " ".join(f"{n} {v:.1f}" for n, v in fbw.items()))
+                                                   for t in (2, 5, 8, 20) if t in pick) + " | false blame at 0.111: " + " ".join(f"{n} {v:.1f}" for n, v in fbw.items()))
     return "\n".join(L), table
 
 
@@ -326,10 +365,13 @@ if __name__ == "__main__":
     out = OUT / "smoke" if ar.smoke else OUT
     out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(5) as ex:
-        R = list(ex.map(run_fold, [(k, ar.smoke) for k in range(5)]))
-    txt, table = summarise(R)
+        R, eps = zip(*ex.map(run_fold, [(k, ar.smoke) for k in range(5)]))
+    eps = np.concatenate(eps)
+    txt, table = summarise(R, eps)
     (out / "summary.txt").write_text(txt + "\n", encoding="utf-8")
     (out / "table.json").write_text(json.dumps(table, indent=1), encoding="utf-8")
     (out / "folds.json").write_text(json.dumps(R), encoding="utf-8")
+    np.savez_compressed(ROOT / "data" / "proc" / "tep" / ("study_eps_smoke.npz" if ar.smoke else "study_eps.npz"), eps=eps,
+                        steps=np.array(list(R[0]["limits"])), fams=np.array(FAMS))
     print(txt.encode("ascii", "replace").decode())
     print(f"{time.time() - t0:.0f} s")

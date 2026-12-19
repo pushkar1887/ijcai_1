@@ -791,6 +791,13 @@ Code `caf/exp/design_check.py`. 8 people x 3 held-out activity groups (Stage K's
 - **T6 = T5 + boundary rule.** Sensors on streams that come in from outside the plant (feeds xmeas_1-4, steam xmeas_19, cooling water xmeas_21-22) have no other sensor that sees their cause. They may still explain errors (so the answer becomes "cannot tell"), but relations with other sensors may not blame them. Their own noise floor still can. The list follows from the flow sheet, but I wrote it after seeing which faults cause trouble.
 - Waiting W = 2 and 4 h for both. Drop-one tests from T6 W=2: no spread, no noise floor, no waiting, whole-world promise. T-usual is rerun with T6's rules.
 
+**Amendment B (2026-12-19, after the first full ICU run and the TEP rerun, before this step; post hoc).**
+- ICU as registered: I3 reaches the bar (net right 0.356 at promise 0.10, false blame 0.099). The one-way rule adds nothing (I2 0.291 vs I1 0.292): my proposed ICU fix failed.
+- Mixing timing and inside-sensor relations in one score costs timing its power (replay 0.48 in I2, 0.04 in I3), because the inside errors have a much longer tail and set the limit.
+- **One recipe for both fields.** Relations between sensors and relations inside a sensor are two channels, each with its own vouch score. Each channel is divided by g = the 95% quantile over training worlds of its own peak score (the same rule that sets s_j), and a sensor's score is the larger of the two. One limit c as before.
+- ICU step **I5** = this recipe on I3's relations. TEP step **T7** = this recipe in T6 W=2. No further steps will be added to this study.
+- Expected: I5 beats I3 at 0.10 by keeping both strengths; T7 about equals T6.
+
 ## 0. Summary
 
 ### 0.1 The idea in plain words
