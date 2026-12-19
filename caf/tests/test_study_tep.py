@@ -50,7 +50,7 @@ def test_noise_floor_is_one_way():
 
 def test_boundary_sensor_is_not_blamed_but_still_blocks():
     g = np.random.default_rng(5); U = vouch.unit(g.normal(size=(s.J, 2 * s.J, 2)) * np.repeat(np.eye(2), s.J, 0)[None])
-    r = s.Rule.__new__(s.Rule); r.b, r.rule, r.wait, r.floor, r.edge, r.U = (0, 1), "vouch", 0, True, True, U
+    r = s.Rule.__new__(s.Rule); r.b, r.rule, r.wait, r.floor, r.edge, r.U, r.g = (0, 1), "vouch", 0, True, True, U, (1.0, 1.0)
     q = np.zeros((1, 1, 3, s.J)); q[0, 0, :2] = 9 * U[0, :, 0].reshape(2, s.J); ok = np.ones((1, 1), bool)
     assert r.read(q, ok)[0][0, 0] < 1                                               # looks like xmeas_1 alone: nobody is blamed
     q[0, 0, :2] = 9 * U[8, :, 0].reshape(2, s.J); v, m, _ = r.read(q, ok); assert v[0, 0] > 1 and m[0, 0] == 8

@@ -31,12 +31,13 @@ FAMS = ("bias3", "bias6", "bias10", "drift6", "stuck", "noise3")
 HORIZON, NPART, QS, EPS = 8, 4, 0.95, 0.05
 CONST = 2 * V
 # between: relation types scored together (0 level, 1 spread); floor: the sensor's own noise floor as a second channel;
-# edge: boundary sensors cannot be blamed through relations with other sensors
+# edge: boundary sensors cannot be blamed through relations with other sensors; scaled: each channel divided by its own scale g
 L, LS = (0,), (0, 1)
 STEPS = {"T0": dict(between=L, rule="any", layered=False, wait=0), "T1": dict(between=L, layered=False), "T2": dict(between=L),
          "T3": dict(between=LS), "T4 W=2": dict(between=LS, wait=2), "T4 W=4": dict(between=LS, wait=4),
          "T5 W=2": dict(between=LS, wait=2, floor=True), "T5 W=4": dict(between=LS, wait=4, floor=True),
          "T6 W=2": dict(between=LS, wait=2, floor=True, edge=True), "T6 W=4": dict(between=LS, wait=4, floor=True, edge=True),
+         "T7": dict(between=LS, wait=2, floor=True, edge=True, scaled=True),
          "T6 no spread": dict(between=L, wait=2, floor=True, edge=True), "T6 no floor": dict(between=LS, wait=2, edge=True),
          "T6 no wait": dict(between=LS, floor=True, edge=True), "T6 whole world": dict(between=LS, wait=2, floor=True, edge=True, layered=False)}
 EDGE = np.array([VARS.index(f"xmeas_{i}") for i in (1, 2, 3, 4, 19, 21, 22)])      # feeds, steam, cooling water: set outside the plant
@@ -179,31 +180,41 @@ OWN = np.eye(J)[:, :, None]                                                # pat
 class Rule:
     """One step of the ladder: turns scaled errors into blames and sets its own limit."""
 
-    def __init__(self, fold, between, rule="vouch", layered=True, wait=0, floor=False, edge=False):
-        self.b, self.rule, self.wait, self.floor, self.edge = between, rule, wait, floor, edge
+    def __init__(self, fold, between, rule="vouch", layered=True, wait=0, floor=False, edge=False, scaled=False):
+        self.b, self.rule, self.wait, self.floor, self.edge, self.g = between, rule, wait, floor, edge, (1.0, 1.0)
         self.S = patterns(fold.D, fold.s, between)
         self.U = vouch.unit(self.S)
-        w = []
+        w, gs = [], {}
+        if scaled:                                                              # peak of each channel in each training world
+            pk = {}
+            for e in fold.train:
+                q, D, s = fold.cal[e]
+                pk[e] = [c.max() for c in self.channels(q, vouch.unit(patterns(D, s, between)), fold.ok[e])]
+            gs = {e: np.quantile([pk[w_] for w_ in fold.train if w_ != e], QS, axis=0) + 1e-6 for e in fold.train}
         for e in fold.train:
             q, D, s = fold.cal[e]
+            self.g = gs.get(e, (1.0, 1.0))
             ok = fold.ok[e]
             if rule == "any":
                 w.append(np.where(ok, np.abs(self.flat(q)).max(-1), 0).max(-1))
             else:
                 w.append(self.score(q, vouch.unit(patterns(D, s, between)), ok).max((-1, -2)))
+        self.g = np.quantile(list(pk.values()), QS, axis=0) + 1e-6 if scaled else (1.0, 1.0)
         self.worlds = w if layered else [np.array([x.max()]) for x in w]
 
     def flat(self, q):
         return q[..., list(self.b), :].reshape(*q.shape[:-2], -1)
 
-    def score(self, q, U, ok):
-        """(N, T, J) score of every sensor; 0 after a plant trip."""
+    def channels(self, q, U, ok):
+        """Scores (N, T, J) of relations with other sensors, and of the sensor's own noise floor. 0 after a plant trip."""
         s = vouch.scores(self.flat(q), U)
         if self.edge:
             s[..., EDGE] = 0.0
-        if self.floor:
-            s = np.maximum(s, vouch.scores(q[..., 2, :], OWN))
-        return vouch.hold(np.where(ok[..., None], s, 0.0), self.wait)
+        out = [s] + ([vouch.scores(q[..., 2, :], OWN)] if self.floor else [])
+        return [np.where(ok[..., None], x, 0.0) for x in out]
+
+    def score(self, q, U, ok):
+        return vouch.hold(np.max([x / g for x, g in zip(self.channels(q, U, ok), self.g)], 0), self.wait)
 
     def read(self, q, ok):
         """(N, T) strength and (N, T) best sensor; for 'any' also the error left after removing the best sensor."""
@@ -346,6 +357,18 @@ def summarise(R, eps):
                      f"{row['net']:8.3f} [{ci[0]:.3f}, {ci[1]:.3f}] {row['net_normal']:6.3f} | {'':21s}" + " ".join(f"{x:7.3f}" for x in fam)
                      + f" | inside plant {row['net_inner']:.3f} boundary {row['net_edge']:.3f} | " + " ".join(f"{x:.2f}" for x in row["limit"]))
         L.append("")
+    def per(n, ai):
+        E = eps[(eps[:, 0] == names.index(n)) & (eps[:, 1] == ai)]
+        d = (E[:, 6] == E[:, 4]).astype(float) - (E[:, 7] == E[:, 4])
+        return np.array([d[E[:, 2] == w].mean() for w in range(1, 21) if (E[:, 2] == w).any()])
+    L.append("Paired differences in net right at 0.111 (same episodes, 95% interval over process faults):")
+    for a, b in (("T6 W=2", "T0"), ("T6 W=2", "usual T6"), ("T6 W=2", "T5 W=2"), ("T7", "T6 W=2"), ("T6 W=2", "T6 no floor"), ("T6 W=2", "T6 no spread"),
+                 ("T6 W=2", "T6 no wait"), ("T6 W=2", "T6 whole world")):
+        d = per(a, 1) - per(b, 1)
+        lo, hi = np.quantile(d[np.random.default_rng(1).integers(0, len(d), (4000, len(d)))].mean(1), [.025, .975])
+        table[f"{a} - {b}"] = [float(d.mean()), float(lo), float(hi)]
+        L.append(f"  {a} - {b}: {d.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]")
+    L.append("")
     L.append("Autopsy (T3 relations, untouched runs of each fault while it was held out). broken = relations over their scale (level+spread of 82).")
     L.append("e1 = unexplained if the best single sensor is broken; e2 = same for the runner-up. One-sensor look = small e1, large e2.")
     for w in range(21):

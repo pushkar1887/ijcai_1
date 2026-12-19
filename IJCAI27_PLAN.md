@@ -798,6 +798,79 @@ Code `caf/exp/design_check.py`. 8 people x 3 held-out activity groups (Stage K's
 - ICU step **I5** = this recipe on I3's relations. TEP step **T7** = this recipe in T6 W=2. No further steps will be added to this study.
 - Expected: I5 beats I3 at 0.10 by keeping both strengths; T7 about equals T6.
 
+#### VOUCH failure study: status, done 2026-12-19 (exploratory; development data)
+
+> **In plain words.** The bar is met in both fields, but by steps I designed after seeing where the first ones failed, so this is a lead and not a result. At a promise of about 10% false blame, the shared recipe names the broken sensor 33% of the time on the plant (last analysis: 1%) and 39% on ICU alarms, and keeps its promise in both. Both kinds of relation are needed: inside one sensor and between sensors. Small biases, slow drifts and added noise are still mostly missed.
+
+**Run card.** `.venv\Scripts\python -I caf\exp\study_tep.py` (44 s, 5 processes); `study_icu.py extract` (about 8 min, 10 processes), then `score`. Core `caf/vouch.py`; tests `test_vouch.py`, `test_study_tep.py`, `test_study_icu.py` (15); checker `caf\checks\verify_study.py` (8 checks pass, decisions redone by explicit least squares). Results `caf/results/study/`. Definitions `9e501e4`, amendment A `0c5a218`, amendment B `069c5a9`, each committed before its run.
+
+**TEP, promise 0.111** (19 unseen process faults with episodes, 20 for false blame; 95% intervals over faults).
+
+| Step | What | False blame, unseen plant fault | Net right | Wrong sensor | bias 3 / 6 / 10 SD | drift | stuck | noise |
+|---|---|---|---|---|---|---|---|---|
+| T0 | Last analysis | 0.000 [0.00, 0.00] | **0.008** [0.00, 0.01] | 0.000 | 0.00 / 0.00 / 0.04 | 0.00 | 0.00 | 0.00 |
+| T2 | Limit on the vouch score, per-run promise | 0.040 [0.00, 0.12] | **0.023** [0.01, 0.03] | 0.013 | 0.00 / 0.03 / 0.09 | 0.01 | 0.00 | 0.00 |
+| T4 W=2 | + spread relations, 2 h wait | 0.050 [0.00, 0.15] | **0.061** [0.04, 0.08] | 0.009 | 0.00 / 0.08 / 0.18 | 0.03 | 0.07 | 0.00 |
+| T5 W=2 | + noise floor (post hoc) | 0.050 [0.00, 0.15] | **0.122** [0.09, 0.16] | 0.009 | 0.00 / 0.08 / 0.18 | 0.03 | 0.43 | 0.00 |
+| T6 W=2 | + boundary rule (post hoc) | 0.085 [0.00, 0.22] | **0.368** [0.32, 0.41] | 0.039 | 0.15 / 0.33 / 0.50 | 0.21 | 0.95 | 0.08 |
+| T7 | Shared recipe (post hoc) | 0.085 [0.00, 0.20] | **0.327** [0.29, 0.36] | 0.004 | 0.09 / 0.26 / 0.41 | 0.17 | 1.00 | 0.04 |
+| usual T6 | T6 rules, relations from normal data only | 0.060 [0.00, 0.17] | **0.228** [0.21, 0.24] | 0.055 | 0.07 / 0.10 / 0.18 | 0.09 | 0.89 | 0.04 |
+
+**ICU, promise 0.10** (294 true alarms as worlds, 456 false alarms; 95% intervals over records).
+
+| Step | What | False blame, true alarm | Blamed, real false alarm | Net right, at alarm | Net right, calm | Wrong | stuck / lead-off / clipping | replay / swap | real ECG noise (3 kinds) |
+|---|---|---|---|---|---|---|---|---|---|
+| I0 | Same heart rate | 0.096 [0.07, 0.13] | 0.12 | **0.194** [0.17, 0.21] | 0.205 | 0.055 | 0.61 / 0.61 / 0.18 | 0.01 / 0.22 | 0.02 / 0.03 / -0.00 |
+| I1 | Beat timing, both ways alike | 0.090 [0.06, 0.12] | 0.17 | **0.292** [0.27, 0.33] | 0.307 | 0.042 | 0.53 / 0.53 / 0.19 | 0.47 / 0.50 | 0.02 / 0.04 / 0.00 |
+| I2 | Beat timing, one-way | 0.102 [0.07, 0.14] | 0.17 | **0.291** [0.27, 0.33] | 0.312 | 0.044 | 0.51 / 0.51 / 0.20 | 0.48 / 0.50 | 0.03 / 0.04 / 0.00 |
+| I3 | I2 + inside-sensor, one score | 0.099 [0.07, 0.13] | 0.15 | **0.356** [0.33, 0.38] | 0.443 | 0.039 | 0.95 / 0.51 / 0.88 | 0.04 / 0.19 | 0.07 / 0.19 / 0.08 |
+| I4 | Inside-sensor only | 0.098 [0.07, 0.13] | 0.14 | **0.336** [0.31, 0.35] | 0.413 | 0.045 | 0.95 / 0.47 / 0.88 | -0.02 / 0.12 | 0.07 / 0.19 / 0.09 |
+| I5 | Shared recipe (post hoc) | 0.099 [0.07, 0.13] | 0.17 | **0.387** [0.36, 0.41] | 0.447 | 0.038 | 0.95 / 0.52 / 0.82 | 0.39 / 0.45 | 0.01 / 0.06 / 0.01 |
+
+**What works, what fails, why, and the fix.**
+
+| Field | Finding | Why | Fix and result |
+|---|---|---|---|
+| TEP | Nothing was detected at strict promises | 3 of 20 process faults (6, 17, 18) really change one sensor only: lost feed, cooling water. The limit must sit above them | Boundary rule: +0.246 [+0.200, +0.288] net right |
+| TEP | Dead hours in the files | The plant trips and the file repeats the last value | Dropped; see errors |
+| TEP | Stuck sensors were missed | Hourly averages hide them | Noise floor: +0.065 [+0.052, +0.082] overall |
+| TEP | Waiting 2 h | Plant faults spread, sensor faults do not | Small gain: +0.032 [+0.014, +0.051] |
+| TEP | Spread relations | They catch added noise but take power from bias and drift | **Did not help** at 0.111: -0.023 [-0.041, -0.007]. They help only at promises of 0.3 |
+| TEP | Relations learned across worlds | They hold in faults never seen | +0.141 [+0.098, +0.183] over relations from normal data |
+| ICU | One-way rule (a pulse needs a heartbeat) | In real heart events a pulse loses its heartbeat almost as often as the reverse (PLETH scales 0.72 and 0.86), so no direction is safe | **No gain:** -0.001 [-0.005, +0.003] |
+| ICU | Inside-sensor checks | Stuck, clipped and lost leads are visible in the sensor itself | +0.161 [+0.139, +0.184] over heart rate alone |
+| ICU | One score for everything kills timing | Long tail of the inside errors sets the limit | Two channels: +0.032 [+0.016, +0.049] |
+
+**What this means for the method.**
+1. **Both kinds of relation are needed, and which one carries the load depends on the field.** Wearables: inside the sensor (46% vs 6% between sensors, earlier analysis). ICU: about equal (inside only 0.34, timing only 0.29, both 0.39). TEP: mostly between sensors (T6 without the noise floor still reaches 0.30 of 0.37). Inside checks catch stuck, flat and clipped signals; relations between sensors catch larger biases, replay and swap.
+2. **More worlds alone will not fix TEP.** I claimed that before. If 15% of worlds contain a real change that only one sensor sees, a promise below 15% forces the limit above those changes, however many worlds there are. What helps is knowing which sensors sit on the boundary.
+3. **One recipe works in both fields** (T7, I5). On TEP it costs -0.041 [-0.058, -0.025] against T6.
+
+**Not good enough yet.**
+- [FLAG] **Post hoc.** T5-T7 and I5 were designed on the same faults and records they are scored on. They need fresh data: multi-mode TEP, and an ICU set we have not used.
+- [FLAG] **Stuck sensors flatter the average.** Without them net right is 0.19 (T7), 0.25 (T6), 0.32 (I5), 0.28 (I3).
+- [FLAG] **Real ICU artefacts.** On real false alarms I5 blames a channel 17% of the time, against 10% on true alarms. The gap is small, so success on added faults does not yet show up on real ones (not every false alarm is a sensor problem, and CinC does not say which are).
+- [FLAG] **The ICU promise holds on average, not for every alarm type.** I5 falsely blames a channel in 25% of true asystoles (n = 22) and 38% of ventricular flutter/fibrillation (n = 6). Those are the most dangerous alarms.
+- Real ECG noise is almost never named. The heartbeats survive it, so timing sees nothing.
+- TEP false-blame intervals are wide (20 faults). The remaining false blame is fault 19 (xmeas_5) and 20 (xmeas_7).
+- TEP sensor faults are added to recorded signals; in a real plant the controller would react to the broken sensor.
+
+**Errors.**
+
+| # | Error | Found by | Status |
+|---|---|---|---|
+| 1 | TEP files keep repeating the last value after a plant trip: fault 6 in all runs, fault 18 in 42 of 50 training and 49 of 50 test runs, fault 12 in 1 and 17, fault 13 in 1 and 2 | Asking which fault sets the limit | Fixed here. **Earlier TEP results used those hours** (X8, X12, Stage K, the TEP pilot, Direction A): 8% of test hours after a fault, 85% for fault 6. Not recomputed; they are replaced by the new experiments |
+| 2 | *(mine)* Expected T1 and T2 to recover TEP's power | First full run | Wrong: 0.022 |
+| 3 | *(mine)* Proposed the one-way rule as the ICU fix | I2 vs I1 | Wrong: no gain |
+| 4 | *(mine)* Said more worlds would fix TEP | Autopsy | Wrong, see point 2 above |
+| 5 | *(mine)* Expected T7 to equal T6 | T7 run | Slightly worse |
+| 6 | A donor record for the swap fault had an empty channel | Extraction crashed | Fixed: 12 candidates, first with 95% real samples |
+
+**Verdict against the bar (net right >= 0.30 at promise <= 0.111, false blame within the promise):** met by T6, T7, I3 and I5. I3 was registered before any ICU output; the others are post hoc.
+
+**Improve.** ICU limit per alarm type (the monitor knows the type); a boundary rule written down per field before looking at data; real noise faults; the shared recipe on PAMAP2.
+**Next.** Pushkar decides: rewrite the plan around VOUCH with these findings, then confirm the frozen recipe on fresh data (multi-mode TEP, DSADS, an unused ICU set).
+
 ## 0. Summary
 
 ### 0.1 The idea in plain words

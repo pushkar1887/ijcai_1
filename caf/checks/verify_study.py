@@ -43,14 +43,14 @@ T = json.loads((t.OUT / "table.json").read_text())
 z = np.load(ROOT / "data" / "proc" / "tep" / "study_eps.npz")
 E, names = z["eps"], list(z["steps"])
 worst = 0
-for key, row in T.items():
+for key, row in ((k, v) for k, v in T.items() if "|" in k):
     n, al = key.split("|")
     ai = int(np.argmin([abs(float(al) - x) for x in t.ALPHAS]))
     e = E[(E[:, 0] == names.index(n)) & (E[:, 1] == ai)]
     d = [np.mean((e[e[:, 2] == w][:, 6] == e[e[:, 2] == w][:, 4]).astype(int) - (e[e[:, 2] == w][:, 7] == e[e[:, 2] == w][:, 4])) for w in np.unique(e[:, 2]) if w]
     fb = [np.mean([q["any"] for f in R for q in f["false"][n][ai] if q["world"] == w]) for w in range(1, 21)]
     worst = max(worst, abs(np.mean(d) - row["net"]), abs(np.mean(fb) - row["false"]))
-check("TEP: net right and false blame recomputed from episodes", worst < 1e-9, f"largest gap {worst:.1e}, {len(T)} rows")
+check("TEP: net right and false blame recomputed from episodes", worst < 1e-9, f"largest gap {worst:.1e}")
 check("TEP: fault 6 has no sensor-fault episode, every other fault has", set(np.unique(E[:, 2])) == set(range(21)) - {6})
 gap = max(abs(brute_limit(list(f["worlds"][n].values()), al) - f["limits"][n][ai]) for f in R for n in names for ai, al in enumerate(t.ALPHAS) if np.isfinite(f["limits"][n][ai]))
 check("TEP: limits follow their definition", gap < 6e-4, f"largest gap {gap:.1e}; saved peaks are rounded to 3 decimals")

@@ -190,7 +190,8 @@ def extract(limit, workers):
 PAIR_IN = np.zeros((6, 4), bool)
 for _p, (_i, _j) in enumerate(PAIRS):
     PAIR_IN[_p, [_i, _j]] = True
-STEPS = {"I0": ("rate",), "I1": ("both",), "I2": ("each",), "I3": ("each", "in"), "I4": ("in",)}
+# each step = channels of relation types; several channels are scored apart and the larger (after its own scale g) counts
+STEPS = {"I0": [("rate",)], "I1": [("both",)], "I2": [("each",)], "I3": [("each", "in")], "I4": [("in",)], "I5": [("each",), ("in",)]}
 
 
 def errors(rel, ins, cal, kinds, floor):
@@ -242,73 +243,95 @@ def names_of(kinds):
 
 
 # ------------------------------------------------------------------------------------------------ scoring
-def score(reps=4):
+class Channel:
+    """One group of relation types: its errors, their scales s and its own scale g, all from the first half of the training worlds."""
+
+    def __init__(self, R, half, floor, kinds):
+        self.R, self.floor, self.kinds = R, floor, kinds
+        E, who = self.err(half, [(R[i]["rel"]["alarm"], R[i]["ins"]["alarm"]) for i in half])
+        n = np.isfinite(E).sum(0)
+        self.s = np.array([np.nanquantile(E[:, j], 0.95) if n[j] >= 20 else np.inf for j in range(E.shape[1])]) + 0.05
+        self.U = np.stack([np.diag(who[:, m].astype(float)) for m in range(4)])
+        self.g = max(float(np.quantile(self.raw(E).max(-1), 0.95)), 1e-6)
+
+    def err(self, rec, obs):
+        z = [errors(rel, ins, self.R[i], self.kinds, self.floor) for i, (rel, ins) in zip(rec, obs)]
+        return np.array([e for e, _ in z]), z[0][1]
+
+    def raw(self, E):
+        return vouch.scores(np.nan_to_num(E / self.s, nan=0.0, posinf=0.0), self.U)
+
+    def __call__(self, rec, obs):
+        return self.raw(self.err(rec, obs)[0]) / self.g
+
+
+def score_step(step, reps=4):
     R = pickle.loads(CACHE.read_bytes())                                          # our own cache
-    T = np.flatnonzero([r["true"] for r in R])
-    F = np.flatnonzero([not r["true"] for r in R])
-    OUT.mkdir(parents=True, exist_ok=True)
-    res, L = {}, []
+    T, F = (np.flatnonzero([r["true"] == v for r in R]) for v in (True, False))
     meta = [(i, when, c, fam) for i in T for when, c, fam, _, _ in R[i]["faults"]]
+    obs = [(rel, ins) for i in T for _, _, _, rel, ins in R[i]["faults"]]
+    mrec, when, ch, fam = (np.array(q) for q in zip(*meta))
     ftype = {r["record"]: r["alarm"] for r in json.loads((x6.PROC / "index.json").read_text())}
-    for step, kinds in STEPS.items():
-        acc = {al: dict(T=np.zeros((len(R), reps)), C=np.zeros((len(R), reps)), hit=np.zeros((len(meta), reps)), wrong=np.zeros((len(meta), reps)),
-                        null=np.zeros((len(meta), reps)), lim=[]) for al in ALPHAS}
-        who, scales = None, []
-        for rep in range(reps):
-            fold = np.random.default_rng(100 + rep).permutation(len(R)) % 5
-            for k in range(5):
-                tr = np.random.default_rng(1000 * rep + k).permutation(T[fold[T] != k])
-                half, other = tr[: len(tr) // 2], tr[len(tr) // 2:]
-                with np.errstate(invalid="ignore"):
-                    floor = np.nanmedian([calm_stats(R[i])[1] for i in tr], 0) + 1e-3
-                er = lambda i, rel, ins: errors(rel, ins, R[i], kinds, floor)            # noqa: E731
-                E = np.array([er(i, R[i]["rel"]["alarm"], R[i]["ins"]["alarm"])[0] for i in half])
-                who = er(half[0], R[half[0]]["rel"]["alarm"], R[half[0]]["ins"]["alarm"])[1]
-                cnt = np.isfinite(E).sum(0)
-                s = np.array([np.nanquantile(E[:, j], 0.95) if cnt[j] >= 20 else np.inf for j in range(E.shape[1])]) + 0.05
-                scales.append(s)
-                U = np.stack([np.diag(who[:, m].astype(float)) for m in range(4)])
-                Q = lambda e: np.nan_to_num(e / s, nan=0.0, posinf=0.0)                  # noqa: E731
-                S = lambda e: vouch.scores(Q(np.atleast_2d(e)), U)                       # noqa: E731
-                peak = S(np.array([er(i, R[i]["rel"]["alarm"], R[i]["ins"]["alarm"])[0] for i in other])).max(-1)
-                te = np.flatnonzero(fold == k)
-                now = {w: S(np.array([er(i, R[i]["rel"][w], R[i]["ins"][w])[0] for i in te])) for w in EVAL}
-                pos = {i: x for x, i in enumerate(te)}
-                mi = [x for x, m in enumerate(meta) if m[0] in pos]
-                inj = {i: iter(R[i]["faults"]) for i in te if R[i]["true"]}
-                H = S(np.array([(lambda z: er(meta[x][0], z[3], z[4])[0])(next(inj[meta[x][0]])) for x in mi]))
-                for al in ALPHAS:
-                    c, A = vouch.limit([[p] for p in peak], al), acc[al]
-                    A["lim"].append(c)
-                    A["T"][te, rep] = now["alarm"].max(-1) > c
-                    A["C"][te, rep] = now["calm"].max(-1) > c
-                    bl, nm = H.max(-1) > c, H.argmax(-1)
-                    ch = np.array([meta[x][2] for x in mi])
-                    A["hit"][mi, rep], A["wrong"][mi, rep] = bl & (nm == ch), bl & (nm != ch)
-                    z = np.array([now[meta[x][1]][pos[meta[x][0]]] for x in mi])
-                    A["null"][mi, rep] = (z.max(-1) > c) & (z.argmax(-1) == ch)
-        for al in ALPHAS:
-            A = acc[al]
-            net = (A["hit"] - A["null"]).mean(1)
-            rec, when, ch, fam = (np.array(q) for q in zip(*meta))
-            cell = {(w, n, q): net[(when == w) & (fam == n) & ((ch < 2) == (q == "ECG"))].mean() for w in EVAL for q, fs in (("ECG", FAM_E), ("pulse", FAM_P)) for n in fs}
-            fams = {w: {n: float(np.mean([cell[w, n, q] for q in (("ECG", "pulse") if n in FAM_P else ("ECG",))])) for n in FAM_E} for w in EVAL}
-            g = np.random.default_rng(0)
-            per = {w: np.array([[net[(rec == i) & (when == w) & (fam == n)].mean() for n in FAM_E] for i in T]) for w in EVAL}
-            ci = {w: np.nanquantile([np.nanmean(per[w][g.integers(0, len(T), len(T))]) for _ in range(2000)], [.025, .975]).tolist() for w in EVAL}
-            fb = A["T"][T].mean(1)
-            row = dict(false_true_alarm=float(fb.mean()), false_ci=np.quantile([fb[g.integers(0, len(T), len(T))].mean() for _ in range(2000)], [.025, .975]).tolist(),
-                       false_calm=float(A["C"].mean()), blamed_false_alarm=float(A["T"][F].mean()),
-                       net={w: float(np.mean(list(fams[w].values()))) for w in EVAL}, net_ci=ci, family=fams,
-                       cell={f"{w}|{q}|{n}": float(v) for (w, n, q), v in cell.items()},
-                       wrong={w: float(A["wrong"][when == w].mean()) for w in EVAL}, limit=float(np.median(A["lim"])),
-                       by_type={t: [float(A["T"][[i for i in T if ftype[R[i]["record"]] == t]].mean()), float(A["T"][[i for i in F if ftype[R[i]["record"]] == t]].mean())]
-                                for t in x6.TYPES})
-            res[f"{step}|{al:.2f}"] = row
-        np.savez_compressed(CACHE.with_name(f"study_icu_{step}.npz"), rec=rec, when=when, ch=ch, fam=fam, true=np.array([r["true"] for r in R]),
-                            **{f"{k}_{al:.2f}": acc[al][k] for al in ALPHAS for k in ("T", "C", "hit", "wrong", "null")})
-        res[f"{step}|scale"] = dict(zip(names_of(kinds), np.median(scales, 0).round(3).tolist()))
-    L.append(f"ICU. {len(T)} true alarms (worlds), {len(F)} false alarms; 5 folds x {reps} repeats. Promise = share of NEW patients with a real heart event where any channel is falsely blamed.")
+    acc = {al: dict(T=np.zeros((len(R), reps)), C=np.zeros((len(R), reps)), lim=[], **{k: np.zeros((len(meta), reps)) for k in ("hit", "wrong", "null")}) for al in ALPHAS}
+    scales, res = [], {}
+    for rep in range(reps):
+        fold = np.random.default_rng(100 + rep).permutation(len(R)) % 5
+        for k in range(5):
+            tr = np.random.default_rng(1000 * rep + k).permutation(T[fold[T] != k])
+            half, other = tr[: len(tr) // 2], tr[len(tr) // 2:]
+            with np.errstate(invalid="ignore"):
+                floor = np.nanmedian([calm_stats(R[i])[1] for i in tr], 0) + 1e-3
+            cs = [Channel(R, half, floor, kinds) for kinds in STEPS[step]]
+            scales.append(np.concatenate([c.s for c in cs]))
+            S = lambda rec, ob: np.max([c(rec, ob) for c in cs], 0)                        # noqa: E731
+            peak = S(other, [(R[i]["rel"]["alarm"], R[i]["ins"]["alarm"]) for i in other]).max(-1)
+            te = np.flatnonzero(fold == k)
+            now = {w: S(te, [(R[i]["rel"][w], R[i]["ins"][w]) for i in te]) for w in EVAL}
+            pos = np.full(len(R), -1)
+            pos[te] = np.arange(len(te))
+            mi = np.flatnonzero(pos[mrec] >= 0)
+            H = S(mrec[mi], [obs[x] for x in mi])
+            z = np.where((when[mi] == "alarm")[:, None], now["alarm"][pos[mrec[mi]]], now["calm"][pos[mrec[mi]]])
+            for al in ALPHAS:
+                c, A = vouch.limit([[p] for p in peak], al), acc[al]
+                A["lim"].append(c)
+                A["T"][te, rep], A["C"][te, rep] = now["alarm"].max(-1) > c, now["calm"].max(-1) > c
+                bl, nm = H.max(-1) > c, H.argmax(-1)
+                A["hit"][mi, rep], A["wrong"][mi, rep] = bl & (nm == ch[mi]), bl & (nm != ch[mi])
+                A["null"][mi, rep] = (z.max(-1) > c) & (z.argmax(-1) == ch[mi])
+    per = {}
+    for al in ALPHAS:
+        A = acc[al]
+        net = (A["hit"] - A["null"]).mean(1)
+        cell = {(w, n, q): net[(when == w) & (fam == n) & ((ch < 2) == (q == "ECG"))].mean() for w in EVAL for q, fs in (("ECG", FAM_E), ("pulse", FAM_P)) for n in fs}
+        fams = {w: {n: float(np.mean([cell[w, n, q] for q in (("ECG", "pulse") if n in FAM_P else ("ECG",))])) for n in FAM_E} for w in EVAL}
+        g = np.random.default_rng(0)
+        # per record: mean over families, ECG and pulse weighted equally, as in the table
+        one = {w: np.array([[np.nanmean([net[(mrec == i) & (when == w) & (fam == n) & e].mean() if ((mrec == i) & (when == w) & (fam == n) & e).any() else np.nan
+                                         for e in ((ch < 2, ch >= 2) if n in FAM_P else (ch < 2,))]) for n in FAM_E] for i in T]).mean(1) for w in EVAL}
+        ci = {w: np.quantile(one[w][g.integers(0, len(T), (2000, len(T)))].mean(1), [.025, .975]).tolist() for w in EVAL}
+        fb = A["T"][T].mean(1)
+        res[f"{step}|{al:.2f}"] = dict(
+            false_true_alarm=float(fb.mean()), false_ci=np.quantile(fb[g.integers(0, len(T), (2000, len(T)))].mean(1), [.025, .975]).tolist(),
+            false_calm=float(A["C"].mean()), blamed_false_alarm=float(A["T"][F].mean()), net={w: float(np.mean(list(fams[w].values()))) for w in EVAL},
+            net_ci=ci, family=fams, cell={f"{w}|{q}|{n}": float(v) for (w, n, q), v in cell.items()}, wrong={w: float(A["wrong"][when == w].mean()) for w in EVAL},
+            limit=float(np.median(A["lim"])),
+            by_type={t: [float(A["T"][[i for i in T if ftype[R[i]["record"]] == t]].mean()), float(A["T"][[i for i in F if ftype[R[i]["record"]] == t]].mean()),
+                         sum(ftype[R[i]["record"]] == t for i in T)] for t in x6.TYPES})
+        per[al] = one
+    res[f"{step}|scale"] = dict(zip([n for kinds in STEPS[step] for n in names_of(kinds)], np.median(scales, 0).round(3).tolist()))
+    np.savez_compressed(CACHE.with_name(f"study_icu_{step}.npz"), rec=mrec, when=when, ch=ch, fam=fam, true=np.array([r["true"] for r in R]),
+                        **{f"{k}_{al:.2f}": acc[al][k] for al in ALPHAS for k in ("T", "C", "hit", "wrong", "null")})
+    return res, per, (len(T), len(F), reps)
+
+
+def score():
+    OUT.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor(len(STEPS)) as ex:
+        z = dict(zip(STEPS, ex.map(score_step, STEPS)))
+    res, L = {k: v for r, _, _ in z.values() for k, v in r.items()}, []
+    T, F, reps = z["I0"][2]
+    L.append(f"ICU. {T} true alarms (worlds), {F} false alarms; 5 folds x {reps} repeats. Promise = share of NEW patients with a real heart event where any channel is falsely blamed.")
     L.append(f"{'step':4s} {'promise':>7s} | {'false blame, true alarm':>24s} {'calm':>6s} | {'blamed on real false alarms':>27s} | NET RIGHT at alarm {'':8s} in calm {'':14s} wrong a/c   | by family (alarm): " + " ".join(f"{n:>8s}" for n in FAM_E))
     for step in STEPS:
         for al in ALPHAS:
@@ -319,8 +342,16 @@ def score(reps=4):
         L.append("")
     L.append("Scale of each I3 relation (95% worst real heart event; large = the world can break it, so it has little say):")
     L += [f"  {n:24s} {v:8.2f}" for n, v in res["I3|scale"].items()]
-    L.append("False blame on true alarms / blamed on false alarms by alarm type, I3 at 0.10: " + "; ".join(f"{t} {v[0]:.2f}/{v[1]:.2f}" for t, v in res["I3|0.10"]["by_type"].items()))
-    L.append("I3 at 0.10, net right by sensor type: " + "; ".join(f"{k.split('|', 1)[1]} {v:.2f}" for k, v in res["I3|0.10"]["cell"].items() if k.startswith("alarm")))
+    for st in ("I3", "I5"):
+        L.append(f"{st} at 0.10, false blame on true alarms / blamed on false alarms (number of true alarms): "
+                 + "; ".join(f"{t} {v[0]:.2f}/{v[1]:.2f} ({v[2]})" for t, v in res[f"{st}|0.10"]["by_type"].items()))
+        L.append(f"{st} at 0.10, net right at alarm by sensor type: " + "; ".join(f"{k.split('|', 1)[1]} {v:.2f}" for k, v in res[f"{st}|0.10"]["cell"].items() if k.startswith("alarm")))
+    g = np.random.default_rng(1).integers(0, T, (4000, T))
+    L.append("Paired differences in net right at 0.10 (same records, 95% interval over records):")
+    for a, b in (("I5", "I3"), ("I5", "I2"), ("I5", "I0"), ("I3", "I0"), ("I2", "I1")):
+        d = {w: z[a][1][0.10][w] - z[b][1][0.10][w] for w in EVAL}
+        res[f"{a}-{b}"] = {w: [float(v.mean()), *np.quantile(v[g].mean(1), [.025, .975]).tolist()] for w, v in d.items()}
+        L.append(f"  {a} - {b}: " + "; ".join(f"{w} {v[0]:+.3f} [{v[1]:+.3f}, {v[2]:+.3f}]" for w, v in res[f"{a}-{b}"].items()))
     txt = "\n".join(L)
     (OUT / "summary.txt").write_text(txt + "\n", encoding="utf-8")
     (OUT / "table.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
