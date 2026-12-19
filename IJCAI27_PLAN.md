@@ -660,6 +660,83 @@ This is a wearables result. It supports wearables as the primary domain; TEP wou
 1. Novelty check on self-consistency: IMU self-calibration from gravity is an established topic, so the claim can only be the combination and its false-blame behaviour. Not searched yet.
 2. Then design the method and test it on fresh data. PAMAP2 cannot confirm it: it has now been used to choose the cue.
 
+### Method v4: two-level sensor blame (approved direction 2026-12-19; supersedes §5 and Stage 3 onward of U.7/U.8)
+
+**Question.** When one body-worn sensor stops agreeing with the others, is the sensor broken, or did the person do something new? All experiments are redone for this question. Old results stay in this file as history and are not headline numbers.
+
+**Idea in one line.** A new movement can break agreement *between* sensors, but it cannot break the physics *inside* a healthy sensor. So: agreement finds the suspect, physics decides blame, and if the physics is intact the answer is "cannot tell".
+
+#### V4.1 Novelty check (2026-12-19)
+
+No paper found that does this combination. That is a search result, not a proof. Closest work, to cite and compare:
+
+| Paper | What it has | What it lacks |
+|---|---|---|
+| Wang, Lu & Wang 2026 (Sensors 26(15):4986; read up to the discussion) | Sensor-local vs process fault from cross-channel residuals plus channel cues, on UCI HAR | Trained on fault labels; all faults injected; no physics; no unseen-activity test; no "cannot tell" seen in the text read |
+| Sagha et al. 2011, 2013 | Detects bad body-worn sensors by classifier disagreement | Disagreement only, so a real local change is blamed |
+| LaRosa 2022, Kullaa 2011 | Count rule: one sensor moves = fault | Wrong on all 24 real one-sensor changes of PAMAP2 (by construction of that set) |
+| Suhr et al. 2026, Dunia & Qin 1998 | When sensor and process faults cannot be told apart | No within-sensor evidence for IMUs |
+| Jensen et al. 2026 (arXiv 2609.16314; partly read) | Cross-modal reconstruction under unseen loads | Machine fault vs normal, not sensor vs world |
+| Redundant-IMU fault detection (drones) | Voting between IMUs on one rigid body | Body-worn IMUs sit on different segments, so voting does not apply |
+
+Not read: Wang 2017 (10.1155/2017/2587948, multi-attribute event detection; the site refused access).
+
+#### V4.2 The method
+
+Input: M body-worn IMUs, each with accelerometer a (m/s^2) and gyroscope w (rad/s). No fault examples and no activity labels are used for training.
+
+**Level W, inside one sensor.** Over the last 7.68 s, integrate the gyro to rotate every accelerometer sample into one fixed frame, then average with a Hann window over two 5.12 s segments, giving vectors u1 and u2.
+- **W1 size:** | ||(u1+u2)/2|| - g |. **W2 direction:** ||u1 - u2||.
+- Hardware checks: **W3** exact repeats of a whole triad, **W4** samples stuck at a flat ceiling or floor, **W5** one-sample jumps that come straight back.
+- Each check is scaled on clean data of other people (1 = 99% point); the score is the largest one.
+
+**Level B, between sensors.** The learned critic's disagreement score of sensor m, relative to the other sensors (Stage K's `critic_peer`). It says where something is off.
+
+**Evidence over time.** Both scores become conformal log e-values and run through one CUSUM per sensor.
+
+**Verdict.** *Sensor fault (m)* when the physics evidence is enough. *Cannot tell (m)* when only agreement is broken. Otherwise no alarm.
+
+#### V4.3 Theory (three statements, proofs to be written in full)
+
+1. **World-free bound.** A healthy IMU measures a = R^T(dv/dt + g), w = angular rate of R. For any motion whose velocity stays within V of some constant, and a Hann taper h of length T: | ||u|| - g | <= V * integral|h'| + e = 4V/T + e, where e collects gyro drift and sensor bias. Proof: integrate by parts; h is 0 at both ends. The bound does not depend on the activity.
+2. **Impossibility.** If a fault maps every healthy motion to another possible healthy motion (a slipped or rotated mount, a replay, a clock lag), any test whose false blame is at most alpha for every motion has power at most alpha against it. So "cannot tell" is the only honest output there.
+3. **Between-sensor evidence alone cannot control false blame** over all world changes (restates Suhr et al. and Dunia & Qin for our setting; cited, not claimed as new).
+
+#### V4.4 Real-unit fault injector (replaces Stage K's normalised faults)
+
+Faults are applied to the raw signal in physical units, as hardware would cause them (`caf/data/hwfaults.py`).
+- **Break the sensor's physics:** acc gain (0.7-0.9 or 1.1-1.3), gyro gain (0.5-0.8 or 1.25-2), acc drift (to 1-4 m/s^2), gyro drift (to 0.05-0.5 rad/s), wrong range (acc clipped at 2 g, gyro at 125 or 250 deg/s), bit flips (0.2-2% of samples, one of the top three data bits), freeze, sample-and-hold (0.1-0.5 s), one axis sign-flipped, acc-gyro desync (0.1-0.5 s), noise (acc 1-4 m/s^2, gyro 0.1-0.4 rad/s).
+- **Obey the physics ("cannot tell" expected):** mount slip (30-120 deg over 0.5-1.5 s, with the matching gyro signal), replay of own data from at least 60 s away, lag of the whole IMU (0.5-2 s).
+- **In between:** freeze with realistic noise.
+- An episode counts only if it changes the signal: RMS change of at least 0.5 m/s^2 or 0.1 rad/s. Harmless ones are counted and left out.
+
+#### V4.5 Design check on PAMAP2 (definitions fixed before the run; development data, exploratory)
+
+Code `caf/exp/design_check.py`. 8 people x 3 held-out activity groups (Stage K's folds), seed 0, 10 fault schedules per person. Level W is calibrated on the other 7 people's seen activities; level B on Stage K's validation person.
+
+- **Q1, is the physics score activity-free?** Share of clean steps above the calibrated 99% point, in activities left out of calibration. **Yes** if the pooled share is at most 2% and no activity exceeds 5%. Same number for the between-sensor score, for comparison.
+- **Q2, which decision rule?** (a) W alone; (b) gate: B alarms and the median W score since the CUSUM's start exceeds 1; (c) both paths: a or b. Measure: net isolation on the physics-breaking families, averaged over the nine matched false-blame budgets. **The simplest rule (W alone) wins unless another is better by at least 0.02 with a subject-level 95% interval above 0.** If W alone wins, level B serves only the "cannot tell" output.
+- **Q3, is a learned W needed?** Only if at least two physics-breaking families stay below 0.30 net isolation at the 10x budget. Then a learned acc-gyro critic is built and tested in a new registered step.
+- Also reported: false blame at the nominal threshold (seen, unseen), the 24 real one-sensor changes, the share of physics-obeying faults flagged on the right sensor, and how often "cannot tell" fires on clean data.
+
+#### V4.6 How all experiments are redone
+
+| # | Experiment | Data | What it shows |
+|---|---|---|---|
+| E0 | Design check (above) | PAMAP2 | Fixes the method; not evidence |
+| E1 | Invariance: false-blame rate per activity, seen and unseen | REALDISP | Statement 1 on new people, sensors and 33 exercises |
+| E2 | Main table: blame the right sensor at matched false blame | REALDISP, ideal placement | The method against all baselines |
+| E3 | Real one-sensor changes (arm-only, leg-only, trunk-only exercises) | REALDISP | Real world changes, nothing injected |
+| E4 | Real misplacement (self-placed and displaced sensors) | REALDISP | Statement 2 on real data: "cannot tell", not "fault" |
+| E5 | Fewer sensors: 9, 5, 3, 2, 1 | REALDISP | Which level still works with few sensors |
+| E6 | Ablations: each check, taper, window length, rule (a/b/c) | PAMAP2 and REALDISP | Every part earns its place |
+| E7 | Use: activity recognition with the blamed sensor dropped | REALDISP | Blame is useful; the original goal |
+| E8 | Second data set, if time allows | OPPORTUNITY | Daily life, 4 people |
+
+- **Baselines:** count rule (LaRosa), Kullaa remove-and-retest, PCA with Dunia & Qin's choice of components, same-encoder regression, Kulinski's score test, Sagha-style classifier disagreement, Stage K critic, the old `physics` checks, and a supervised classifier trained on injected faults (Wang 2026 style, tested on fault families it never saw).
+- **Rules:** code, thresholds and go/no-go committed before REALDISP is opened; split by person; 3 seeds; matched false blame plus one deployable threshold chosen without test data; net isolation (minus credit on the unfaulted stream); intervals over people; Holm within each family of tests; first-round results only in the headline.
+- **Go/no-go on REALDISP:** false blame in unseen activities at least 3x lower than `critic_peer` at the nominal threshold, and net isolation above the count rule and the regression with 95% intervals over people excluding 0. Otherwise no IJCAI-27 submission with this claim.
+
 ---
 
 ## 0. Summary
