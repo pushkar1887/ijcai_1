@@ -783,6 +783,14 @@ Code `caf/exp/design_check.py`. 8 people x 3 held-out activity groups (Stage K's
 **Bar.** In TEP or ICU, net right >= 30% averaged over all fault families at a promise <= 0.11, with measured false blame within the promise. Missing it means the method needs rethinking before the plan is rewritten. Steps are compared on development data, so any winner must be confirmed on fresh data.
 **Expected by me.** T1 and T2 recover most of the lost power on TEP; T3 adds stuck and noise; T4 lowers false blame but not at strict promises. I2 beats I1 only a little; I3 carries most of the ICU gain; replay and swap stay weak.
 
+**TEP amendment A (2026-12-19, after the first full TEP run, before the rerun; post hoc, so T5 and T6 are ideas to confirm, not results).**
+- First run as registered: kept in `caf/results/study/tep/as_registered/`. At promise 0.111 the best step reached net right 0.066 (T4 W=4); T1 and T2 recovered almost nothing (0.021, 0.022 vs T0 0.014). My expectation was wrong.
+- **Bug in the data, found while asking what sets the limit.** In fault 6 (50 of 50 runs, after about 6 h), fault 18 (42 of 50), and one run each of 12 and 13 the plant trips (reactor pressure reaches 3000 kPa), the simulator stops and the file repeats the last values. All continuous sensors are then exactly flat. Fix: hours from the trip on are dropped everywhere; a sensor-fault episode is kept only if the plant runs for at least 4 h after its start.
+- **What sets the limit:** faults 6 (A feed lost, flow meter xmeas_1), 17 (reactor cooling water, xmeas_21) and 18 (separator cooling water, xmeas_22). In each, the outside world really changed and one sensor alone saw it.
+- **T5 = T4 + noise floor (inside the sensor, one-way).** A live sensor cannot become quieter than its own noise; the world can add movement but not remove noise. Error = how far the log SD of sample-to-sample steps falls below the sensor's normal level (a rise counts as zero). Scored as its own channel; a sensor's score is the larger of the two.
+- **T6 = T5 + boundary rule.** Sensors on streams that come in from outside the plant (feeds xmeas_1-4, steam xmeas_19, cooling water xmeas_21-22) have no other sensor that sees their cause. They may still explain errors (so the answer becomes "cannot tell"), but relations with other sensors may not blame them. Their own noise floor still can. The list follows from the flow sheet, but I wrote it after seeing which faults cause trouble.
+- Waiting W = 2 and 4 h for both. Drop-one tests from T6 W=2: no spread, no noise floor, no waiting, whole-world promise. T-usual is rerun with T6's rules.
+
 ## 0. Summary
 
 ### 0.1 The idea in plain words
