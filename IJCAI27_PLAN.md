@@ -739,6 +739,50 @@ Code `caf/exp/design_check.py`. 8 people x 3 held-out activity groups (Stage K's
 
 ---
 
+### VOUCH failure study: TEP and ICU (definitions fixed 2026-12-19 before any output; exploratory, on already-used development data)
+
+**Why.** Quick tests gave VOUCH (blame a sensor only through relations that hold across worlds) good numbers on wearables and weak ones on TEP and ICU. Pushkar asked for a proper study first: what works, what fails, why, and a fix for each failure. The plan is rewritten only after this. Method v4 above is on hold.
+
+**The shared rule (both fields).** q = all relation errors, each divided by its scale s_j. s_j = the 95% quantile over training worlds of that world's largest error, each world scored by a fit that never saw it; a relation the world can break gets a large s_j and loses its say. S_m = the error patterns sensor m alone can cause. e_m = distance from q to S_m = what stays unexplained if only m is broken.
+- Vouch score: B = (second smallest of {e_m for all m, and ||q|| for "nothing broken"}) / (1 + smallest e_m). Large only if one sensor explains the errors and nothing else does.
+- Blame the sensor with the smallest e_m when B > c.
+- Promise: c is set so that a run from a world never seen has a false blame with probability at most alpha (two-layer conformal quantile: each training world has weight 1/(K+1), shared equally by its runs; the missing 1/(K+1) counts as infinite). This is known maths, cited, not claimed. Needs alpha >= 1/(K+1).
+
+**TEP.** Data: training split only (runs 1-40 fit and certificate, runs 41-50 test). Process-fault test runs 21-50 stay closed. Worlds = normal + 16 process faults; the other 4 are held out (5 folds, every fault held out once). Hourly windows after the fault starts. Relations: each sensor from at most 4 others (valves that copy a sensor excluded), chosen on the training worlds.
+
+| Step | What changes |
+|---|---|
+| T0 | Last analysis: level relations; limit on *any* broken relation; world = all its runs; blame if one sensor brings every error under the limit |
+| T1 | T0 with the limit on the vouch score, world = all its runs |
+| T2 | T1 with the per-run promise (two-layer quantile) |
+| T3 | T2 + spread relations (log SD inside the hour) |
+| T4 | T3 + waiting: B must hold for the same sensor for W hours; W in {2, 4} |
+| T-usual | The best step, but with relations learned on normal data only (all other sensors as partners) |
+
+- Sensor faults (added to the recorded signals, one sensor at a time, all 41 sensors): bias 3, 6, 10 SD; drift to 6 SD over 8 h; stuck; added noise 3 SD. Start at hour 4, 8 or 12 after the process fault (by run), both in normal runs and in the 4 unseen process faults.
+- Right = the first blame within 8 h of the start names the broken sensor. Net right = right minus the same credit on the untouched run. Wrong = the first blame names another sensor.
+- False blame = share of untouched runs of unseen process faults with any blame, averaged over the 20 faults.
+- Autopsy: per process fault, how many relations break over time, who gets blamed, and whether one sensor really explains it.
+
+**ICU (CinC 2015).** World = a patient record with a true alarm (the heart really changed). 5 folds over records; half of the training true alarms set s_j, the other half set c. Decision on the last 16 s.
+- Timing relations, one per direction: share of beats in channel a with no partner in channel b at this patient's own delay (median from 30-200 s) +/- 0.12 s. ECG-ECG, pulse needs a heartbeat, heartbeat needs a pulse, and the two pulses. A pair is used only if it agreed in the patient's own calm stretch (at most 20% unmatched).
+- Inside-sensor relations, against the patient's own calm stretch: amplitude, share of power above 40 Hz (ECG) or 8 Hz (pulse), baseline power below 0.5 Hz, share of flat samples, share of samples at the window's extremes.
+- S_m = all relations that involve channel m.
+
+| Step | Relations |
+|---|---|
+| I0 | Same heart rate (last analysis) |
+| I1 | Beat timing, both directions counted alike (one scale per pair) |
+| I2 | Beat timing, each direction with its own scale (one-way rule) |
+| I3 | I2 + inside-sensor |
+| I4 | Inside-sensor only |
+
+- Sensor faults on one channel for the last 24 s: real ECG noise (electrode motion, muscle, wander at 0 dB; ECG only), lead-off, stuck, clipping, spikes, replay of the patient's own past, swap with another patient. Added at a true alarm and, separately, in a calm stretch of the same record (200-224 s).
+- Right, net right, wrong and false blame as above. False blame is measured on untouched true alarms of held-out records. The share blamed on real false alarms is reported as a sign of use, not as accuracy: CinC does not say which sensor was bad.
+
+**Bar.** In TEP or ICU, net right >= 30% averaged over all fault families at a promise <= 0.11, with measured false blame within the promise. Missing it means the method needs rethinking before the plan is rewritten. Steps are compared on development data, so any winner must be confirmed on fresh data.
+**Expected by me.** T1 and T2 recover most of the lost power on TEP; T3 adds stuck and noise; T4 lowers false blame but not at strict promises. I2 beats I1 only a little; I3 carries most of the ICU gain; replay and swap stay weak.
+
 ## 0. Summary
 
 ### 0.1 The idea in plain words
