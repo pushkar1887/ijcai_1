@@ -167,6 +167,19 @@ class GDN:
 
 
 # ------------------------------------------------------------------------------------------------ B7
+class PerWorld:
+    """Draws the same number of rows from every world, all worlds in one operation (a Python loop over 235 patients took hours)."""
+
+    def __init__(self, parts):
+        self.n = torch.tensor([len(p) for p in parts], device=parts[0].device)
+        self.at, self.x = torch.cat([self.n.new_zeros(1), self.n.cumsum(0)[:-1]]), torch.cat(parts)
+
+    def rows(self, total, g):
+        k = max(1, total // len(self.n))
+        u = torch.rand((len(self.n), k), generator=g, device=self.n.device, dtype=torch.float64)
+        return (self.at[:, None] + (u * self.n[:, None]).long().clamp_max(self.n[:, None] - 1)).reshape(-1)
+
+
 class Supervised:
     """B7 (after Darvishi et al. 2023): a network estimates every sensor from the others; a classifier reads the residuals and names the
     faulty sensor. Trained on added bias, drift, noise and stuck faults (the paper's four kinds) in the training worlds."""
@@ -195,17 +208,17 @@ class Supervised:
         Q = [(self._in(fd, ms, x), torch.tensor(y, device=DEV)) for x, y in (fd.faulty[w] for w in worlds) if len(x)]
         net = lambda a, b: nn.Sequential(nn.Linear(a, 128), nn.ReLU(), nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, b)).to(DEV)     # noqa: E731
         est, cls = net(2 * P, P), net(2 * P, fd.M + 1)
-        pick = lambda n, m: (torch.randint(m, (n,), generator=g, device=DEV))                                                      # noqa: E731
+        H, Y = PerWorld(H), torch.cat([y for _, y in Q])
+        Q = PerWorld([x for x, _ in Q])
         opt = torch.optim.Adam(est.parameters(), 1e-3)
         for _ in range(self.steps):
-            x = torch.cat([h[pick(max(1, 256 // len(H)), len(h))] for h in H])
+            x = H.x[H.rows(256, g)]
             loss = (self._res(est, x, mask) ** 2).mean()
             opt.zero_grad(), loss.backward(), opt.step()
         opt = torch.optim.Adam(cls.parameters(), 1e-3, weight_decay=1e-5)
         for _ in range(self.steps):
-            h = torch.cat([h[pick(max(1, 128 // len(H)), len(h))] for h in H])
-            f = [(x[i], y[i]) for x, y in Q for i in [pick(max(1, 128 // len(Q)), len(x))]]
-            x, y = torch.cat([h] + [a for a, _ in f]), torch.cat([torch.full((len(h),), fd.M, device=DEV)] + [b for _, b in f]).long()
+            h, i = H.x[H.rows(128, g)], Q.rows(128, g)
+            x, y = torch.cat([h, Q.x[i]]), torch.cat([torch.full((len(h),), fd.M, device=DEV), Y[i]]).long()
             with torch.no_grad():
                 r = self._res(est, x, mask)
             loss = F.cross_entropy(cls(torch.cat([x, r], -1)), y)

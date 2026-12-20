@@ -115,7 +115,7 @@ def job(a):
 def table(f, tag, at=0.10):
     R, L = {}, []
     for what in ("variants", "classic", "learned"):
-        for p in sorted(KEEP.glob(f"{f}_{what}{tag}_*.pkl")):
+        for p in sorted(KEEP.glob(f"{f}_{what}{tag}_[0-9].pkl")):
             R.setdefault(what, []).append(pickle.loads(p.read_bytes()))
     L.append(f"E0 {f}, development data. Net right at a MEASURED false blame of {at} (curve), and at the promised limit. Averages over unseen worlds.")
     L.append("main = medium and large faults without stuck; all = with stuck; small = small faults; two = two broken sensors, exactly / partly named.")

@@ -1,0 +1,11 @@
+TEP development data, normal runs, folds [0, 1], promise 0.125. Share of runs where somebody is blamed after n sensors moved together.
+n = 1 is one sensor alone (a real fault, for comparison). Cells: shift of 6 SD / 20 SD.
+score                   use     none         n = 1         n = 2         n = 3        n = 10
+ratio, strict gate      one     0.00    0.38 /0.66    0.26 /0.18    0.10 /0.01    0.00 /0.00
+ratio, strict gate      all     0.00    0.20 /0.40    0.08 /0.05    0.01 /0.00    0.00 /0.00
+ratio, clear gate .5    one     0.00    0.38 /0.66    0.26 /0.25    0.12 /0.10    0.00 /0.00
+ratio, clear gate .5    all     0.00    0.20 /0.40    0.08 /0.06    0.01 /0.03    0.00 /0.00
+ratio, no gate          one     0.00    0.38 /0.66    0.31 /0.35    0.28 /0.32    0.01 /0.06
+ratio, no gate          all     0.00    0.20 /0.40    0.08 /0.10    0.04 /0.10    0.00 /0.00
+contrast, strict gate   one     0.00    0.60 /0.74    0.30 /0.19    0.16 /0.01    0.00 /0.00
+contrast, strict gate   all     0.00    0.21 /0.47    0.10 /0.05    0.04 /0.00    0.00 /0.00

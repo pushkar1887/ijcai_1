@@ -1,7 +1,7 @@
 """The stop rule of plan 10 (E0) and 13, computed from the saved E0 outcomes. Development data.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e0_stop.py plant=_r2:"shape, 1,4,8" wearables=:"joint + parts, 1,4,8 old ratio" icu=:"joint + parts"
-Each argument: field=tag:recipe. Exact promise = every left-out fit must agree (use "all"); in the ICU the split limit (use "one").
+Each argument: field=tag:recipe, or field=tag/tag of the baseline run:recipe. Exact promise = every left-out fit must agree (use "all"); in the ICU the split limit (use "one").
 """
 import pickle
 import sys
@@ -41,7 +41,8 @@ def at_equal(F, N, i):
 
 
 def field(f, tag, name):
-    v, c = load(f, "variants", tag), load(f, "classic", tag)
+    tag, ctag = tag.split("/") if "/" in tag else (tag, tag)
+    v, c = load(f, "variants", tag), load(f, "classic", ctag)
     use, g = "one" if f == "icu" else "all", np.random.default_rng(0)
     q, a = (name, use), bench.ALPHAS.index(ALPHA)
     if q not in v["code"]:

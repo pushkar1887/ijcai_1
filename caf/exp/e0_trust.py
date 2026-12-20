@@ -15,19 +15,19 @@ import argparse
 import pickle
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "caf" / "exp")]
 import numpy as np  # noqa: E402
 
-from caf import bench, core, weights  # noqa: E402
+from caf import bench, core, recipe, weights  # noqa: E402
 from caf.baselines.learned import Supervised  # noqa: E402
 from caf.data import faults  # noqa: E402
 from caf.fields.imu import BLOCK, pamap2  # noqa: E402
 
 KEEP, OUT, K = ROOT / "data" / "proc" / "e0", ROOT / "caf" / "results" / "e0" / "trust.txt", 12
-RECIPE = dict(kinds=("between", "inside", "joint"), windows=(1, 4, 8), contrast=False)
 SEEN = Supervised.KINDS                                                     # fault kinds that W6 trains on; the others are new to it
 GRID = [(w, k, up) for w in (0, 2) for k in (0.5, 1.0, 2.0) for up in (0.05, 0.2)]
 WMIN, ALPHA = (0.0, 0.1, 0.25, 0.5), (0.125, 0.20)
@@ -90,7 +90,7 @@ def fold(k, reps):
     # VOUCH scores, trust limits from the left-out people
     fd, V, lim = B.field(tr), {}, {}
     for wait in (0, 2):
-        V[wait] = v = core.Vouch(fd, tr, core.Options(wait=wait, **RECIPE))
+        V[wait] = v = core.Vouch(fd, tr, replace(recipe.WEARABLES, wait=wait))
         left = [f.score(fd.data[q]) for f, q in zip(v.fits, tr)]
         for kp in (0.5, 1.0, 2.0):
             for up in (0.05, 0.2):
