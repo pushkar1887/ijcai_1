@@ -72,7 +72,15 @@ def faults(src):
 
 
 def uae(src):
+    import types
+    from unittest.mock import MagicMock
     sys.path.insert(0, src)
+    for n in ("GPUtil", "tensorflow", "tensorflow.python", "tensorflow.python.client"):           # imported by the file, not used by the class
+        sys.modules[n] = MagicMock()
+    for n in ("src", "src.algorithms"):                                     # skip the package's __init__, which loads every other model
+        m = types.ModuleType(n)
+        m.__path__ = [str(Path(src) / n.replace(".", "/"))]
+        sys.modules[n] = m
     from src.algorithms.autoencoder import AutoEncoderModule
 
     from caf.baselines.learned import PerChannel
