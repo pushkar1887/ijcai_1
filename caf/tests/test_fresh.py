@@ -58,3 +58,35 @@ def test_3w_columns():
     pytest.importorskip("pyarrow")
     x, names, y, well = f.w3(f.HEALTHY["3w"])
     assert well == 1 and x.shape[1] == len(names) and set(np.unique(y[np.isfinite(y)])) <= {0.0} and "P-TPT" in names
+
+
+@need("docs/vtac/benchmark_data_split.csv")
+def test_vtac_index_matches_the_plan():
+    d = f.vtac_index()
+    true = {s: len({r["record"] for r in d if r["split"] == s and r["true"]}) for s in ("train", "val", "test")}
+    assert len(d) == 5037 and sum(r["true"] for r in d) == 1441 and true == {"train": 627, "val": 79, "test": 71}
+    part = {s: {r["record"] for r in d if r["split"] == s} for s in true}
+    assert not (part["train"] & part["test"]) and not (part["val"] & part["test"])
+
+
+@need("vtac/annotated_waveforms/003c13/003c13_0115.dat")
+def test_vtac_channels():
+    x = f.vtac("003c13", "003c13_0115")
+    assert next(r["split"] for r in f.vtac_index() if r["event"] == "003c13_0115") == "train"
+    assert [v is not None for v in x] == [True, True, False, True] and all(len(v) == 75000 for v in x if v is not None)
+
+
+def test_mmtep_cuts_the_right_hours(monkeypatch, tmp_path):
+    """Made-up file: the value is the hour, the second run stops at hour 37.1."""
+    (tmp_path / "mmtep").mkdir()
+    t = np.arange(1201) / 20
+    X = np.repeat(np.floor(t)[None, :, None], 2, 0).repeat(54, 2).astype(np.float32)
+    X[1, 743:] = np.nan
+    np.savez(tmp_path / "mmtep" / "mode1_idv01.npz", X=X, length=np.array([2001, 743]))
+    monkeypatch.setattr(f, "RAW", tmp_path)
+    monkeypatch.setattr(f, "frozen", lambda: False)
+    Z, live, N = f.mmtep(1, 1)
+    assert Z.shape == (2, 480, 53) and live.tolist() == [24, 7] and N.shape == (2, 480, 53)
+    assert Z[0, 0, 0] == 30 and Z[0, -1, 0] == 53 and N[0, 0, 0] == 5 and N[0, -1, 0] == 28
+    with pytest.raises(f.Closed):
+        f.mmtep(2, 1)

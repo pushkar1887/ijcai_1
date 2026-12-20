@@ -17,7 +17,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 RAW, G0 = ROOT / "data" / "raw", 9.81
 HEALTHY = {"dsads": "data/a01/p1/s01.txt", "hugadb": "Data/HuGaDB_v1_walking_01_00.txt", "realdisp": "subject1_ideal.log",
-           "lbnl": "LBNL_FDD_Dataset_SDAHU/AHU_annual.csv", "3w": "0/WELL-00001_20170201010207.parquet"}
+           "lbnl": "LBNL_FDD_Dataset_SDAHU/AHU_annual.csv", "3w": "0/WELL-00001_20170201010207.parquet",
+           "vtac": "annotated_waveforms/003c13/003c13_0115", "mmtep": "mode1_idv01.npz"}
 
 
 class Closed(RuntimeError):
@@ -133,3 +134,45 @@ def w3(name):
     y = t.pop("class").to_numpy(float)
     t = t.drop(columns=[c for c in t.columns if c == "state"])
     return t.to_numpy(float), tuple(t.columns), y, int(re.search(r"WELL-(\d+)", name).group(1))
+
+
+# ------------------------------------------------------------------------------------------------ VTaC 1.1 (PhysioNet), annotated part
+# One record per alarm: 250 Hz, six minutes, the alarm at minute five (documentation). World = patient record.
+VTAC = dict(fs=250, alarm=300.0, channels=("ecg0", "ecg1", "ABP", "PLETH"))
+_LEADS = {"I", "II", "III", "V", "MCL", "AVR", "AVL", "AVF"} | {f"V{k}" for k in range(1, 7)}
+
+
+def vtac_index():
+    """Label files only: list of dict(record, event, split, true)."""
+    import csv
+    d = RAW / "docs" / "vtac"
+    read = lambda n: list(csv.DictReader((d / n).read_text(encoding="utf-8").splitlines()))              # noqa: E731
+    y = {r["event"]: r["decision"].strip().lower() == "true" for r in read("event_labels.csv")}
+    return [dict(record=r["record"], event=r["event"], split=r["split"], true=y[r["event"]]) for r in read("benchmark_data_split.csv")]
+
+
+def vtac(record, event):
+    """The first two ECG leads in the file, arterial pressure, finger pulse (None where missing); samples up to the alarm only."""
+    import wfdb
+    r = wfdb.rdrecord(str(RAW / "vtac" / allowed("vtac", f"annotated_waveforms/{record}/{event}")))
+    if r.fs != VTAC["fs"]:
+        raise ValueError(f"{event}: {r.fs} Hz")
+    x, names = r.p_signal[: int(VTAC["alarm"] * r.fs)].T, [n.strip().upper() for n in r.sig_name]
+    ecg = [v for v, n in zip(x, names) if n in _LEADS][:2]
+    one = lambda k: next((v for v, n in zip(x, names) if n == k), None)     # noqa: E731
+    out = ecg + [None] * (2 - len(ecg)) + [one("ABP") if one("ABP") is not None else one("ART"), one("PLETH")]
+    return [None if v is None or np.isnan(v).all() else np.asarray(v, float) for v in out]
+
+
+# ------------------------------------------------------------------------------------------------ multi-mode TEP (Reinartz et al. 2021)
+# caf/data/get_mmtep.py keeps hours 0 to 60 of 16 runs per mode and fault. Step 3 minutes, 20 samples per hour, fault starts at hour 30.
+MMTEP = dict(H=20, onset=30, hours=24, normal=5, train=12, test=4, modes=(2, 3, 4, 5, 6), faults=range(1, 29))
+
+
+def mmtep(mode, idv):
+    """(runs, samples, 53) in engineering units, hours the plant ran after the fault (whole hours, at most 24), and the normal stretch before it."""
+    with np.load(RAW / "mmtep" / allowed("mmtep", f"mode{mode}_idv{idv:02d}.npz"), allow_pickle=False) as z:
+        X, n = z["X"][:, :, 1:].astype(float), z["length"]
+    H, a, b = MMTEP["H"], MMTEP["onset"], MMTEP["normal"]
+    live = np.clip((np.minimum(n, X.shape[1]) - a * H - 1) // H, 0, MMTEP["hours"])
+    return np.nan_to_num(X[:, a * H: (a + MMTEP["hours"]) * H]), live, X[:, b * H: (b + MMTEP["hours"]) * H]

@@ -35,15 +35,30 @@ for ln in (R / "pre" / "tep_score.txt").read_text(encoding="utf-8").splitlines()
     m = re.match(r"(old|contrast|gate)\s+(one fit|all fits)((?:\s+\d\.\d\d){8})$", ln)
     if m:
         pre[m[1], m[2], "moved"] = [float(x) for x in m[3].split()]
-MV = {"2": (0, 1), "3": (2, 3), "10": (6, 7)}
-for lab, key in (("Old", ("old", "one fit")), ("Contrast only", ("contrast", "one fit")), ("**Contrast + gate**", ("gate", "one fit")),
-                 ("**Contrast + gate, every fit must agree** (step 4)", ("gate", "all fits"))):
-    s, net = pre[key + ("moved",)], pre[key + ("0.111",)][0]
-    has(f"5.3 table, {key}", f"| {lab} | " + " | ".join(f"{s[a]:.2f} / {s[b]:.2f}" for a, b in MV.values()) + f" | {net:.3f} |")
-for al in ("0.056", "0.111", "0.200"):
-    a, b = pre["gate", "one fit", al], pre["gate", "all fits", al]
-    bold = "**" if al == "0.111" else ""
-    has(f"5.4 table, promise {al}", f"| {al} | {a[0]:.3f} / {a[5]:.3f} | {bold}{b[0]:.3f} / {b[5]:.3f}{bold} |")
+E0 = R / "e0"
+NAME = "R old ratio, clear .5"
+
+
+def row(f, name, use="one"):
+    """Numbers of one row of an E0 table, one list per block between the bars."""
+    v = next(x for x in (E0 / f"{f}.txt").read_text(encoding="utf-8").splitlines() if x.startswith(name + " ") and x.split("|")[0].split()[-1] == use)
+    return [re.findall(r"-?\d\.\d{2,3}", c) for c in v.split("|")[1:]]
+
+
+sh = {}
+for ln in (E0 / "shared.txt").read_text(encoding="utf-8").splitlines():
+    m = re.match(r"(\w+, .+?)\s+(one|all)\s+(\d\.\d\d)\s+(.+)$", ln)
+    if m:
+        sh[m[1], m[2]] = re.findall(r"\d\.\d\d", m[4])
+for lab, k, u, fits in (("Ratio, no gate", "ratio, no gate", "one", "one"), ("Ratio, strict gate (`e_A <= τ` only)", "ratio, strict gate", "one", "one"),
+                        ("**Ratio, clear gate**", "ratio, clear gate .5", "one", "one"), ("Ratio, no gate", "ratio, no gate", "all", "every fit agrees"),
+                        ("**Ratio, clear gate**", "ratio, clear gate .5", "all", "every fit agrees")):
+    has(f"5.3 table, {k}, {u}", f"| {lab} | {fits} | " + " | ".join(f"{sh[k, u][2 * n]} / {sh[k, u][2 * n + 1]}" for n in (1, 2, 3)) + " |")
+one, every = row("plant", NAME), row("plant", NAME, "all")
+for al, b in (("0.100", 1), ("0.125", 2), ("0.200", 3)):
+    bold = "**" if al == "0.125" else ""
+    has(f"5.4 table, promise {al}", f"| {al} | {one[b][1]} / {one[b][0]} | {bold}{every[b][1]} / {every[b][0]}{bold} |")
+has("5.4 price", f"the proof costs {float(one[2][1]) - float(every[2][1]):.3f} net right")
 a, b = pre["gate", "one fit", "0.111"], pre["gate", "all fits", "0.111"]
 has("0.3 plant row", f"Net right {a[0]:.2f} at {100 * a[5]:.1f}% false blame with the new score. With the exact promise: **{b[0]:.2f}** at {100 * b[5]:.1f}%. Without stuck faults: {a[3]:.2f} and {b[3]:.2f}")
 has("6.1 wrong names on TEP", f"on TEP it was {100 * b[4]:.1f}% of faults")
