@@ -81,6 +81,7 @@ def test_mmtep_cuts_the_right_hours(monkeypatch, tmp_path):
     (tmp_path / "mmtep").mkdir()
     t = np.arange(1201) / 20
     X = np.repeat(np.floor(t)[None, :, None], 2, 0).repeat(54, 2).astype(np.float32)
+    X[:, :20, 2] = 2700                                                     # hour 0 is not a row of zeros in a real file
     X[1, 743:] = np.nan
     np.savez(tmp_path / "mmtep" / "mode1_idv01.npz", X=X, length=np.array([2001, 743]))
     monkeypatch.setattr(f, "RAW", tmp_path)
@@ -90,3 +91,7 @@ def test_mmtep_cuts_the_right_hours(monkeypatch, tmp_path):
     assert Z[0, 0, 0] == 30 and Z[0, -1, 0] == 53 and N[0, 0, 0] == 5 and N[0, -1, 0] == 28
     with pytest.raises(f.Closed):
         f.mmtep(2, 1)
+    X[1, 700] = 0
+    np.savez(tmp_path / "mmtep" / "mode1_idv01.npz", X=X, length=np.array([2001, 743]))
+    with pytest.raises(ValueError, match="rows of zeros"):
+        f.mmtep(1, 1)

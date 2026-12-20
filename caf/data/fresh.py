@@ -172,7 +172,10 @@ MMTEP = dict(H=20, onset=30, hours=24, normal=5, train=12, test=4, modes=(2, 3, 
 def mmtep(mode, idv):
     """(runs, samples, 53) in engineering units, hours the plant ran after the fault (whole hours, at most 24), and the normal stretch before it."""
     with np.load(RAW / "mmtep" / allowed("mmtep", f"mode{mode}_idv{idv:02d}.npz"), allow_pickle=False) as z:
-        X, n = z["X"][:, :, 1:].astype(float), z["length"]
+        X, n = z["X"], z["length"]
+    if (X == 0).all(2).any():                                               # a damaged spot in the published file; the downloader now skips such runs
+        raise ValueError(f"mode {mode} fault {idv}: rows of zeros, delete the file and run get_mmtep.py again")
+    X = X[:, :, 1:].astype(float)
     H, a, b = MMTEP["H"], MMTEP["onset"], MMTEP["normal"]
     live = np.clip((np.minimum(n, X.shape[1]) - a * H - 1) // H, 0, MMTEP["hours"])
     return np.nan_to_num(X[:, a * H: (a + MMTEP["hours"]) * H]), live, X[:, b * H: (b + MMTEP["hours"]) * H]

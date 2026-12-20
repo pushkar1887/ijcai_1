@@ -626,6 +626,8 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 
 - **Relations:** wearables and ICU use between, inside and joint (§5.1); plants use between and inside.
 - **Runs per fault in multi-mode TEP:** the first 12 stored runs teach, the next 4 test. Normal running = hours 5 to 29 of the same files, before the fault starts.
+- **Damaged runs in multi-mode TEP:** the published mode 2 file has index blocks filled with zeros (seen in faults 17 and 18), although its checksum matches. A run that cannot be opened, or that holds a row of zeros only, is skipped and the next readable run in order takes its place. This looks at damage only, never at a score. The loader stops if such a row is left.
+- **One slip:** on 2026-12-20 the 448 stored runs of mode 1 were scanned for rows of zeros, missing values and time jumps (none found), although the rule allows one file. Only counts were looked at, and mode 1 is not among the tested modes 2 to 6. Modes 2 to 6 were not scanned.
 - **LBNL outdoor temperature is not a boundary sensor:** the mixed-air temperature depends on it, so other readings can confirm or deny it.
 - **Intervals for multi-mode TEP** resample the 28 faults, not the 140 pairs of fault and mode, because the same fault in two modes is not independent.
 - **Seed:** 0 everywhere, as in E0.
@@ -1137,6 +1139,7 @@ D:\ijcai\
 | 11 | A script once emptied this plan file | Build in a temporary file, then swap |
 | 12 | Faults were added to plant analysers at every 3-minute sample, although they update every 6 or 15 minutes. The spike check then found our own fingerprint: 0.48 instead of 0.32 net right | A fault respects how the sensor reports (§7.3, rule 9). When a check finds a fault it cannot see in principle, stop and look |
 | 13 | The ICU checks had no signal level, so bias scored 0.000 for every method and the comparison said nothing about it | Look at every fault kind for all methods before comparing them |
+| 14 | A matching checksum was taken as proof of a sound file. The published mode 2 file of multi-mode TEP is damaged at its source, and the automatic retry would have stopped at the same spot every time | Test the content too: damaged index, rows of zeros. One bad piece must not block the rest |
 
 ---
 
