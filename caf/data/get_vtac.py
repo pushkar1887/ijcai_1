@@ -5,6 +5,7 @@ The target gets SHA256SUMS.txt, the label files and annotated_waveforms/. Only n
 """
 import argparse
 import hashlib
+import http.client
 import re
 import sys
 import time
@@ -37,7 +38,7 @@ def one(a):
             q.write_bytes(b)
             q.replace(p)
             return len(b), None
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             err = e
             time.sleep(5 * 2 ** k)
     return 0, f"{name}: {err}"

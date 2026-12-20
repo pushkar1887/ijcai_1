@@ -5,11 +5,11 @@ hours 0 to 60 of 100 (the fault starts at hour 30), 41 sensors and 12 manipulate
 Run from the project folder:  python -I caf/data/get_mmtep.py <target folder> [--modes 1 2 3 4 5 6] [--faults 1 2 ...] [--runs 16]
 """
 import argparse
+import http.client
 import io
 import re
 import sys
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -35,7 +35,7 @@ class Web(io.RawIOBase):
                     if r.status != 206 or len(b) != z - a + 1:
                         raise OSError("not the requested piece")
                     return b, r.headers["Content-Range"]
-            except (OSError, urllib.error.HTTPError):
+            except (OSError, http.client.HTTPException):
                 if k == 5:
                     raise
                 time.sleep(3 * 2 ** k)

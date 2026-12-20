@@ -55,20 +55,20 @@
 
 These are hypotheses until the fresh-data runs of §13. If one fails, we report it and do not claim it.
 
-### 0.3 Where we stand (2026-12-20)
+### 0.3 Where we stand (2026-12-20, end of Stage 1)
 
 | Item | State |
 |---|---|
-| Method | Steps 1 to 5 run on development data in two fields. Pairs and triples, longer windows and step 6 (trust) are designed, not built |
-| Plant (TEP), development data | Net right 0.34 at 7.5% false blame with the new score. With the exact promise: **0.27** at 6.0%. Without stuck faults: 0.21 and 0.13 |
-| ICU (CinC 2015), development data | Net right 0.39 at 9.9% false blame; 0.32 without stuck faults. Old score, not yet rerun |
-| Wearables (PAMAP2) | Not yet run with this recipe |
+| Method | All six steps run in all three fields with one recipe (`caf/recipe.py`) |
+| Plant (TEP), development data | Passes the E0 bar. Net right 0.398 (0.324 without stuck faults) at 5.0% false blame, exact promise 0.125. At equal false blame: 0.401 against 0.173 (B1), +0.228 [+0.065, +0.390] |
+| Wearables (PAMAP2), development data | Passes the E0 bar. Net right 0.427 (0.366 without stuck faults) at 0.0% false blame, exact promise 0.125. At equal false blame: 0.641 against 0.588 (B4), +0.054 [-0.059, +0.144] |
+| ICU (CinC 2015), development data | Passes the E0 bar. Net right 0.437 (0.390 without stuck faults) at 11.2% false blame, exact promise 0.125. At equal false blame: 0.361 against 0.345 (B3), +0.016 [-0.041, +0.074] |
+| Weighting (PAMAP2), development data | Trust weights gain +11.8 points with one broken sensor and +14.5 with two (α = 0.20); +9.1 and +12.3 at α = 0.125 |
 | Theory | T1 to T4 proved (§6) and checked in simulation |
-| Weighting | Best possible gain on PAMAP2: +2.4 points with one broken sensor, +11.1 with two broken by harmful faults |
-| Baselines | Eleven public repositories downloaded at fixed commits (§14); the scoring code we need was read. None ported yet |
-| Fresh data | **Not opened.** Only documentation, licences, label tables and file lists were read |
+| Baselines | B1 to B7 and W1 to W9 run. B5, B6 and the fault menu give the same output as the original public code (checked on GitHub runners) |
+| Fresh data | **Not opened.** Loaders are written and locked until the tag `freeze-1`; definitions in §7.4. VTaC and multi-mode TEP are still downloading |
 | [FLAG] | Every number above comes from data we already tuned on. None may appear in the paper as a result |
-| Next | Stage 1 (§13) |
+| Next | Freeze (needs Pushkar's go), then Stage 2 (§13) |
 
 ---
 
@@ -82,7 +82,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 |---|---|---|
 | Sensor | One measuring unit that can break on its own | Index m = 1..M. May have several signals (an IMU has 6) |
 | World | One situation the system can live in | Wearables: a person. ICU: a patient record. Plant: one kind of plant fault (or normal running), or one well |
-| Run | One stretch of data inside a world | One activity bout, one alarm, one simulated day |
+| Run | One stretch of data inside a world | Two minutes of wearing, one alarm, one simulated day |
 | World change | Something really happened | The healthy readings x\* move |
 | Sensor fault | The reading is wrong, the world is fine | x = x\* + f on that sensor only |
 | Blame | The method says "sensor X broke" | The answer is a non-empty set of sensors |
@@ -145,7 +145,7 @@ This is the fault model of Dunia & Qin (1998). Every fault in §7.3 is a special
 
 | Field | World | Run | A world change looks like |
 |---|---|---|---|
-| Wearables | a person | one activity bout | a new activity; another way of walking |
+| Wearables | a person | two minutes (48 windows) | a new activity; another way of walking |
 | ICU | a patient record | one alarm | a real arrhythmia |
 | Plant | one kind of process fault, or normal running; for oil wells: one well | one simulated day or one event | a leak, a valve that sticks, lost cooling |
 
@@ -242,7 +242,7 @@ Balaban et al. 2009 (NASA), Ni et al. 2009, Sharma et al. 2010, Simon 2010 (NASA
 ### 4.2 What we believe is ours
 
 - **N1.** Relations earn their say by surviving left-out worlds, and lose it if a world can break them.
-- **N2.** A score for small sets of sensors (contrast plus gate) that stays silent when nothing explains the errors.
+- **N2.** A score for small sets of sensors (how much better than the next best, plus a gate) that stays quiet when nothing explains the errors.
 - **N3.** A false-blame promise in a new world for **naming which of many sensors** broke.
 - **N4.** Trust that falls and recovers with a bound on what healthy sensors lose.
 - **N5.** A ceiling that holds for every method, and the first measurement of it on real data.
@@ -267,7 +267,7 @@ Balaban et al. 2009 (NASA), Ni et al. 2009, Sharma et al. 2010, Simon 2010 (NASA
 
 ```
  sensors --> 1 relations --> 2 scale by worlds --> 3 smallest set that explains --> 4 limit --> 5 answer --> 6 trust
-             (between and      (how much does        (leftover, gate, contrast)      (left-out   X broke /    weight or
+             (between and      (how much does        (leftover, gate, ratio)         (left-out   X broke /    weight or
               inside)           it survive?)                                          worlds)    can't tell /  repair
                                                                                                  fine
 ```
@@ -278,11 +278,12 @@ A relation is any number that should be near zero while all sensors are healthy.
 
 | Field | Between sensors | Inside one sensor |
 |---|---|---|
-| Wearables | Each IMU's features (mean of every axis, log motion energy) predicted from the other IMUs | Gravity must have length g; gravity must turn the way the gyroscope says; noise floor; samples stuck at the window's extremes; spikes |
-| ICU | Each heartbeat in one channel has its partner in the other, at this patient's own delay; one relation per direction | Amplitude, share of fast power, slow drift, share of flat samples, share of samples at the extremes, all against the patient's own calm stretch |
-| Plant | Each sensor's hourly level and hourly spread predicted from at most 4 others | The noise floor cannot fall below the sensor's own noise |
+| Wearables | Each IMU's features (mean of every axis, log motion energy) predicted from the other IMUs | Gravity must have length g; gravity must turn the way the gyroscope says; noise floor; samples stuck at the window's extremes; spikes; roughness |
+| ICU | Each heartbeat in one channel has its partner in the other, at this patient's own delay; one relation per direction | Amplitude, share of fast power, slow drift, share of flat samples, share of samples at the extremes, level, largest peak, all against the patient's own calm stretch |
+| Plant | Each sensor's hourly level and hourly spread predicted from at most 4 others | The noise floor cannot fall below the sensor's own noise; single-reading spikes; readings tied at the hour's extreme (clipping) |
 | All (new) | | Reading outside its physical range; noise rising; missing samples (marked missing, never counted as a correct blame) |
 
+- **Joint relation (wearables and ICU).** All features of all sensors at once, whitened by the pooled training worlds. Removing a sensor from it is the classic "remove and test again" of Kullaa (2013), so our strongest classic baseline becomes one of our relations. On the plant it hurts (new process faults break the whole covariance), so the plant does not use it.
 - **Default predictor:** linear least squares, at most 4 partner sensors, chosen on training worlds. Copies of a sensor (for example the valve that follows it) are not allowed as partners.
 - **Patient's or person's own baseline:** the ICU checks compare with the same patient's calm stretch. The wearable version of this ("warm-up") is tested in E5, because a sensor that is broken from the start would look normal.
 
@@ -298,25 +299,28 @@ A relation that some world can break gets a large s_j, so it says little later. 
 
 1. **Patterns.** S_m = all scaled error patterns that sensor m alone can cause. For linear relations these are m's columns of the relation matrix, each row divided by s_j. For a black-box predictor, move sensor m a little on training data and take the directions in which the errors move.
 2. **Leftover.** For a set A, `e_A = distance from q to S_A`, where S_A is the span of S_m for m in A.
-3. **Smallest set first.** Try single sensors. Only if no single sensor has `e_A <= τ`, try pairs, then triples. Triples only with at most 12 sensors, otherwise stop at pairs.
+3. **Smallest set first.** Try single sensors. Only if the gate stays shut for all of them, try pairs. Plants with 41 sensors stop at single sensors (820 pairs). HuGaDB, with 6 sensors and up to three broken ones in 77 files, also tries triples.
 4. **Score.**
 
-`B_A = (e_next - e_A) / (1 + e_A)` if `e_A <= τ`, otherwise 0
+`B_A = e_next / (1 + e_A)` if the gate is open, otherwise 0. The gate opens if `e_A <= τ` or `e_A <= 0.5 e_next`
 
 e_next is the smallest leftover among the other sets of the same size. τ is the 95% quantile over left-out training worlds of the largest leftover a healthy world shows.
 
-5. **Per sensor.** B_m = the largest B_A over the tried sets that contain m. Between and inside relations are scored apart, and so are three window lengths (L, 4L, 8L). Each of these channels is divided by its own g (95% quantile over left-out worlds of its peak), and the largest counts.
+5. **Per sensor.** B_m = the largest B_A over the tried sets that contain m. The kinds of relations are scored apart, and so are the window lengths (L, 4L, 8L; the ICU has one). Each of these channels is divided by its own g (95% quantile over left-out worlds of its peak), and the largest counts.
 
-**Why both the contrast and the gate.** The old score was e_next / (1 + e_A). It blames somebody when many sensors move at once and nobody explains it. TEP development data, promise 0.111, share of normal runs where somebody is blamed after n sensors are moved together:
+**Why this score and this gate (E0).** When several sensors move together, that is a world change and nobody should be blamed. TEP development data, promise 0.125, share of normal runs where somebody is blamed after n sensors were moved together by 6 / 20 SD:
 
-| Score | 2 sensors, 6 / 20 SD | 3 sensors, 6 / 20 SD | 10 sensors, 6 / 20 SD | Net right on single faults |
+| Score and gate | Fits | 2 sensors | 3 sensors | 10 sensors |
 |---|---|---|---|---|
-| Old | 0.25 / 0.74 | 0.32 / 0.58 | 0.39 / 0.55 | 0.327 |
-| Contrast only | 0.24 / 0.51 | 0.22 / 0.34 | 0.01 / 0.08 | 0.338 |
-| **Contrast + gate** | 0.24 / 0.18 | 0.15 / 0.02 | 0.00 / 0.00 | 0.337 |
-| **Contrast + gate, every fit must agree** (step 4) | 0.11 / 0.05 | 0.04 / 0.00 | 0.00 / 0.00 | 0.271 |
+| Ratio, no gate | one | 0.31 / 0.35 | 0.28 / 0.32 | 0.01 / 0.06 |
+| Ratio, strict gate (`e_A <= τ` only) | one | 0.26 / 0.18 | 0.10 / 0.01 | 0.00 / 0.00 |
+| **Ratio, clear gate** | one | 0.26 / 0.25 | 0.12 / 0.10 | 0.00 / 0.00 |
+| Ratio, no gate | every fit agrees | 0.08 / 0.10 | 0.04 / 0.10 | 0.00 / 0.00 |
+| **Ratio, clear gate** | every fit agrees | 0.08 / 0.06 | 0.01 / 0.03 | 0.00 / 0.00 |
 
-The two-sensor case stays the weak spot. That is where pairs (point 3) must help; they are not built yet.
+- Without a gate, shared changes are blamed on somebody far too often. The strict gate is safest but misses the most obvious faults in the ICU, because during a real alarm the other channels are disturbed too.
+- The clear gate also opens when one explanation leaves at most half of what the next best leaves. It keeps almost all of the safety.
+- The earlier idea, the contrast `(e_next - e_A) / (1 + e_A)`, was dropped: 0.56 against 0.64 net right on wearables, equal in the ICU, slightly better on the plant.
 
 **Boundary sensors.** Sensors on streams that enter from outside may explain errors, but relations with other sensors may not blame them, because nobody can confirm or deny what they saw. Their inside checks still can. The list is written down per dataset before the data are opened.
 
@@ -327,13 +331,15 @@ The two-sensor case stays the weak spot. That is where pairs (point 3) must help
 - **Few worlds (up to 50): every fit must agree.** A new run is scored by all K left-out fits, and the smallest of the K scores is compared with c. This is what makes the promise exact.
 - **Many worlds (ICU): split.** Half of the training worlds give the fit, scales and gate; the other half gives c. One fit, exact promise.
 
-**[FLAG] The exact promise has a price.** In the failure study, the limit came from left-out fits but the new run was scored by one fit on all worlds. That version has no proof, although it kept its promise in practice. On TEP development data:
+**[FLAG] The exact promise has a price.** In the failure study, the limit came from left-out fits but the new run was scored by one fit on all worlds. That version has no proof, although it kept its promise in practice. TEP development data, recipe of §5.7, net right without stuck faults / false blame:
 
-| Promise | One fit: net right / false blame | Every fit agrees: net right / false blame |
+| Promise | One fit | Every fit agrees |
 |---|---|---|
-| 0.056 | 0.259 / 0.005 | 0.215 / 0.005 |
-| 0.111 | 0.337 / 0.075 | **0.271 / 0.060** |
-| 0.200 | 0.465 / 0.170 | 0.369 / 0.140 |
+| 0.100 | 0.317 / 0.100 | 0.292 / 0.045 |
+| 0.125 | 0.343 / 0.100 | **0.324 / 0.050** |
+| 0.200 | 0.419 / 0.100 | 0.388 / 0.080 |
+
+At 0.125 the proof costs 0.019 net right. With the first version of the score it cost 0.066 at 0.111.
 
 The paper reports both. The exact version is the headline, the other one shows what the proof costs.
 
@@ -364,14 +370,17 @@ The paper reports both. The exact version is the headline, the other one shows w
 |---|---|---|---|
 | α | Promise | 0.10; 0.125 where only 7 training people exist | Fixed |
 | s_j, τ, g, c, c_r | Scales, gate, limits | Learned from training worlds | Rule fixed, values learned |
+| Relations | Kinds per field | Wearables and ICU: between (ICU: timing), inside, joint. Plant: between, inside | E0 |
 | Partners | Sensors per relation | 4 | Failure study |
-| W | Windows in a row | 2; in the ICU 1, because there is one decision per alarm | Failure study; rechecked in E0 |
-| L | Window | Wearables 2.56 s, ICU 16 s before the alarm, plant 1 h | E0. The ICU uses one length only |
-| η down / up | Speed of losing / regaining trust | 0.8 / 0.05 | Start values, E0 decides |
-| κ | Width of the trust ramp | 1 | Start value, E0 decides |
-| w_min | Smallest weight | 0.25 | PAMAP2 check: 0.25 beat removal by 0.8 points in 8 of 8 people |
+| W | Windows in a row | 3; in the ICU 1, because there is one decision per alarm | Failure study (two *extra* windows), kept in E0 |
+| L | Window | Wearables 2.56 s, ICU 16 s before the alarm, plant 1 h; also averages over 4 and 8 windows, except in the ICU | E0 |
+| Gate | Opens if | `e_A <= τ` or `e_A <= 0.5 e_next` | E0 |
+| Sets | Largest set tried | Pairs; plant single sensors; HuGaDB triples | E0 |
+| η down / up | Speed of losing / regaining trust | 0.8 / 0.2 | E0 |
+| κ | Width of the trust ramp | 0.5 | E0 |
+| w_min | Smallest weight | 0.1 | E0 |
 
-Everything is fixed at the freeze. Nothing is tuned per dataset except L and the relation list, which are also written down at the freeze.
+Everything is fixed at the freeze. Nothing is tuned per dataset except L, the relation list and the largest set, which are also written down at the freeze. The whole recipe is one file, `caf/recipe.py`.
 
 ### 5.8 VOUCH around another detector
 
@@ -510,10 +519,12 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 | Smallest promise | 0.125 | 0.125 | none (see below) | 0.059 |
 | Licence | UCI (check) | CC BY 4.0 | **No licence stated** | CC BY 4.0 |
 | Download | have it | 163 MB | 163 MB | 2.5 GB |
-| Check | | | Ask the authors about use and licence | How many people did the wrong-placement part, and whether the files say which units were moved; sampling rate |
+| Sampling, range | 100 Hz | 25 Hz; wrists ±5 g, other units ±18 g, ±1200°/s | 56.35 Hz on average; ±2 g, ±2000°/s | 50 Hz |
+| Check | | | Ask the authors about use and licence | Settled: 17 people placed 3 of 9 units themselves; subjects 2, 5 and 15 had 4 to 7 units moved. **The files do not say which units** |
 
 - **[FLAG] HuGaDB has little clean data.** Counted from the archive's file list and the authors' table: of 635 recordings, 170 have six healthy gyroscopes, 182 have one to five broken ones, 283 have all six broken. Only five people (1, 2, 6, 8, 10) have more than 4 MB of clean text. So HuGaDB is a **test of naming real faults**, not a place to claim a promise.
-- Broken gyroscopes per mixed file: one in 28 files, two in 43, three in 77, four in 5, five in 29. With sets of up to three sensors, 148 of the 182 files can be named in principle. Four or more must end as "can't tell". The fault itself: the signal was amplified ten times and clipped.
+- Broken gyroscopes per mixed file: one in 28 files, two in 43, three in 77, four in 5, five in 29. With sets of up to three sensors, 148 of the 182 files can be named in principle. Four or more must end as "can't tell". The fault itself: the signal was amplified ten times and clipped. One cell of the authors' table is empty (`sitting_05_01`, right thigh): that sensor is never scored.
+- **[FLAG] REALDISP cannot score naming of real displacement.** Manual, file names and paper (Banos 2014) give the number of moved units, not which ones; the positions were only filmed. It can show whether the method reacts at all, not whether the right unit is named.
 - With DSADS and PAMAP2, seven training people allow no promise below 0.125. REALDISP is the stronger wearable set and should not be cut lightly.
 
 **ICU**
@@ -546,7 +557,8 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 | Check | | Which runs trip and repeat their last value (§15) | Boundary rule for outdoor air temperature | Which wells have at least 3 working sensors |
 
 - TEP (Rieth): hours after a plant trip are dropped. Faults 6, 12, 13 and 18 have them.
-- LBNL has only three kinds of equipment faults, so we measure false blame there and promise nothing.
+- LBNL has only three kinds of equipment faults, so we measure false blame there and promise nothing. Its outdoor-air flow (`OA_CFM`) holds one constant for the whole healthy year, so it is not a live reading and is left out: 12 sensors remain. Only hours with the fan running count.
+- Multi-mode TEP: same 3-minute step as TEP, 100 hours per run, the process fault starts at hour 30.
 - 3W is the only **real** plant data in the project. It answers the attack "your industrial data are simulated" for the false-blame side. Faults are still added by us, except frozen signals.
 
 ### 7.3 Added faults: published formulas only
@@ -589,6 +601,7 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 6. **Headline numbers** use medium and large sizes and leave stuck faults out of the average; everything is also shown per fault and per size. Medium and large means: F1 and F2 from 4σ, F3 with a ≤ 0.5 or a ≥ 1.5, F4 with k ≥ 1.5, F6 from 4σ, F7 with b ≤ 2, F10 from 30°, F11 at 6 dB or worse, and all of F8, F9, F12, F13.
 7. **Check against the original.** F1, F3 to F7 must give the same output as SensorFault-Bench's public operators on the same input (for noise: the same distribution) (E0).
 8. Our two old inventions (swap with another patient, plausible "mimic" segment) move to a stress test in the supplement.
+9. **A fault must respect how the sensor reports.** 19 of the 41 plant sensors are analysers that update every 6 or 15 minutes and hold their value in between. The fault is added to their own readings, which are then held as before. Added at every sample, it would leave a fingerprint that no real fault has (§10, E0, error 3).
 
 **What added faults cannot show.** They are added to recorded signals, so a controller never reacts to them. LBNL and the real faults cover that.
 
@@ -597,6 +610,25 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 1. Write down: worlds, runs, relations, window lengths, boundary sensors, fault menu, seeds.
 2. Write the loader using only documentation, file names, column names and one healthy training file.
 3. Freeze (§13). Then run once. No second run because a number looks bad.
+
+**Written down on 2026-12-20, before anything was opened** (loaders: `caf/data/fresh.py`; they refuse every file except one healthy example per dataset until the tag `freeze-1` exists):
+
+| | DSADS | REALDISP | VTaC | Multi-mode TEP | HuGaDB | LBNL |
+|---|---|---|---|---|---|---|
+| World | Person (8) | Person (17), ideal placement | Patient record with a true alarm (777) | Process fault inside one mode (28 in each of modes 2 to 6) | Person | Equipment-fault case (12) |
+| Run | Two minutes: 48 windows | Same | One alarm | 24 h after the process fault | One recording | One day |
+| Window | 2.56 s (64 samples) | 2.56 s (128) | 16 s before the alarm | 1 h (20 samples) | 2.56 s (144) | 1 h (60 samples), fan running |
+| Test split | Leave one person out | Leave one person out | Official test part; training and validation parts set the limit | Five folds over the 28 faults, one model per mode; faults 1 to 28 in order, every fifth | Files with one to five listed gyroscopes; learned on the 170 clean files of the other people | Leave one kind of equipment fault out |
+| Sensors | 5 | 9 | 4: first two ECG leads in the file, pressure, finger pulse | 41 | 6 | 12 |
+| Boundary sensors | none | none | none | Same 7 as TEP | none | none |
+| Added faults | §7.3, wearable menu | Same | §7.3, ICU menu | §7.3, general menu | none, real ones | none, the authors' 8 bias cases |
+| Promise | 0.125 | 0.10 | 0.10 | 0.10 | none | none |
+
+- **Relations:** wearables and ICU use between, inside and joint (§5.1); plants use between and inside.
+- **Runs per fault in multi-mode TEP:** the first 12 stored runs teach, the next 4 test. Normal running = hours 5 to 29 of the same files, before the fault starts.
+- **LBNL outdoor temperature is not a boundary sensor:** the mixed-air temperature depends on it, so other readings can confirm or deny it.
+- **Intervals for multi-mode TEP** resample the 28 faults, not the 140 pairs of fault and mode, because the same fault in two modes is not independent.
+- **Seed:** 0 everywhere, as in E0.
 
 ---
 
@@ -727,8 +759,92 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
   1. measured false blame is not above α beyond its interval;
   2. net right is at least 0.30 over all medium and large faults, and at least 0.25 without stuck faults;
   3. it beats the best of B1 to B4 at equal false blame.
-- **Today:** ICU 0.39 and 0.32 (old score, old fault list): would pass point 2. TEP 0.27 and 0.13: **would fail.** PAMAP2: unknown.
-- **What may lift TEP:** longer windows for drift and small bias; the rising-noise check; pairs. Each is kept only if it helps on held-out faults.
+
+**Run card E0**, 2026-12-20, development data, seed 0 (learned baselines: 3 seeds). Recipe: `caf/recipe.py`.
+
+Commands: `caf\exp\icu_cases.py`, `caf\exp\e0.py <field> <variants|classic|learned>`, `caf\exp\e0_shared.py`, `caf\exp\e0_trust.py`, then `e0_stop.py` and `e0_learned.py`. Tables: `caf/results/e0/`.
+
+*Forecast before the run:* ICU passes, TEP fails, PAMAP2 unknown.
+
+| Stop rule, exact promise 0.125 | Unseen worlds | 1. False blame | 2. Net right (bar 0.30) | without stuck (bar 0.25) | 3. Against the best of B1 to B4 at 10% measured false blame |
+|---|---|---|---|---|---|
+| Plant (TEP) | 20 | 0.050 [0.000, 0.150] | 0.398 [0.362, 0.432] | 0.324 [0.286, 0.361] | 0.401 against 0.173 (B1), +0.228 [+0.065, +0.390] |
+| Wearables (PAMAP2) | 8 | 0.000 [0.000, 0.000] | 0.427 [0.388, 0.469] | 0.366 [0.326, 0.410] | 0.641 against 0.588 (B4), +0.054 [-0.059, +0.144] |
+| ICU (CinC 2015) | 294 | 0.112 [0.078, 0.150] | 0.437 [0.413, 0.460] | 0.390 [0.366, 0.414] | 0.361 against 0.345 (B3), +0.016 [-0.041, +0.074] |
+
+**Pass line met: yes, in all three fields. The freeze is allowed.**
+
+- **[FLAG] Only the plant is a clear win.** On wearables and in the ICU the lead over the best classic baseline is inside its interval. E1 may well end in a tie there.
+- **[FLAG]** Settings were chosen on these same data among about 40 variants. Expect lower numbers on fresh data.
+
+Net right at 10% measured false blame, all faults but stuck:
+
+| Field | VOUCH | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
+|---|---|---|---|---|---|---|---|---|
+| Plant (TEP) | **0.401** | 0.173 | 0.004 | 0.103 | 0.055 | 0.003 | 0.000 | 0.053 |
+| Wearables (PAMAP2) | **0.641** | 0.396 | 0.404 | 0.422 | 0.588 | 0.220 | 0.116 | 0.590 |
+| ICU (CinC 2015) | **0.361** | 0.310 | 0.065 | 0.345 | 0.335 | – | – | 0.317 |
+| Plant (TEP), fault kinds new to B7 | **0.491** | 0.209 | 0.004 | 0.117 | 0.059 | 0.000 | 0.000 | 0.016 |
+| Wearables (PAMAP2), fault kinds new to B7 | **0.581** | 0.339 | 0.322 | 0.365 | 0.462 | 0.012 | 0.007 | 0.408 |
+| ICU (CinC 2015), fault kinds new to B7 | **0.260** | 0.227 | 0.063 | 0.264 | 0.252 | – | – | 0.187 |
+
+B5 and B6 need raw streams, which the ICU cases do not keep. They are left out there.
+
+**Are the learned baselines broken?** On the plant B5 and B6 score about zero, so we checked the easy case (`caf/exp/e0_sane.py`): the plant runs normally, one sensor breaks, and the limit comes from normal runs only, as most papers do it.
+
+| Method | Bias named | Noise named | Spike named | Blame in normal runs | Blame in unseen process faults, all sensors healthy |
+|---|---|---|---|---|---|
+| B1 simple checks | 0.62 | 0.72 | 0.80 | 0.10 | 0.50 |
+| B4 regression, remove and re-test | 0.97 | 0.57 | 0.62 | 0.00 | 0.77 |
+| B5 autoencoder per sensor | 0.47 | 0.65 | 0.42 | 0.10 | 0.40 |
+| B6 GDN | 0.82 | 0.75 | 0.33 | 0.10 | 0.87 |
+| B7 estimators + classifier | 0.72 | 0.65 | 0.47 | 0.00 | 0.57 |
+| VOUCH (one fit) | 0.68 | 0.88 | 0.88 | 0.10 | 0.43 |
+
+They work. But with that usual limit, GDN blames a healthy sensor in 87% of the unseen process faults, and VOUCH would do it in 43%. What solves this is the limit from left-out worlds. At that limit the baselines have almost nothing left to say. This table belongs in the paper.
+
+Where VOUCH is weak (same measure):
+
+| Field | Faults | Net right |
+|---|---|---|
+| Plant | Replay, drift, bias | 0.019, 0.070, 0.140 |
+| Wearables | Misplaced, replay, noise | 0.034, 0.412, 0.577 |
+| ICU | Electrode motion, muscle noise, baseline wander, gain, spike | 0.006, 0.017, 0.017, 0.087, 0.049 |
+
+- **[FLAG]** On plant bias and drift the simple checks (B1) beat the exact version: 0.175 against 0.140, and 0.124 against 0.070.
+- Noise on wearables and in the ICU: B4 and B7 are clearly better there.
+
+Two broken sensors are named completely in 6% (wearables) and 11% (ICU) of the cases, and partly in 61% and 55%. On the plant, where only single sensors are tried, 1%.
+
+**Trust weights** (PAMAP2, 8 held-out people, small classifiers on window features; points against equal weights):
+
+| Rule | No fault | One broken | Two broken | One broken, after it recovered | One broken, kinds new to W6 |
+|---|---|---|---|---|---|
+| W2 certainty | -0.7 [-1.3, +0.1] | -1.8 [-2.5, -0.7] | -2.3 [-3.6, -1.2] | -0.4 [-1.2, +0.6] | -1.2 [-2.3, +0.3] |
+| W3 QMF | -0.3 [-1.0, +0.4] | -3.4 [-4.0, -2.9] | -4.6 [-5.7, -3.5] | -0.2 [-1.1, +0.7] | -2.1 [-2.9, -1.4] |
+| W4 PDF | -0.4 [-0.9, +0.1] | -3.0 [-3.6, -2.2] | -4.5 [-5.7, -3.2] | -0.5 [-1.4, +0.4] | -2.1 [-2.7, -1.3] |
+| W5 Sagha | -0.7 [-2.3, +0.8] | +0.9 [-0.3, +2.0] | +2.2 [+0.3, +3.9] | -0.1 [-2.0, +1.8] | -0.3 [-1.9, +1.1] |
+| W6 trained with faults | +0.9 [-1.9, +5.5] | +14.4 [+12.1, +17.5] | +25.1 [+20.9, +28.9] | +0.9 [-3.1, +6.3] | +3.8 [+1.2, +7.6] |
+| **W8 trust, α = 0.125** | +0.0 [+0.0, +0.0] | +9.1 [+8.1, +10.0] | +12.3 [+9.8, +15.0] | -0.3 [-0.6, -0.0] | +3.6 [+3.0, +4.4] |
+| **W8 trust, α = 0.20** | +0.1 [-0.0, +0.3] | +11.8 [+10.9, +12.7] | +14.5 [+11.8, +17.5] | -0.1 [-0.8, +0.7] | +4.7 [+4.1, +5.4] |
+| W6 and W8 together, α = 0.20 | +1.0 [-2.0, +5.9] | +16.3 [+14.0, +19.5] | +27.1 [+23.5, +30.6] | +0.4 [-3.2, +5.7] | +6.0 [+3.3, +9.9] |
+| W9 perfect knowledge | +0.0 [+0.0, +0.0] | +14.8 [+13.4, +16.2] | +21.8 [+17.3, +26.4] | +0.0 [+0.0, +0.0] | +4.5 [+3.3, +5.7] |
+
+- Trust weights reach 80% of what perfect knowledge could gain with one broken sensor. Rules that follow the classifier's own confidence lose accuracy.
+- **[FLAG]** Plain training with broken inputs (W6) gains more on the kinds it has seen. The honest claim is that both work best together.
+
+**Errors found**
+
+| # | What | Found by | Fixed |
+|---|---|---|---|
+| 1 | The contrast score was weaker than the plain ratio on wearables | Comparing variants | Ratio score, clear gate (§5.3) |
+| 2 | The ICU checks had no signal level: bias and drift scored 0.00 for every method | Table per fault | Level and peak check, for all methods |
+| 3 | Faults on held plant sensors left a fingerprint: 0.48 net right instead of 0.32 | Drift was "found" by a check that cannot see drift | Rule 9 of §7.3; all earlier plant tables are void |
+| 4 | 141 of 465 rows of HuGaDB's broken-sensor list were skipped, so broken sensors would have counted as healthy | Recount against §7.2 | Parser stops at any row it does not understand |
+
+**Improve:** bias and drift on the plant; noise-like artifacts in the ICU. Not before the freeze: both need new checks and would be tuned on the same data again.
+
+**Next:** Pushkar's go for the freeze tag, then E1, E2 and E8 on fresh data.
 
 ### E1. Who names the broken sensor best?
 
@@ -743,7 +859,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | Data | Task | What counts as right | What counts as false blame |
 |---|---|---|---|
 | HuGaDB | Name the broken gyroscopes out of six, per recording (182 mixed files, 11 people) | Exactly the listed ones; also per sensor | A listed-healthy sensor is blamed |
-| REALDISP | Name the units placed by the user or wrongly on purpose | The displaced units, where the log lists them | Blame in the ideal-placement recordings |
+| REALDISP | React to units placed by the user or wrongly on purpose | Share of recordings with any blame, against the ideal recordings of the same people. Which unit cannot be scored (§7.2) | Blame in the ideal-placement recordings |
 | LBNL | 8 sensor-bias cases against 12 equipment faults of a kind never trained on | Blame on the biased sensor | Any blame during an equipment fault |
 | 3W | Real well events, with naturally frozen signals | The frozen signal | Blame on a live sensor during a real event |
 
@@ -765,7 +881,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 
 ### E5. Which parts matter?
 
-Remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, contrast, inside checks, between relations, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
+Remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, inside checks, between relations, joint relation, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
 
 ### E6. How small, how fast, and two at once?
 
@@ -837,15 +953,15 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 
 | # | Risk | How likely | What we do | If it happens anyway |
 |---|---|---|---|---|
-| 1 | The plant (TEP) does not reach the bar with the exact promise (0.27 and 0.13 today) | High | Longer windows, rising-noise check, pairs in E0 | Freeze with two fields, report the plant as it is |
-| 2 | A classic baseline (PCA with our limit) names as well as we do | Medium | Find out in E0, not in January | The contribution becomes steps 2 to 5 around any detector (E3), plus the promise and the ceiling |
+| 1 | The fresh plant data fall below the bar (development: 0.40 and 0.32 with the exact promise) | Medium | Nothing more to tune after the freeze | Report it. Bias and drift on the plant are weak already |
+| 2 | A classic baseline names as well as we do. **True on development data in two fields:** the lead is +0.016 over PCA in the ICU and +0.054 over regression on wearables, both intervals include 0 | High | E1 decides on fresh data | The contribution becomes steps 2 to 5 around any detector (E3), plus the promise and the ceiling |
 | 3 | Too few people for a tight promise in wearables | Certain for DSADS | REALDISP has 17 people | State 0.125 for DSADS; no general claim from it |
 | 4 | The fresh data behave differently | Medium | Freeze, one run, no repairs | Report it. If two fields fail, no main claim |
 | 5 | Real faults look different from added ones | Medium | E2 uses four sets with faults we did not make | Say which kinds are missed |
-| 6 | Weights gain too little to show | High with one broken sensor | Include two broken sensors and recovery | Keep "safe weights" as a property, not as a gain |
+| 6 | Training with broken inputs (W6) gains as much as trust weights | High on fault kinds it has seen | Test on kinds it has not seen; also combine both | Say so; claim the combination |
 | 7 | Somebody publishes the same idea | Medium (Klymenko, October 2026) | Search again on 2 January | Cite, sharpen the difference |
 | 8 | Time: 15 days to the abstract | High | Cut order in §13 | Fewer datasets, never fewer checks |
-| 9 | Disk: 24 GB free, about 12 GB of archives to come | Medium | One dataset at a time; keep only the processed arrays | Use the GitHub runners |
+| 9 | Disk: 18 GB free | Low | Keep only the processed arrays | Use the GitHub runners |
 | 10 | HuGaDB's authors do not allow use | Low | Ask now | REALDISP and LBNL carry E2 |
 
 ---
@@ -864,13 +980,13 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 | **4. Paper** | Abstract 4 Jan; paper, supplement, code release 11 Jan | 11 Jan | Submission |
 
 **Stage 1 in order**
-1. Rewrite `caf/vouch.py`: new score, sets up to three, channels and window lengths, limit with every fit, split version, trust. Tests for T1 to T4.
-2. `caf/data/faults.py`: the menu of §7.3, checked against SensorFault-Bench.
-3. Development loaders to one common format. TEP without the hours after a plant trip.
-4. Baselines B1 to B7 and W2 to W6, each port checked against its original on GitHub.
-5. E0 with method and baselines, then decide the open settings.
-6. Loaders for the fresh data, by the rule of §7.4. Write down worlds, relations, boundary sensors, seeds.
-7. Delete the drafts that are no longer used (`caf/twolevel.py`, its test; move what is useful of `caf/data/hwfaults.py` into `faults.py`).
+1. Rewrite `caf/vouch.py`: new score, sets up to three, channels and window lengths, limit with every fit, split version, trust. Tests for T1 to T4. **Done: `caf/core.py`, `caf/recipe.py`, `caf/fields/`.**
+2. `caf/data/faults.py`: the menu of §7.3, checked against SensorFault-Bench. **Done.**
+3. Development loaders to one common format. TEP without the hours after a plant trip. **Done.**
+4. Baselines B1 to B7 and W2 to W6, each port checked against its original on GitHub. **Done. GDN, the autoencoder and the fault menu match their originals.**
+5. E0 with method and baselines, then decide the open settings. **Done, passed (§10).**
+6. Loaders for the fresh data, by the rule of §7.4. Write down worlds, relations, boundary sensors, seeds. **Done: `caf/data/fresh.py`, §7.4.**
+7. Delete the drafts that are no longer used (`caf/twolevel.py`, its test; move what is useful of `caf/data/hwfaults.py` into `faults.py`). **Done.**
 8. Freeze: commit, tag `freeze-1`, commit id written here: **____**.
 
 **Stop rules**
@@ -893,16 +1009,19 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 
 > **In plain words.** Where things are, how to run them, and what we never do.
 
-**Environment** (checked 2026-12-20): Python 3.10.9 in `.venv`, numpy 2.2.6, scipy 1.15.3, scikit-learn 1.7.2, torch 2.14.1 with CUDA, wfdb, pandas, matplotlib, pytest. RTX 4060 laptop, 8 GB. Missing: `h5py` (multi-mode TEP), `pyarrow` (3W).
+**Environment** (checked 2026-12-20): Python 3.10.9 in `.venv`, numpy 2.2.6, scipy 1.15.3, scikit-learn 1.7.2, torch 2.14.1 with CUDA, wfdb, pandas, matplotlib, pytest. RTX 4060 laptop, 8 GB. Since 2026-12-20 also `h5py` (multi-mode TEP) and `pyarrow` (3W).
 
 ```
 D:\ijcai\
   IJCAI27_PLAN.md        this plan, the only one
   caf\
-    vouch.py             steps 2 to 6                                   rewrite in Stage 1
-    relations.py         step 1, one function per field                 Stage 1
-    data\                loaders, faults.py (published menu), splits
-    baselines\           one file per method; source and commit on top  Stage 1
+    core.py              steps 2 to 6
+    recipe.py            the frozen settings
+    fields\              step 1, one file per field
+    bench.py             one protocol for every method
+    weights.py           trust weights and W1 to W9
+    data\                loaders, fresh.py (locked), faults.py (published menu)
+    baselines\           classic.py (B1 to B4), learned.py (B5 to B7)
     exp\pre\             checks made before Stage 1 (done)
     exp\e0.py ... e8.py  one script per experiment
     checks\              recompute the numbers in this plan
@@ -936,19 +1055,19 @@ D:\ijcai\
 .venv\Scripts\python -m pytest caf\tests -q
 ```
 
-**Downloads still to come** (each needs Pushkar's yes)
+**Downloads** (approved by Pushkar 2026-12-20; deleted from this computer when all experiments are done)
 
-| Data | Size | From |
-|---|---|---|
-| DSADS | 163 MB | UCI, dataset 256 |
-| HuGaDB v1 | 163 MB | the authors' Dropbox link in their repository |
-| REALDISP | 2.5 GB | UCI, dataset 305 |
-| VTaC, annotated part | about 4 GB | PhysioNet, vtac 1.1 |
-| Multi-mode TEP | about 3 GB, read in parts | DTU Data 13385936 |
-| LBNL SDAHU | 608 MB | faultdetection.lbl.gov |
-| 3W 2.0.0 | 1.7 GB | github.com/petrobras/3W |
+| Data | Size | From | State |
+|---|---|---|---|
+| DSADS | 171 MB | UCI, dataset 256 | here |
+| HuGaDB v1 | 163 MB | the authors' Dropbox link in their repository | here |
+| REALDISP | 2.7 GB | UCI, dataset 305 | here |
+| LBNL SDAHU | 608 MB | faultdetection.lbl.gov | here |
+| 3W 2.0.0, real wells | 968 MB | github.com/petrobras/3W | here |
+| VTaC, annotated part | about 4.5 GB | PhysioNet, vtac 1.1, `caf/data/get_vtac.py` | running, resumes |
+| Multi-mode TEP | about 4 GB read, less stored | DTU Data 13385936, `caf/data/get_mmtep.py` | running, resumes |
 
-24 GB are free. Unpack one dataset at a time, keep the processed arrays, remove the unpacked text.
+18 GB are free. Unpack one dataset at a time, keep the processed arrays, remove the unpacked text.
 
 **Rules**
 1. **Fresh data stay closed** until the freeze.
@@ -1013,9 +1132,11 @@ D:\ijcai\
 | 6 | The first neural encoder normalised every window (`caf/models/nets.py:22`) and so could not see a wrong gain | Relations work on raw units |
 | 7 | Overlapping windows counted as separate evidence; certainty of 0.99 was wrong 10 to 18% of the time | Trust is not a probability |
 | 8 | The limit came from left-out fits, the test used one fit on all worlds | Every fit must agree (§5.4) |
-| 9 | The old score blamed somebody when many sensors moved together | Contrast and gate (§5.3) |
+| 9 | The old score blamed somebody when many sensors moved together | A gate in front of the score (§5.3) |
 | 10 | Claude's forecasts were often wrong (more worlds would fix TEP; a one-way heartbeat rule would fix the ICU) | Write the forecast down before the run, test it, report it |
 | 11 | A script once emptied this plan file | Build in a temporary file, then swap |
+| 12 | Faults were added to plant analysers at every 3-minute sample, although they update every 6 or 15 minutes. The spike check then found our own fingerprint: 0.48 instead of 0.32 net right | A fault respects how the sensor reports (§7.3, rule 9). When a check finds a fault it cannot see in principle, stop and look |
+| 13 | The ICU checks had no signal level, so bias scored 0.000 for every method and the comparison said nothing about it | Look at every fault kind for all methods before comparing them |
 
 ---
 
@@ -1052,6 +1173,9 @@ D:\ijcai\
 | 2026-12-20 | Theory in simulation | `caf\exp\pre\theory.py` | with this plan | none | T1 to T4 hold (§6.5) |
 | 2026-12-20 | New score and exact promise | `caf\exp\pre\tep_score.py` (149 s) | with this plan | TEP, development | Gate fixes most false blame on shared changes; the exact promise costs 0.066 net right |
 | 2026-12-20 | What weights can gain | `caf\exp\pre\weight_gain.py` | with this plan | PAMAP2, development | At most +2.4 points with one broken sensor |
+| 2026-12-20 | Ports against the original code | GitHub runner, `stage1_ports.yml`, run 50606134372 | 301a264 | none | Fault menu, autoencoder and GDN agree with their originals |
+| 2026-12-20 | E0, three fields | `e0.py`, `e0_shared.py`, `e0_stop.py`, `e0_learned.py` | 48052b1 | TEP, PAMAP2, CinC, development | Passes the stop rule in three of three fields; clear win only on the plant |
+| 2026-12-20 | E0, trust weights | `e0_trust.py` | 48052b1 | PAMAP2, development | +11.8 points with one broken sensor, +14.5 with two |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1095,9 +1219,12 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-20 | Dynamic weighting becomes part of the method (step 6, E8) | Pushkar |
 | 2026-12-20 | New plan structure approved; upgrade section removed; "do improvements where you see fit" | Pushkar |
 | 2026-12-20 | Added faults must follow published formulas | Pushkar |
-| 2026-12-20 | Score changed to contrast plus gate; exact promise (every fit agrees) is the headline version | Claude, shown in §5 |
+| 2026-12-20 | Exact promise (every fit agrees) is the headline version | Claude, shown in §5 |
+| 2026-12-20 | Ratio score with the clear gate replaces the contrast score; joint relation added; pairs kept (E0) | Claude, shown in §5.3 and §10 |
 | 2026-12-20 | 3W oil wells added (real plant data); HuGaDB used for real faults only, not for a promise | Claude, shown in §7.2 |
 | 2026-12-20 | The bar of E0 is measured on medium and large faults, because the published menu also has very small ones | Claude, shown in §10 |
+| 2026-12-20 | Datasets may be downloaded to this computer and used on the repository's runners; they are deleted from this computer when all experiments are done | Pushkar |
+| 2026-12-20 | HuGaDB may be used | Pushkar |
 
 ## Appendix C. Sources
 

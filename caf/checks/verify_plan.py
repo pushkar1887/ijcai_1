@@ -60,9 +60,45 @@ for al, b in (("0.100", 1), ("0.125", 2), ("0.200", 3)):
     has(f"5.4 table, promise {al}", f"| {al} | {one[b][1]} / {one[b][0]} | {bold}{every[b][1]} / {every[b][0]}{bold} |")
 has("5.4 price", f"the proof costs {float(one[2][1]) - float(every[2][1]):.3f} net right")
 a, b = pre["gate", "one fit", "0.111"], pre["gate", "all fits", "0.111"]
-has("0.3 plant row", f"Net right {a[0]:.2f} at {100 * a[5]:.1f}% false blame with the new score. With the exact promise: **{b[0]:.2f}** at {100 * b[5]:.1f}%. Without stuck faults: {a[3]:.2f} and {b[3]:.2f}")
 has("6.1 wrong names on TEP", f"on TEP it was {100 * b[4]:.1f}% of faults")
 has("17 price of the exact promise", f"the exact promise costs {a[0] - b[0]:.3f} net right")
+
+# E0 run card and status table
+LAB = {"plant": "Plant (TEP)", "wearables": "Wearables (PAMAP2)", "icu": "ICU (CinC 2015)"}
+stop = {m[1]: b for b in (E0 / "stop_rule.txt").read_text(encoding="utf-8").replace("\u2212", "-").split("\n\n") for m in [re.search(r"^(\w+): .*unseen worlds", b, re.M)] if m}
+summ, cur = {}, None
+for ln in (E0 / "summary.txt").read_text(encoding="utf-8").splitlines():
+    m = re.match(r"(\w+), \d+ unseen worlds", ln)
+    cur = m[1] if m else cur
+    if cur and not m and ln.strip():
+        summ[cur, ln[:18].strip() if ln[0] != " " else "cols"] = ln[18:].split()
+for f, lab in LAB.items():
+    n = re.findall(r"-?\d\.\d{3}", stop[f])
+    d = re.search(r"measured false blame \((?:all|one)\): (\S+) against (\S+) \((B\d).*?difference (\S+) \[(\S+), (\S+)\]", stop[f])
+    num = re.search(r"1 false blame (\S+) .*?2 net right (\S+) .*?without stuck (\S+) ", stop[f], re.S)
+    vs = f"{d[1]} against {d[2]} ({d[3]}), {d[4]} [{d[5]}, {d[6]}]"
+    r0 = next((x for x in lines if x.startswith(f"| {lab} | ") and vs in x), "")
+    check(f"10 E0 stop rule, {f}", bool(r0) and all(v in r0 for v in num.groups()), r0)
+    has(f"0.3 {f}", f"Net right {num[2]} ({num[3]} without stuck faults) at {100 * float(num[1]):.1f}% false blame, exact promise 0.125. At equal false blame: {vs}")
+    for key, tail in (("all but stuck", ""), ("kinds new to B7", ", fault kinds new to B7")):
+        q = dict(zip(summ[f, "cols"], summ[f, key]))
+        has(f"10 E0 baselines, {f}{tail}", f"| {lab}{tail} | **{q['VOUCH']}** | " + " | ".join(q.get(f"B{k}", "–") for k in range(1, 8)) + " |")
+tr = {}
+for ln in (E0 / "trust.txt").read_text(encoding="utf-8").splitlines():
+    c = re.findall(r"\d\.\d{3} ([+-]\d+\.\d) \[([+-]\d+\.\d), ([+-]\d+\.\d)\]", ln)
+    if len(c) == 6:
+        tr[ln[:52].strip()] = c
+for lab, k in (("W3 QMF", "W3 QMF"), ("W6 trained with faults", "W6 trained with faults"), ("**W8 trust, α = 0.125**", "W8 trust (0, 0.5, 0.2) 0.125 0.1"),
+               ("**W8 trust, α = 0.20**", "W8 trust (0, 0.5, 0.2) 0.2 0.1"), ("W9 perfect knowledge", "W9 known")):
+    has(f"10 E0 trust, {k}", f"| {lab} | " + " | ".join("{} [{}, {}]".format(*tr[k][j]) for j in (0, 1, 2, 3, 5)) + " |")
+two = {f: row(n, NAME, u)[-1] for f, n, u in (("wearables", "wearables_r3", "all"), ("icu", "icu_r3", "one"))}
+has("10 E0 two broken", "named completely in {:.0f}% (wearables) and {:.0f}% (ICU) of the cases, and partly in {:.0f}% and {:.0f}%".format(
+    *(100 * float(two[f][k]) for k in (0, 1) for f in ("wearables", "icu"))))
+
+easy = [ln for ln in (E0 / "sane.txt").read_text(encoding="utf-8").splitlines() if re.search(r"(\s+\d\.\d\d){5}\s*$", ln)]
+check("10 E0 easy case has six methods", len(easy) == 6, str(len(easy)))
+for ln in easy:
+    has(f"10 E0 easy case, {ln[:36].strip()}", f"| {ln[:36].strip()} | " + " | ".join(ln[36:].split()) + " |")
 
 t = json.loads((R / "study" / "tep" / "table.json").read_text())
 for key, lab in (("T6 W=2 - usual T6", "Relations learned across worlds"), ("T6 W=2 - T5 W=2", "Boundary rule"), ("T6 W=2 - T6 no floor", "Noise floor"),
@@ -75,7 +111,6 @@ has("15 by fault", f"{f['stuck']:.2f} / {f['bias10']:.2f}, {f['bias6']:.2f}, {f[
 icu = (R / "study" / "icu" / "summary.txt").read_text(encoding="utf-8")
 g = {s: [float(x) for x in re.search(rf"^{s}\s+0\.10 \|\s+(\S+) \[(\S+), (\S+)\]\s+\S+ \|\s+\S+ \|\s+(\S+)", icu, re.M).groups()] for s in ("I0", "I5")}
 has("15 failure study row", f"TEP {t['T0|0.111']['net']:.3f} → {t['T7|0.111']['net']:.3f} net right; ICU {g['I0'][3]:.3f} → {g['I5'][3]:.3f}")
-has("0.3 ICU row", f"Net right {g['I5'][3]:.2f} at {100 * g['I5'][0]:.1f}% false blame")
 
 w = (R / "pre" / "weight_gain.txt").read_text(encoding="utf-8")
 clean = [float(re.search(rf"^clean\|{re.escape(k)}\s+(\d\.\d+)", w, re.M)[1]) for k in ("equal", "healthy one at 0.25", "healthy one at 0.0", "confident")]
@@ -90,7 +125,6 @@ two = re.search(r"two broken, harmful faults: equal (\S+), only the healthy one 
 row = next((x for x in lines if x.startswith("| Two broken, harmful kinds")), "")
 check("E8 two broken", f"| {two[1]} | – | {two[2]} |" in row, row)
 gain = re.search(r"one broken, all faults.*?w0\.25\s+\S+\s+minus equal (\S+)", w, re.S)[1]
-has("0.3 possible gain", f"{gain} points with one broken sensor, {two[3]} with two broken by harmful faults")
 
 th = (R / "pre" / "theory.txt").read_text(encoding="utf-8")
 r = {m[1]: m for m in re.finditer(r"K=\s*(\d+) coefficients=\s*\d+ rows/world=80 alpha=0\.10: one fit (\S+?)\+-\S+ \| all fits (\S+?)\+-", th)}

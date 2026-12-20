@@ -173,6 +173,8 @@ def table():
     score = {c: (T[c] - T["W1 equal"])[:, [1, 2]].mean() for c in keys if not isinstance(c, str)}
     best = sorted(score, key=lambda c: -score[c])
     pick = simple + [c for c in best if c[0] == "W8 trust"][:10] + [c for c in best if c[0] == "W7 removal"][:3] + [c for c in best if c[0] == "W6+W8"][:4]
+    best_q = (0, recipe.TRUST["kappa"], recipe.TRUST["up"])
+    pick = simple + [("W8 trust", best_q, x, recipe.W_MIN) for x in ALPHA] + [c for c in pick[len(simple):] if c != ("W8 trust", best_q, ALPHA[1], recipe.W_MIN)]      # the chosen setting first, at both promises
     for c in pick:
         cells = []
         for j in range(len(col)):
