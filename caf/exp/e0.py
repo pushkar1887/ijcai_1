@@ -69,6 +69,22 @@ def variants(f):
     return v
 
 
+def upgrade(f):
+    """Second E0 round (after the review of 2026-12-21): the frozen recipe against one change at a time."""
+    from dataclasses import replace
+    from caf import recipe
+    base = {"plant": recipe.PLANT, "wearables": recipe.WEARABLES, "icu": recipe.ICU}[f]
+    v = {"recipe": base}
+    if f == "plant":
+        v["+ jump"] = replace(base, kinds=base.kinds + ("jump",))
+    else:
+        v["+ recheck"] = replace(base, recheck=True)
+    if f == "icu":
+        v["+ quality"] = replace(base, kinds=base.kinds + ("quality",))
+        v["+ quality + recheck"] = replace(v["+ quality"], recheck=True)
+    return v
+
+
 _B = {}
 
 
@@ -91,8 +107,8 @@ def job(a):
     t0, B = time.time(), get_bench(f, reps, what == "learned")
     tr, _ = B.worlds(k)
     fd = B.field(tr)
-    if what == "variants":
-        M = {n: bench.VouchMethod(fd, tr, o, split=f == "icu") for n, o in variants(f).items() if not names or n in names}
+    if what in ("variants", "upgrade"):
+        M = {n: bench.VouchMethod(fd, tr, o, split=f == "icu") for n, o in (variants if what == "variants" else upgrade)(f).items() if not names or n in names}
     elif what == "classic":
         from caf.baselines.classic import CLASSIC
         g = None if f != "icu" else [list(tr[i::5]) for i in range(5)]
@@ -114,7 +130,7 @@ def job(a):
 
 def table(f, tag, at=0.10):
     R, L = {}, []
-    for what in ("variants", "classic", "learned"):
+    for what in ("variants", "upgrade", "classic", "learned"):
         for p in sorted(KEEP.glob(f"{f}_{what}{tag}_[0-9].pkl")):
             R.setdefault(what, []).append(pickle.loads(p.read_bytes()))
     L.append(f"E0 {f}, development data. Net right at a MEASURED false blame of {at} (curve), and at the promised limit. Averages over unseen worlds.")

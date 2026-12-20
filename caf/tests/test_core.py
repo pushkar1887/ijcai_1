@@ -139,7 +139,7 @@ def test_icu_checks_see_an_offset_that_started_before_the_window():
     x = np.sin(2 * np.pi * 1.2 * t) + 0.05 * g.standard_normal(len(t))
     y = x.copy()
     y[276 * c.FS:] += 5 * x.std()
-    a, b = (c.checks(c.s.channel(v, 3, 240.0), (284.0, 300.0)) for v in (x, y))
+    a, b = (c.checks(c.s.channel(v, 3, 240.0), (284.0, 300.0), 3) for v in (x, y))
     assert abs(a[5]) < 0.2 and 4.5 < b[5] < 5.5                             # level
     assert np.abs(a[[0, 1, 3, 4]] - b[[0, 1, 3, 4]]).max() < 0.2            # the old checks do not move
 
@@ -153,3 +153,41 @@ def test_clear_gate_names_a_big_fault_during_a_real_change_but_not_a_shared_chan
     strict, clear = core.Options(contrast=False), core.Options(contrast=False, clear=0.5)
     assert p.raw(fault, strict)[0].max() == 0 and p.raw(fault, clear)[0].argmax() == 0 and p.raw(fault, clear)[0].max() > 3
     assert p.raw(shared, strict)[0].max() == 0 and p.raw(shared, clear)[0].max() == 0
+
+
+def test_recheck_names_a_second_fault_that_a_strong_one_hides():
+    """Two sensors with their own inside checks: a large fault on 0 and a medium one on 1. Without recheck the clear gate stops at sensor 0."""
+    import numpy as np
+    from caf import core
+    U = np.zeros((3, 6, 2))
+    for m in range(3):
+        U[m, 2 * m:2 * m + 2] = np.eye(2)
+    sets = [(np.arange(3)[:, None], core.basis(U)), (np.array([[0, 1], [0, 2], [1, 2]]), core.basis(np.concatenate([U[[0, 0, 1]], U[[1, 2, 2]]], -1)))]
+    q = np.array([[20.0, 0, 6.0, 0, 0.3, 0]])
+    p = core.Part("t", 1, np.ones(6), np.ones(3, bool), sets, tau=1.0)
+    plain = p.raw(q, core.Options(contrast=False, clear=0.5, smax=2))[0][0]
+    again = p.raw(q, core.Options(contrast=False, clear=0.5, smax=2, recheck=True))[0][0]
+    assert plain[0] > 0 and plain[1] == 0 and plain[2] == 0
+    assert again[0] >= plain[0] and again[1] > 0 and again[2] == 0               # the pair can also raise the first sensor's score
+    q2 = np.array([[20.0, 0, 0.5, 0, 0.3, 0]])                              # the rest is healthy noise: nothing more is named
+    assert (p.raw(q2, core.Options(contrast=False, clear=0.5, smax=2, recheck=True))[0][0][1:] == 0).all()
+
+
+def test_imu_batch_skips_windows_with_a_missing_imu_everywhere():
+    """Made-up IMUs: a gap in IMU 1 makes that window unusable in learning AND in new runs; fault sizes come from the given people only."""
+    from caf.fields import imu
+    g = np.random.default_rng(3)
+    T = imu.BLOCK * 256 * 2
+    X = {p: np.concatenate([g.normal(0, 1, (T, 3, 3)) + [0, 0, 9.81], g.normal(0, .3, (T, 3, 3))], -1).astype(np.float32) for p in (1, 2, 3)}
+    X[2][:, 1] *= 4
+    X[1][300:500, 1] = np.nan
+    I = imu.Imu(X, 100)
+    b = I.batch(1)
+    assert b["A"].shape == (1, 2, imu.BLOCK, 3 * imu.NF + 1) and b["ok"].shape == (2, imu.BLOCK)
+    assert not b["ok"][0, 1] and b["ok"][0, 3:].all() and (b["A"][0, 0, 1] == 0).all()
+    fd = I.field([1, 3])
+    assert (fd.data[1]["ok"] == b["ok"]).all()
+    I.reference([1, 3])
+    sd13 = I.sd.copy()
+    I.reference([1, 2, 3])
+    assert sd13[1, 0] < I.sd[1, 0]

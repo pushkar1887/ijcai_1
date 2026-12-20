@@ -51,9 +51,13 @@ class Imu:
         self.X, self.fs, self.L, self.center = X, fs, int(round(SEC * fs)), center
         self.M = next(iter(X.values())).shape[1]
         self.full = list(full) if np.ndim(full) == 2 else [full] * self.M   # (acc, gyro) range, one for all IMUs or one per IMU
-        self.mu = np.mean([np.nanmean(x, 0) for x in X.values()], 0)        # (M, 6), only used to place faults of a given size
-        self.sd = np.sqrt(np.mean([np.nanvar(x, 0) for x in X.values()], 0))
+        self.reference(list(X))
         self.F = {p: [self._unit(x[:, m], 0, len(x), m) for m in range(self.M)] for p, x in X.items()}
+
+    def reference(self, people):
+        """Mean and SD per signal (M, 6) of these people only (the training people of a fold): sizes of added faults, input scale of the learned baselines."""
+        self.mu = np.mean([np.nanmean(self.X[p], 0) for p in people], 0)
+        self.sd = np.sqrt(np.mean([np.nanvar(self.X[p], 0) for p in people], 0))
 
     def _unit(self, x, a, b, m):
         n = (b - a) // self.L
@@ -81,7 +85,8 @@ class Imu:
                     raw[n, :, m * 6:(m + 1) * 6] = self._raw(x[:, None], m)
         f, i = np.where(ok[..., None], f, np.nan), np.where(ok[..., None], i, np.nan)
         A = np.concatenate([f.reshape(*f.shape[:2], -1), np.ones((*f.shape[:2], 1))], -1)
-        return dict(A=A[None], own={"inside": i}, ok=np.ones(f.shape[:2], bool), raw=raw)
+        good = np.isfinite(A).all(-1) & np.isfinite(i).all((-1, -2))     # the same rule for learning, limits and new runs: a window with a missing IMU is not judged
+        return dict(A=np.where(good[..., None], A, 0.0)[None], own={"inside": i}, ok=good, raw=raw)
 
     def _raw(self, x, m=None):
         """Signals in healthy SDs, block means down to at most 32 samples per window: (samples, signals)."""
@@ -92,10 +97,7 @@ class Imu:
     def field(self, people, npart=4, kinds=("between", "inside", "joint")):
         data = {}
         for p in people:
-            d = self.batch(p)
-            d["ok"] = np.isfinite(d["A"][0]).all(-1) & np.isfinite(d["own"]["inside"]).all((-1, -2))
-            d["A"] = np.where(d["ok"][None, ..., None], d["A"], 0.0)
-            data[p] = d
+            data[p] = self.batch(p)
         idx = np.arange(self.M * NF).reshape(self.M, NF)
         fd = Linear(data, self.M, [idx], [idx], (), npart, kinds, floor={"between": 1e-6, "inside": 0.02}, center=self.center)
         fd.spw, fd.skip, fd.raw_owner = self.L // max(1, self.L // 32), 0, np.repeat(np.arange(self.M), 6)

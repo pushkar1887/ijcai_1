@@ -1,0 +1,13 @@
+E0 wearables, development data. Net right at a MEASURED false blame of 0.1 (curve), and at the promised limit. Averages over unseen worlds.
+main = medium and large faults without stuck; all = with stuck; small = small faults; two = two broken sensors, exactly / partly named.
+method                       use  | curve main    all  small | limit .10: false             main [95%]    all  wrong | .125: false   main    all | .20: false   main | two exact/part
+recipe                       one  |      0.627  0.658  0.454 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.384  0.443 |      0.075  0.611 | 0.07/0.61
+recipe                       all  |      0.641  0.671  0.472 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.366  0.427 |      0.047  0.591 | 0.06/0.61
+recipe                       plus |      0.632  0.664  0.462 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.009  0.388  0.446 |      0.075  0.615 | 0.07/0.62
++ recheck                    one  |      0.626  0.658  0.454 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.384  0.443 |      0.075  0.610 | 0.10/0.58
++ recheck                    all  |      0.641  0.671  0.471 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.366  0.427 |      0.047  0.591 | 0.10/0.57
++ recheck                    plus |      0.632  0.663  0.460 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.009  0.388  0.446 |      0.075  0.614 | 0.11/0.59
+B1 simple checks             one  |      0.397  0.452  0.300 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.212  0.284 |      0.090  0.395 | 0.04/0.48
+B2 count rule                one  |      0.476  0.522  0.351 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.279  0.346 |      0.131  0.488 | 0.00/0.33
+B3 PCA + reconstruction      one  |      0.423  0.475  0.308 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.182  0.257 |      0.088  0.421 | 0.00/0.40
+B4 regression, remove and re-test one  |      0.589  0.625  0.468 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.225  0.299 |      0.103  0.592 | 0.00/0.42

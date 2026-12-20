@@ -2,6 +2,7 @@
 
 Timing: beats in one channel without a partner in the other at this patient's own delay, one relation per direction.
 Inside: amplitude, fast power, slow drift, flat share, rail share, level, largest peak, each against the patient's own calm stretch.
+Quality: published signal quality indices (kurtosis, skewness, QRS-band and baseline shares of the ECG, beat template correlation), same way.
 Signal work (beats, delays, windows) is that of the failure study, caf/exp/study_icu.py.
 """
 from __future__ import annotations
@@ -12,7 +13,7 @@ from caf.fields.linear import root_inverse
 
 CH = ("ecg0", "ecg1", "ABP", "PLETH")
 PAIRS = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
-NIN, AGREE = 7, 0.20
+NIN, NQ, AGREE = 7, 5, 0.20
 
 
 def timing(rel, calm):
@@ -46,10 +47,10 @@ def calm_stats(v):
 class Icu:
     """R: {patient: list of events}, each event dict(rel, ins, calm_rel, calm_in). Every patient is its own reference, so nothing is refitted
     per world except the smallest spread of the inside checks."""
-    refit, kinds, M, onesided, common = False, ("timing", "inside", "joint"), 4, ("timing", "inside"), ("joint",)
+    refit, kinds, M, onesided, common = False, ("timing", "inside", "quality", "joint"), 4, ("timing", "inside", "quality"), ("joint",)
 
     def __init__(self, events, extra=None):
-        self.may, self.floor = {}, {"timing": 0.05, "inside": 0.05}
+        self.may, self.floor = {}, {"timing": 0.05, "inside": 0.05, "quality": 0.05}
         self.data = {w: self.batch(e) for w, e in events.items()}
         self.mad = {w: calm_stats(e[0]["calm_in"])[1] for w, e in events.items()}
 
@@ -72,20 +73,24 @@ class Icu:
 
     def errors(self, model, b):
         floor, mu, sd, W = model
-        return {"timing": b["t"], "inside": (b["d"] / (b["s"] + floor)).reshape(len(b["d"]), 1, -1), "joint": np.nan_to_num((self.flat(b) - mu) / sd) @ W}
+        z = b["d"] / (b["s"] + floor)
+        return {"timing": b["t"], "inside": z[..., :NIN].reshape(len(z), 1, -1), "quality": z[..., NIN:].reshape(len(z), 1, -1),
+                "joint": np.nan_to_num((self.flat(b) - mu) / sd) @ W}
 
     def patterns(self, model):
-        T, I = np.zeros((4, 12, 6)), np.zeros((4, 4 * NIN, NIN))
+        T, I, Q = np.zeros((4, 12, 6)), np.zeros((4, 4 * NIN, NIN)), np.zeros((4, 4 * NQ, NQ))
         for m in range(4):
             j = [r for r in range(12) if m in PAIRS[r % 6]]
             T[m, j, np.arange(len(j))] = 1.0
             I[m, m * NIN:(m + 1) * NIN] = np.eye(NIN)
+            Q[m, m * NQ:(m + 1) * NQ] = np.eye(NQ)
         A = np.stack([model[3][:, self.owner == m] for m in range(4)])
-        return {"timing": T, "inside": I, "joint": A}
+        return {"timing": T, "inside": I, "quality": Q, "joint": A}
 
-    # ---- what the baselines see: beat rate and inside checks, signed, against the patient's calm stretch
+    # ---- what the baselines and the joint relation see: beat rate and inside checks, signed, against the patient's calm stretch.
+    # The quality indices stay out: in E0 they helped no method (caf/results/e0/icu_u1.txt), and only their own kind uses them.
     owner = np.repeat(np.arange(4), 1 + NIN)
 
     @staticmethod
     def flat(b):
-        return b["x"].reshape(len(b["x"]), 1, -1)
+        return b["x"][..., :1 + NIN].reshape(len(b["x"]), 1, -1)

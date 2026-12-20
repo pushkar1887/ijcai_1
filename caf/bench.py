@@ -33,7 +33,10 @@ class Method:
             self.peaks += [self._s(m, fd.data[w]).max((1, 2)) for w in g]
 
     def _s(self, m, b):
-        return core.hold(self.base.score(self.fd, m, b), self.wait)
+        s = self.base.score(self.fd, m, b)
+        if "ok" in b:                                                       # windows nobody may judge (plant after a trip, missing IMU) count for no method
+            s = np.where(b["ok"][..., None], s, 0.0)
+        return core.hold(s, self.wait)
 
     def scores(self, b):
         return {"one": self._s(self.one, b)}
@@ -156,7 +159,7 @@ class TepBench:
     """Rieth TEP: 20 process faults, 5 folds, every fault unseen once. Faults start 4, 8 or 12 h after the process fault and stay."""
     horizon, name = 8, "plant"
 
-    def __init__(self, reps=4, kinds=("between", "floor", "rise", "shape", "joint"), seed=0):
+    def __init__(self, reps=4, kinds=("between", "floor", "rise", "shape", "jump", "joint"), seed=0):
         from caf.exp import study_tep as s
         from caf.fields.tep import Tep
         self.s, self.T, self.reps, self.kinds, self.folds, self.seed = s, Tep(), reps, kinds, range(5), seed
@@ -234,21 +237,25 @@ class ImuBench:
         return [p for p in self.people if p != self.people[k]], [self.people[k]]
 
     def field(self, train):
+        self.I.reference(train)
         return self.I.field(train)
 
     def clean(self, k):
         p = self.people[k]
+        self.I.reference(self.worlds(k)[0])
         b = self.I.batch(p)
         return b, np.full(self.I.runs(p), p)
 
     def train_cases(self, k, worlds, names):
         g = np.random.default_rng([self.seed, 22, k])
+        self.I.reference(self.worlds(k)[0])
         for p in worlds:
             for c in self._make(p, g, [("large", 1)] * 4, names):
                 yield np.full(len(c["run"]), p), c
 
     def cases(self, k):
         g = np.random.default_rng([self.seed, 12, k])
+        self.I.reference(self.worlds(k)[0])
         yield from self._make(self.people[k], g, [("large", 1)] * self.reps + [("small", 1), ("large", 2)], faults.IMU)
 
     def _make(self, p, g, todo, menu):

@@ -17,15 +17,26 @@ def raws(fd, worlds):
     return [torch.tensor(np.nan_to_num(fd.data[w]["raw"]), dtype=torch.float32, device=DEV) for w in worlds]
 
 
-def sample(R, L, n, g):
-    """n windows of L samples, equally often from every world: (n, L, C)."""
+def lengths(fd, worlds):
+    """Usable samples per run of every world (a plant run ends at its trip; elsewhere the whole run)."""
+    return [np.minimum(fd.data[w].get("raw_n", np.full(len(fd.data[w]["raw"]), fd.data[w]["raw"].shape[1])), fd.data[w]["raw"].shape[1]) for w in worlds]
+
+
+def usable(n, S):
+    """(N, S) bool: samples before the end of each run."""
+    return np.arange(S)[None] < np.asarray(n)[:, None]
+
+
+def sample(R, L, n, g, ns):
+    """n windows of L samples inside the usable part of the runs, equally often from every world: (n, L, C)."""
     k = torch.randint(len(R), (n,), generator=g, device=DEV)
     out = []
     for i, r in enumerate(R):
         m = int((k == i).sum())
         if m:
-            a = torch.randint(r.shape[0], (m,), generator=g, device=DEV)
-            t = torch.randint(r.shape[1] - L + 1, (m,), generator=g, device=DEV)
+            room = torch.tensor(ns[i] - L + 1, device=DEV).clamp(min=0)
+            a = torch.multinomial(room.float(), m, replacement=True, generator=g)
+            t = (torch.rand(m, generator=g, device=DEV) * room[a]).long()
             out.append(r[a[:, None], t[:, None] + torch.arange(L, device=DEV)])
     return torch.cat(out)
 
@@ -74,17 +85,17 @@ class UnivarAE:
 
     def fit(self, fd, worlds):
         torch.manual_seed(self.seed)
-        g, R = torch.Generator(DEV).manual_seed(self.seed), raws(fd, worlds)
+        g, R, ns = torch.Generator(DEV).manual_seed(self.seed), raws(fd, worlds), lengths(fd, worlds)
         net = PerChannel(R[0].shape[2]).to(DEV)
         opt = torch.optim.Adam(net.parameters(), 1e-3)
         for _ in range(self.steps):
-            x = sample(R, self.L, 512, g).permute(2, 0, 1)
+            x = sample(R, self.L, 512, g, ns).permute(2, 0, 1)
             loss = ((net(x) - x) ** 2).mean((1, 2)).sum()
             opt.zero_grad(), loss.backward(), opt.step()
         net.eval()
-        S = [moving(self._err(net, r), 10) for r in R]
-        mu = np.mean([s.mean((0, 1)) for s in S], 0)
-        sd = np.sqrt(np.mean([((s - mu) ** 2).mean((0, 1)) for s in S], 0)) + 1e-9
+        S = [moving(self._err(net, r), 10)[usable(n, r.shape[1])] for r, n in zip(R, ns)]
+        mu = np.mean([s.mean(0) for s in S], 0)
+        sd = np.sqrt(np.mean([((s - mu) ** 2).mean(0) for s in S], 0)) + 1e-9
         return net, mu, sd
 
     def _err(self, net, r):
@@ -139,15 +150,15 @@ class GDN:
 
     def fit(self, fd, worlds):
         torch.manual_seed(self.seed)
-        g, R = torch.Generator(DEV).manual_seed(self.seed), raws(fd, worlds)
+        g, R, ns = torch.Generator(DEV).manual_seed(self.seed), raws(fd, worlds), lengths(fd, worlds)
         net = GDNnet(R[0].shape[2], self.w, k=self.k).to(DEV)
         opt = torch.optim.Adam(net.parameters(), 1e-3)
         for _ in range(self.steps):
-            x = sample(R, self.w + 1, 128, g).transpose(1, 2)
+            x = sample(R, self.w + 1, 128, g, ns).transpose(1, 2)
             loss = F.mse_loss(net(x[..., :-1]), x[..., -1])
             opt.zero_grad(), loss.backward(), opt.step()
         net.eval()
-        E = np.concatenate([self._err(net, r[:8]).reshape(-1, r.shape[2]) for r in R])
+        E = np.concatenate([self._err(net, r[:8])[usable(n[:8], r.shape[1])] for r, n in zip(R, ns)])
         q = np.percentile(E, [25, 50, 75], axis=0)
         return net, q[1], q[2] - q[0] + 1e-2
 

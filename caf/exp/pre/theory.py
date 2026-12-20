@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 
-from caf import vouch  # noqa: E402
+from caf import core, recipe, vouch  # noqa: E402
 
 g, L = np.random.default_rng(1), []
 
@@ -53,10 +53,14 @@ for K, d, n, T, tau, al in ((9, 3, 4, 20, .3, .1), (9, 3, 4, 20, .3, .2), (16, 6
     say(f"  K={K:2d} coefficients={d:2d} rows/world={n * T:2d} alpha={al:.2f}: one fit {m[0]:.3f}+-{e[0]:.3f} | all fits {m[1]:.3f}+-{e[1]:.3f} | split {m[2]:.3f}+-{e[2]:.3f}{note} | hits: one fit {m[3]:.2f}, all fits {m[4]:.2f}")
 
 
-# ---- T2: a fault of size a in direction u, healthy part of size rho
-def b_score(e):
-    nxt = np.array([np.delete(e, k).min() for k in range(len(e))])
-    return (nxt - e) / (1 + e)
+# ---- T2: a fault of size a in direction u, healthy part of size rho. Scored by the method's own code (core.Part.raw) with the recipe's
+#      ratio score and gate, so the check covers what the experiments run.
+OPT = recipe.WEARABLES
+
+
+def scores(q, U, tau):
+    p = core.Part("t", 1, np.ones(q.size), np.ones(len(U), bool), [(np.arange(len(U))[:, None], core.basis(U))], tau=tau)
+    return p.raw(q[None], OPT)[0][0]
 
 
 P, M, bad = 24, 8, 0
@@ -67,17 +71,17 @@ for _ in range(4000):
     u /= np.linalg.norm(u)
     theta, rho, c = np.delete(vouch.distances(u, U), m).min(), g.uniform(.05, 2), g.uniform(.2, 3)
     z = g.normal(size=P)
-    e = vouch.distances(((1 + rho) * c + 2 * rho) / theta * 1.0001 * u + rho * z / np.linalg.norm(z), U)
-    B = b_score(e)
-    bad += not (B[m] > c and (np.delete(B, m) <= 0).all() and e[m] <= rho + 1e-9)
+    q = ((1 + rho) * c + rho) / theta * 1.0001 * u + rho * z / np.linalg.norm(z)
+    B = scores(q, U, tau=rho * 1.0001)
+    bad += not (B[m] > c and (np.delete(B, m) == 0).all() and vouch.distances(q, U)[m] <= rho + 1e-9)
 worst = 0.0
 for _ in range(2000):
     Q = np.linalg.qr(g.normal(size=(P, 2)))[0]
     U = np.stack([Q, Q] + [np.linalg.qr(g.normal(size=(P, 2)))[0] for _ in range(4)])
     z = g.normal(size=P)
-    worst = max(worst, b_score(vouch.distances(10 ** g.uniform(0, 5) * (Q @ g.normal(size=2)) + z / np.linalg.norm(z), U))[0])
-say(f"T2. Faults above the size bound that were not named, or where another sensor was: {bad} of 4000")
-say(f"    Two sensors with the same pattern, any fault size: largest score {worst:.1e}")
+    worst = max(worst, scores(10 ** g.uniform(0, 5) * (Q @ g.normal(size=2)) + z / np.linalg.norm(z), U, tau=1.0001)[:2].max())
+say(f"T2. Ratio score and clear gate of the recipe. Faults above the size bound that were not named, or where another sensor was: {bad} of 4000")
+say(f"    Two sensors with the same pattern, any fault size, healthy part 1: largest score {worst:.3f} (must be at most 1)")
 
 # ---- T3: healthy worlds look like the fault with probability pi; best possible test (Neyman-Pearson)
 for pi, al in ((.2, .1), (.3, .05), (.5, .1)):

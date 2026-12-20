@@ -1,0 +1,11 @@
+E0 icu, development data. Net right at a MEASURED false blame of 0.1 (curve), and at the promised limit. Averages over unseen worlds.
+main = medium and large faults without stuck; all = with stuck; small = small faults; two = two broken sensors, exactly / partly named.
+method                       use  | curve main    all  small | limit .10: false             main [95%]    all  wrong | .125: false   main    all | .20: false   main | two exact/part
+recipe                       one  |      0.361  0.410  0.270 |            0.105  0.367 [0.344, 0.389]  0.415  0.061 |       0.112  0.390  0.437 |      0.190  0.439 | 0.11/0.55
++ recheck                    one  |      0.356  0.403  0.267 |            0.105  0.362 [0.338, 0.385]  0.408  0.070 |       0.112  0.383  0.427 |      0.190  0.420 | 0.21/0.44
++ quality                    one  |      0.356  0.403  0.246 |            0.102  0.359 [0.336, 0.382]  0.406  0.066 |       0.129  0.379  0.423 |      0.197  0.422 | 0.13/0.54
++ quality + recheck          one  |      0.353  0.399  0.244 |            0.102  0.356 [0.333, 0.379]  0.401  0.071 |       0.129  0.373  0.415 |      0.197  0.409 | 0.21/0.45
+B1 simple checks             one  |      0.310  0.360  0.267 |            0.085  0.303 [0.284, 0.323]  0.355  0.068 |       0.119  0.317  0.365 |      0.187  0.353 | 0.19/0.46
+B2 count rule                one  |      0.027  0.029  0.026 |            0.085  0.024 [0.010, 0.040]  0.025  0.009 |       0.119  0.017  0.018 |      0.126  0.015 | 0.00/0.02
+B3 PCA + reconstruction      one  |      0.345  0.394  0.298 |            0.071  0.323 [0.305, 0.341]  0.370  0.040 |       0.095  0.342  0.391 |      0.163  0.389 | 0.00/0.56
+B4 regression, remove and re-test one  |      0.335  0.383  0.244 |            0.088  0.307 [0.289, 0.327]  0.355  0.043 |       0.099  0.332  0.381 |      0.156  0.378 | 0.00/0.54

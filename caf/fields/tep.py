@@ -11,7 +11,7 @@ from caf.fields import plant
 from caf.fields.linear import Linear
 
 J, V, H, HOURS, EDGE = s.J, s.V, s.H, s.HOURS, s.EDGE
-KINDS = ("between", "floor", "rise", "shape", "joint")
+KINDS = ("between", "floor", "rise", "shape", "jump", "joint")
 
 
 class Tep:
@@ -25,10 +25,14 @@ class Tep:
         self.hold = plant.periods(self.Z[n][:, :, :J])                      # 19 analysers update every 2nd or 5th sample
         self.step = plant.step_sd(self.Z[n][:, :, :J], self.hold[:, 0])
         self.calm = np.median(self.shape(self.Z[n]), (0, 1))
+        self.calm_jump = np.median(self.jump(self.Z[n]), (0, 1))
         self.ok = np.arange(1, HOURS) < self.live[:, None]
 
     def shape(self, Z):
         return plant.shape(Z[:, :, :J], H, self.step, self.hold[:, 0])
+
+    def jump(self, Z):
+        return plant.jump(Z[:, :, :J], H, self.step, self.hold[:, 0])
 
     def batch(self, i, changed=None):
         """Runs i. changed: {sensor: (len(i), samples)} replaces that sensor's readings."""
@@ -39,7 +43,8 @@ class Tep:
                 Z[:, :, j] = y
         N, _ = s.noise(Z, self.ref)
         d = N[..., :J] - self.base
-        return dict(A=s.rows(s.hourly(Z)), own={"floor": -d[..., None], "rise": d[..., None], "shape": self.shape(Z) - self.calm}, ok=self.ok[i], raw=np.where(np.arange(Z.shape[1])[None, :, None] < self.live[i][:, None, None] * H, Z, 0.0).astype(np.float32))
+        return dict(A=s.rows(s.hourly(Z)), own={"floor": -d[..., None], "rise": d[..., None], "shape": self.shape(Z) - self.calm, "jump": self.jump(Z) - self.calm_jump}, ok=self.ok[i], raw=np.where(np.arange(Z.shape[1])[None, :, None] < self.live[i][:, None, None] * H, Z, 0.0).astype(np.float32),
+                    raw_n=self.live[i] * H)                                 # samples before the trip; the learned baselines neither learn from nor judge the rest
 
     def field(self, worlds, runs=range(1, 41), kinds=KINDS, npart=4, always=(0,)):
         data = {w: self.batch(np.flatnonzero((self.f == w) & np.isin(self.r, runs))) for w in sorted(set(worlds) | set(always))}
@@ -48,7 +53,7 @@ class Tep:
         cols = [np.stack([np.arange(J), V + np.arange(J)], 1)] * 2
         may = np.ones(J, bool)
         may[EDGE] = False
-        fd = Linear(data, J, target, cols, always, npart, kinds, {"between": may}, {"floor": 0.05, "rise": 0.05, "shape": 0.05}, copy, flat_kinds=("floor", "shape"))
+        fd = Linear(data, J, target, cols, always, npart, kinds, {"between": may}, {"floor": 0.05, "rise": 0.05, "shape": 0.05, "jump": 0.05}, copy, flat_kinds=("floor", "shape"))
         fd.spw, fd.skip, fd.raw_owner = H, 1, np.r_[np.arange(J), np.full(V - J, -1)]      # control variables belong to no sensor
         return fd
 

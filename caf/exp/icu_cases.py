@@ -40,15 +40,47 @@ def put(x, c, f):
     return faults.apply(x, f, np.nanmean(r), max(np.nanstd(r), 1e-9), BANK)
 
 
-def checks(d, win):
-    """The five inside numbers of the failure study, plus level and largest peak of the raw signal in units of the calm stretch's SD.
-    The first five cannot see a constant offset that began before the window (found in E0: bias 0.000 for every method)."""
+QUALITY = ("kurtosis", "skewness", "qrs band", "baseline band", "template")
+
+
+def quality(d, win, c):
+    """Published signal quality indices of one channel: kurtosis and skewness (Li, Mark & Clifford 2008; skewness is the best single PPG index in
+    Elgendi 2016), for ECG the QRS-band share pSQI = P(5-15 Hz)/P(5-40 Hz) and the baseline share basSQI = P(1-40 Hz)/P(0-40 Hz) (Clifford et al.
+    2012), and the mean correlation of every beat with the window's average beat (Li & Clifford 2012). NaN where it does not apply."""
+    from scipy.signal import welch
+    from scipy.stats import kurtosis, skew
+    out = np.full(len(QUALITY), np.nan)
+    a, b = int(win[0] * FS), min(int(win[1] * FS), len(d["x"]))
+    if b - a < 8 * FS or d["nan"][a:b].mean() > 0.2:
+        return out
+    x = d["x"][a:b] - d["x"][a:b].mean()
+    if x.std() < 1e-9:
+        return out
+    out[0], out[1] = kurtosis(x, fisher=False), skew(x)
+    if c < 2:
+        f, P = welch(x, FS, nperseg=4 * FS)
+        band = lambda lo, hi: P[(f >= lo) & (f < hi)].sum()                # noqa: E731
+        out[2], out[3] = band(5, 15) / max(band(5, 40), 1e-12), band(1, 40) / max(band(0, 40), 1e-12)
+    t = d["beats"][(d["beats"] >= win[0] + 0.3) & (d["beats"] < win[1] - 0.7)]
+    if len(t) >= 3:
+        lo, hi = int(0.2 * FS), int((0.4 if c < 2 else 0.6) * FS)
+        seg = np.stack([d["y"][int(v * FS) - lo:int(v * FS) + hi] for v in t])
+        seg = seg - seg.mean(1, keepdims=True)
+        tpl = seg.mean(0)
+        den = np.sqrt((seg ** 2).sum(1) * (tpl ** 2).sum())
+        out[4] = float(np.mean(np.where(den > 0, seg @ tpl / np.maximum(den, 1e-12), 0.0)))
+    return out
+
+
+def checks(d, win, c):
+    """The five inside numbers of the failure study, plus level and largest peak of the raw signal in units of the calm stretch's SD
+    (the first five cannot see a constant offset that began before the window; found in E0: bias 0.000 for every method), then the quality indices."""
     v = s.inside(d, win)
     if np.isnan(v).all():
-        return np.r_[v, np.nan, np.nan]
-    c = d["x"][int(s.CALM[0] * FS): int(s.CALM[1] * FS)]
-    x, mid, sd = d["x"][int(win[0] * FS): int(win[1] * FS)], np.median(c), max(float(np.std(c)), 1e-9)
-    return np.r_[v, (np.median(x) - mid) / sd, np.log(np.abs(x - np.median(x)).max() / sd + 1e-6)]
+        return np.r_[v, np.nan, np.nan, np.full(len(QUALITY), np.nan)]
+    r = d["x"][int(s.CALM[0] * FS): int(s.CALM[1] * FS)]
+    x, mid, sd = d["x"][int(win[0] * FS): int(win[1] * FS)], np.median(r), max(float(np.std(r)), 1e-9)
+    return np.r_[v, (np.median(x) - mid) / sd, np.log(np.abs(x - np.median(x)).max() / sd + 1e-6), quality(d, win, c)]
 
 
 def record(job):
@@ -59,8 +91,8 @@ def record(job):
     have = [c for c in range(4) if D[c] is not None]
     B = [None if d is None else d["beats"] for d in D]
     dl = np.array([np.nan if B[i] is None or B[j] is None else s.delay(B[i], B[j], s.LAG[i, j]) for i, j in s.PAIRS])
-    blank = np.full(len(s.IN) + 2, np.nan)
-    ins = lambda D_, w: np.array([blank if d is None else checks(d, w) for d in D_])            # noqa: E731
+    blank = np.full(len(s.IN) + 2 + len(QUALITY), np.nan)
+    ins = lambda D_, w: np.array([blank if d is None else checks(d, w, c) for c, d in enumerate(D_)])            # noqa: E731
     out = dict(record=name, true=bool(true), have=have, calm_rel=np.array([s.relations(B, dl, w) for w in s.CALM_WIN]),
                calm_in=np.array([ins(D, w) for w in s.CALM_WIN]), clean={k: (s.relations(B, dl, w), ins(D, w)) for k, w in s.EVAL.items()}, cases=[])
     if not true:

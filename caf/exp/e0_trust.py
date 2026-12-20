@@ -76,6 +76,7 @@ def fold(k, reps):
     val = tr[k % len(tr)]                                                   # sets the limits of W5; not used to train the classifiers
     Y = {q: labels(np.load(ROOT / "data" / "proc" / "pamap2" / f"subject{q}.npz")["y"], I.L) for q in B.people}
     X = {q: np.stack([feats(windows(I.X[q][:, m], I.L), I.fs) for m in range(I.M)], 1) for q in B.people}
+    I.reference(tr)                                                         # fault sizes from the training people only
     fit = [q for q in tr if q != val]
     good = {q: np.flatnonzero(Y[q] >= 0) for q in B.people}
     A = np.concatenate([X[q][good[q]] for q in fit])
@@ -111,17 +112,22 @@ def fold(k, reps):
         W = {"W1 equal": (pl, weights.equal(pl)), "W2 certainty": (pl, weights.certainty(pl)), "W3 QMF": (s["qmf"][0], weights.energy(s["qmf"][0])),
              "W4 PDF": (s["pdf"][0], weights.pdf_weights(s["pdf"][1], s["pdf"][0])), "W5 Sagha": (pl, sagha(pl)),
              "W6 trained with faults": (s["broken"][0], weights.equal(pl)), "W9 known": (pl, weights.known(bk))}
-        S = {wt: v.score(batch, "one") for wt, v in V.items()}
+        S = {}
+        for wt, v in V.items():                                             # T4 holds for the smallest score of the left-out fits ("all")
+            S[wt, "all"], S[wt, "one"] = (lambda d: (d["all"], d["one"]))(v.scores(batch, ("one", "all")))
+        chosen = (0, recipe.TRUST["kappa"], recipe.TRUST["up"])
         for q in GRID:
             for a in ALPHA:
-                r = core.trust(S[q[0]], lim[q, a], kappa=q[1], up=q[2])
+                r = core.trust(S[q[0], "all"], lim[q, a], kappa=q[1], up=q[2])
+                if q == chosen:                                             # the same setting with one fit on all people: no proof covers it
+                    r1 = core.trust(S[q[0], "one"], lim[q, a], kappa=q[1], up=q[2])
+                    W["W8 trust, one fit", q, a, recipe.W_MIN] = (pl, weights.from_trust(r1, recipe.W_MIN))
+                    W["W6+W8", q, a, recipe.W_MIN] = (s["broken"][0], weights.from_trust(r, recipe.W_MIN))
                 if broken is None:
                     out["lost"][q, a] = float((1 - r).mean(1).max(1).mean())
                 W["W7 removal", q, a] = (pl, weights.removal(r))
                 for m in WMIN:
                     W["W8 trust", q, a, m] = (pl, weights.from_trust(r, m))
-                    if a == ALPHA[1] and q == (0, 1.0, 0.05):
-                        W["W6+W8", q, a, m] = (s["broken"][0], weights.from_trust(r, m))
         ok = lab >= 0
         hit = {c: (weights.fuse(v, u) == lab) & ok for c, (v, u) in W.items()}
         for c, h in hit.items():
@@ -172,16 +178,18 @@ def table():
     simple = [c for c in keys if isinstance(c, str)]
     score = {c: (T[c] - T["W1 equal"])[:, [1, 2]].mean() for c in keys if not isinstance(c, str)}
     best = sorted(score, key=lambda c: -score[c])
-    pick = simple + [c for c in best if c[0] == "W8 trust"][:10] + [c for c in best if c[0] == "W7 removal"][:3] + [c for c in best if c[0] == "W6+W8"][:4]
+    pick = simple + [c for c in best if c[0] == "W8 trust"][:6] + [c for c in best if c[0] == "W7 removal"][:3]
     best_q = (0, recipe.TRUST["kappa"], recipe.TRUST["up"])
-    pick = simple + [("W8 trust", best_q, x, recipe.W_MIN) for x in ALPHA] + [c for c in pick[len(simple):] if c != ("W8 trust", best_q, ALPHA[1], recipe.W_MIN)]      # the chosen setting first, at both promises
+    first = [(n, best_q, x, recipe.W_MIN) for n in ("W8 trust", "W8 trust, one fit", "W6+W8") for x in ALPHA]
+    pick = simple + first + [c for c in pick[len(simple):] if c not in first]                    # the chosen setting first, at both promises
     for c in pick:
         cells = []
         for j in range(len(col)):
             m, lo, hi = bench.ci(100 * (T[c] - T["W1 equal"])[:, j])
             cells.append(f"{T[c][:, j].mean():.3f} {m:+.1f} [{lo:+.1f}, {hi:+.1f}]")
         L.append(f"{c if isinstance(c, str) else ' '.join(map(str, c)):52s}" + "".join(f"{x:>30s}" for x in cells))
-    L.append("settings of W7/W8: (extra windows the score must hold, kappa, return speed), promise alpha, w_min")
+    L.append("settings of W7/W8: (extra windows the score must hold, kappa, return speed), promise alpha, w_min. Trust from the smallest score of the left-out")
+    L.append("fits (T4); 'one fit' = the same from one fit on all training people, which no proof covers.")
     L.append("trust lost by healthy people, mean over unseen people (promise alpha):")
     for q in GRID:
         L.append(f"   {str(q):18s} " + "  ".join(f"{a}: {np.mean([r['lost'][q, a] for r in R]):.3f} (limit {np.mean([r['lim'][q, a] for r in R]):.2f})" for a in ALPHA))

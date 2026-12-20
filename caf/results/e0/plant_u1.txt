@@ -1,0 +1,9 @@
+E0 plant, development data. Net right at a MEASURED false blame of 0.1 (curve), and at the promised limit. Averages over unseen worlds.
+main = medium and large faults without stuck; all = with stuck; small = small faults; two = two broken sensors, exactly / partly named.
+method                       use  | curve main    all  small | limit .10: false             main [95%]    all  wrong | .125: false   main    all | .20: false   main | two exact/part
+recipe                       one  |      0.418  0.477  0.202 |            0.100  0.316 [0.272, 0.356]  0.389  0.070 |       0.100  0.342  0.412 |      0.100  0.418 | 0.01/0.59
+recipe                       all  |      0.403  0.468  0.196 |            0.045  0.293 [0.262, 0.323]  0.372  0.017 |       0.050  0.324  0.399 |      0.080  0.390 | 0.01/0.57
+recipe                       plus |      0.415  0.476  0.197 |            0.050  0.326 [0.292, 0.358]  0.401  0.019 |       0.100  0.353  0.423 |      0.100  0.415 | 0.01/0.59
++ jump                       one  |      0.418  0.471  0.198 |            0.050  0.238 [0.197, 0.282]  0.318  0.052 |       0.100  0.329  0.395 |      0.100  0.418 | 0.01/0.56
++ jump                       all  |      0.416  0.474  0.196 |            0.050  0.212 [0.175, 0.252]  0.295  0.052 |       0.050  0.311  0.382 |      0.075  0.389 | 0.01/0.55
++ jump                       plus |      0.410  0.466  0.191 |            0.050  0.232 [0.192, 0.273]  0.312  0.052 |       0.100  0.330  0.397 |      0.100  0.410 | 0.01/0.57

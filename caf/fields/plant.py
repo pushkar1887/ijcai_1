@@ -63,6 +63,16 @@ def shape(Z, H, ref, per=None):
     return np.stack([np.log(e.max(2) / ref + 0.05), tie], -1)
 
 
+def jump(Z, H, ref, per=None):
+    """(N, samples, J) -> (N, T-1, J, 1): largest step between two updates of a sensor in a window (log, in normal step SDs). An offset that
+    starts at one reading and stays leaves one such step; the spike check of `shape` does not see it, because the median of three moves along."""
+    per = np.ones(Z.shape[2], int) if per is None else per
+    d = np.zeros_like(Z)
+    for j, p in enumerate(per):
+        d[:, p:, j] = np.abs(Z[:, p:, j] - Z[:, :-p, j])
+    return np.log(blocks(d, H)[:, 1:].max(2) / ref + 0.05)[..., None]
+
+
 def step_sd(Z, per):
     """SD of the step from one reading to the next, per sensor."""
     return np.array([(Z[:, p:, j] - Z[:, :-p, j]).std() for j, p in enumerate(per)]) + 1e-6

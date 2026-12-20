@@ -26,7 +26,7 @@ world = np.flatnonzero(np.isin(T.f, te) & (T.r > 40) & (T.live >= 16))
 M = {}
 for b in (classic.Simple(), classic.Reconstruct("reg"), ln.UnivarAE(0), ln.GDN(0), ln.Supervised(0)):
     m = b.fit(fd, tr)
-    M[b.name] = lambda x, b=b, m=m: core.hold(b.score(fd, m, x), 2)
+    M[b.name] = lambda x, b=b, m=m: core.hold(np.where(x["ok"][..., None], b.score(fd, m, x), 0.0), 2)        # hours after a trip count for nobody
 v = core.Vouch(fd, tr, recipe.PLANT)
 M["VOUCH (one fit)"] = lambda x: v.score(x, "one")
 g, case = np.random.default_rng(5), {}

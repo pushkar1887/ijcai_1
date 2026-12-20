@@ -31,6 +31,7 @@ class Options:
     wait: int = 2                                                           # the score must hold for this many more windows
     gate: bool = True
     clear: float = 0.0                                                      # > 0: the gate also opens if the best set leaves at most this share of what the next best leaves
+    recheck: bool = False                                                   # a set taken only because it was clearly best, with a leftover above tau: try bigger sets too
     contrast: bool = True
     kinds: tuple | None = None                                              # None = all kinds of the field
     boundary: bool = True
@@ -76,20 +77,27 @@ class Part:
     g: float = 1.0
 
     def raw(self, q, opt):
-        """(W, M) score per sensor for scaled errors q (W, P): only the set that explains best can score."""
-        B, todo, M = np.zeros((len(q), len(self.may))), np.arange(len(q)), len(self.may)
-        left = None
+        """(W, M) score per sensor for scaled errors q (W, P): only the set that explains best can score.
+        With opt.recheck, a window whose set was taken only for being clearly best, while it still leaves more than a healthy world (tau),
+        also tries the bigger sets; a bigger set that leaves no more than tau adds its members (a strong fault must not hide a second one)."""
+        B, M = np.zeros((len(q), len(self.may))), len(self.may)
+        todo, again, left = np.arange(len(q)), np.zeros(0, int), None
         for mem, U in self.sets:
-            if not len(todo):
+            rows = np.r_[todo, again]
+            if not len(rows):
                 break
-            i, e, nxt = best_set(q[todo], U, len(mem))
+            i, e, nxt = best_set(q[rows], U, len(mem))
             if left is None:
                 left = e.copy()                                             # leftover of the best single sensor
             b = (nxt - e) / (1 + e) if opt.contrast else nxt / (1 + e)
-            good = (e <= self.tau) | (e <= opt.clear * nxt) if opt.gate else np.ones(len(e), bool)
-            r = np.repeat(todo[good], mem.shape[1])
-            B[r, mem[i[good]].ravel()] = np.repeat(b[good], mem.shape[1])
-            todo = todo[~good]
+            tight = e <= self.tau if opt.gate else np.ones(len(e), bool)
+            good = tight | (e <= opt.clear * nxt) if opt.gate else tight
+            new = np.arange(len(rows)) < len(todo)                          # windows nobody has been named in yet
+            take = np.where(new, good, tight)
+            r, c = np.repeat(rows[take], mem.shape[1]), mem[i[take]].ravel()
+            B[r, c] = np.maximum(B[r, c], np.repeat(b[take], mem.shape[1]))
+            todo = rows[new & ~good]
+            again = rows[~tight & (good | ~new)] if opt.recheck else again[:0]
         assert B.shape[1] == M
         return np.where(self.may, np.maximum(B, 0.0), 0.0), left
 

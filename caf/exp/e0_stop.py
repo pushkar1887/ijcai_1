@@ -42,9 +42,12 @@ def at_equal(F, N, i):
 
 def field(f, tag, name):
     tag, ctag = tag.split("/") if "/" in tag else (tag, tag)
-    v, c = load(f, "variants", tag), load(f, "classic", ctag)
+    c = load(f, "classic", ctag)
     use, g = "one" if f == "icu" else "all", np.random.default_rng(0)
     q, a = (name, use), bench.ALPHAS.index(ALPHA)
+    v = load(f, "variants", tag) if list(KEEP.glob(f"{f}_variants{tag}_[0-9].pkl")) else None
+    if v is None or q not in v["code"]:                                     # second round of E0
+        v = load(f, "upgrade", tag)
     if q not in v["code"]:
         raise SystemExit(f"{f}: no recipe {q}; there are {sorted({k[0] for k in v['code']})}")
     main, every = bench.select(v), bench.select(v, drop=())
