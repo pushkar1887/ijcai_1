@@ -2,7 +2,7 @@
 
 Per mode and process fault (1 to 28, full magnitude): the first RUNS runs, completed ones first, then runs in which the plant tripped;
 hours 0 to 60 of 100 (the fault starts at hour 30), 41 sensors and 12 manipulated variables every 3 minutes. One .npz per mode and fault. Resumes.
-The published files have damaged spots filled with zeros (mode 2, faults 17 and 18). A run behind one is skipped and the next readable run in order is taken.
+The published files have damaged spots filled with zeros (mode 2, faults 17, 18 and 28). A run behind one is skipped and the next readable run in order is taken.
 Run from the project folder:  python -I caf/data/get_mmtep.py <target folder> [--modes 1 2 3 4 5 6] [--faults 1 2 ...] [--runs 16]
 """
 import argparse
