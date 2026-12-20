@@ -70,19 +70,12 @@ def variants(f):
 
 
 def upgrade(f):
-    """Second E0 round (after the review of 2026-12-21): the frozen recipe against one change at a time."""
+    """Second E0 round. The candidates of 2026-12-21 (tag _u1, commit 28b64b8) were the frozen recipe plus one change: '+ recheck' (wearables, ICU),
+    '+ jump' (plant), '+ quality' (ICU). Only the recheck stayed. Now: the recipe of caf/recipe.py against the first recipe of Stage 1."""
     from dataclasses import replace
     from caf import recipe
     base = {"plant": recipe.PLANT, "wearables": recipe.WEARABLES, "icu": recipe.ICU}[f]
-    v = {"recipe": base}
-    if f == "plant":
-        v["+ jump"] = replace(base, kinds=base.kinds + ("jump",))
-    else:
-        v["+ recheck"] = replace(base, recheck=True)
-    if f == "icu":
-        v["+ quality"] = replace(base, kinds=base.kinds + ("quality",))
-        v["+ quality + recheck"] = replace(v["+ quality"], recheck=True)
-    return v
+    return {"recipe": base} | ({} if f == "plant" else {"first recipe": replace(base, recheck=False)})
 
 
 _B = {}

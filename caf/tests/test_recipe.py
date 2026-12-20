@@ -1,4 +1,4 @@
-"""The frozen recipe must be exactly what E0 evaluated (caf/exp/e0.py, variant "R old ratio, clear .5")."""
+"""The recipe must be exactly what E0 evaluated: the first-round winner (caf/exp/e0.py, variant "R old ratio, clear .5") plus the recheck of round 2."""
 import sys
 from pathlib import Path
 
@@ -11,8 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "exp"))
 
 @pytest.mark.parametrize("field", ["plant", "wearables", "icu"])
 def test_recipe_is_the_variant_that_passed(field):
+    from dataclasses import replace
     import e0
-    assert e0.variants(field)["R old ratio, clear .5"] == getattr(recipe, field.upper())
+    first, now = e0.variants(field)["R old ratio, clear .5"], getattr(recipe, field.upper())
+    assert replace(first, recheck=True) == now and e0.upgrade(field)["recipe"] == now
+    assert field == "plant" or e0.upgrade(field)["first recipe"] == first
 
 
 def test_three_broken_sensors_out_of_six_are_named_and_only_they():
