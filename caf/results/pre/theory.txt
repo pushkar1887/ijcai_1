@@ -1,0 +1,16 @@
+T1. Share of healthy runs blamed in a new world (must be <= alpha for 'all fits' and 'split'), and hits on a fault of size 4
+  K= 9 coefficients= 3 rows/world=80 alpha=0.10: one fit 0.034+-0.003 | all fits 0.022+-0.002 | split 0.000+-0.000 (too few worlds for a split at this alpha) | hits: one fit 1.00, all fits 1.00
+  K= 9 coefficients= 3 rows/world=80 alpha=0.20: one fit 0.152+-0.006 | all fits 0.112+-0.005 | split 0.080+-0.005 | hits: one fit 1.00, all fits 1.00
+  K=16 coefficients= 6 rows/world=80 alpha=0.10: one fit 0.049+-0.003 | all fits 0.037+-0.003 | split 0.000+-0.000 (too few worlds for a split at this alpha) | hits: one fit 1.00, all fits 1.00
+  K=40 coefficients=14 rows/world=80 alpha=0.10: one fit 0.086+-0.004 | all fits 0.073+-0.004 | split 0.067+-0.003 | hits: one fit 1.00, all fits 1.00
+  K= 9 coefficients=14 rows/world= 2 alpha=0.20: one fit 0.167+-0.008 | all fits 0.053+-0.005 | split 0.174+-0.008 | hits: one fit 0.49, all fits 0.28
+  K= 9 coefficients=17 rows/world= 2 alpha=0.20: one fit 0.194+-0.009 | all fits 0.029+-0.004 | split 0.167+-0.008 | hits: one fit 0.79, all fits 0.55
+T2. Faults above the size bound that were not named, or where another sensor was: 0 of 4000
+    Two sensors with the same pattern, any fault size: largest score 0.0e+00
+T3. pi=0.20 alpha=0.10: best possible hit rate 0.495, ceiling alpha/pi 0.500
+T3. pi=0.30 alpha=0.05: best possible hit rate 0.166, ceiling alpha/pi 0.167
+T3. pi=0.50 alpha=0.10: best possible hit rate 0.199, ceiling alpha/pi 0.200
+T4. Times the loss went up when the limit went up (must be 0): 0
+    K= 9 alpha=0.10: average trust wrongly taken in a new world 0.012
+    K=17 alpha=0.10: average trust wrongly taken in a new world 0.055
+    K=40 alpha=0.05: average trust wrongly taken in a new world 0.029

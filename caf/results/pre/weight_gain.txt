@@ -1,0 +1,28 @@
+PAMAP2 development data, 8 held-out people, 1 seed, 3 IMUs. Accuracy per window; differences in points [95% over people].
+clean|equal                      0.834   minus equal +0.0 [+0.0, +0.0], better in 0/8
+clean|confident                  0.841   minus equal +0.7 [-1.4, +4.0], better in 1/8
+clean|learned importance         0.805   minus equal -3.0 [-6.2, +0.7], better in 2/8
+clean|healthy one at 0.5         0.833   minus equal -0.1 [-0.7, +0.4], better in 4/8
+clean|healthy one at 0.25        0.826   minus equal -0.9 [-1.8, +0.2], better in 2/8
+clean|healthy one at 0.0         0.806   minus equal -2.8 [-3.9, -1.7], better in 0/8
+one broken, all faults: equal weights 0.790
+    w0.5       0.813   minus equal +2.3 [+1.7, +3.1], better in 8/8
+    w0.25      0.814   minus equal +2.4 [+1.4, +3.8], better in 8/8
+    w0.0       0.806   minus equal +1.6 [+0.4, +3.2], better in 6/8
+    confident  0.777   minus equal -1.3 [-3.5, +2.1], better in 1/8
+    w0.25 minus removal +0.8 [+0.6, +1.0], better in 8/8
+two broken, all faults: equal 0.674, only the healthy one 0.687   difference +1.3 [-0.6, +2.9], better in 7/8
+one broken, harmful faults: equal weights 0.764
+    w0.5       0.803   minus equal +3.9 [+3.1, +5.0], better in 8/8
+    w0.25      0.809   minus equal +4.5 [+3.3, +6.2], better in 8/8
+    w0.0       0.806   minus equal +4.2 [+2.9, +6.3], better in 8/8
+    confident  0.739   minus equal -2.4 [-4.8, +1.2], better in 1/8
+    w0.25 minus removal +0.3 [-0.0, +0.5], better in 7/8
+two broken, harmful faults: equal 0.576, only the healthy one 0.687   difference +11.1 [+8.4, +13.0], better in 8/8
+one broken, mild faults: equal weights 0.823
+    w0.5       0.826   minus equal +0.3 [-0.3, +0.9], better in 5/8
+    w0.25      0.821   minus equal -0.2 [-1.1, +0.9], better in 3/8
+    w0.0       0.806   minus equal -1.7 [-2.8, -0.5], better in 1/8
+    confident  0.825   minus equal +0.1 [-1.8, +3.3], better in 1/8
+    w0.25 minus removal +1.5 [+1.3, +1.8], better in 8/8
+two broken, mild faults: equal 0.796, only the healthy one 0.687   difference -10.9 [-12.1, -9.5], better in 0/8

@@ -1,0 +1,29 @@
+TEP development data, recipe T7, post hoc. Averages over the unseen plant faults; 95% intervals over faults. Net right = right name minus the same credit without a fault.
+gate tau per fold: 4.39 5.28 6.75 5.27 5.19
+old      one fit  promise 0.056 | net right 0.275 [0.241, 0.309] | without stuck 0.139 | wrong 0.000 | false blame 0.025 | bias3 0.05 bias6 0.18 bias10 0.32 drift6 0.11 stuck 0.95 noise3 0.02
+old      one fit  promise 0.111 | net right 0.327 [0.292, 0.362] | without stuck 0.193 | wrong 0.004 | false blame 0.085 | bias3 0.09 bias6 0.26 bias10 0.41 drift6 0.17 stuck 1.00 noise3 0.04
+old      one fit  promise 0.200 | net right 0.393 [0.340, 0.442] | without stuck 0.278 | wrong 0.061 | false blame 0.170 | bias3 0.16 bias6 0.36 bias10 0.52 drift6 0.23 stuck 0.97 noise3 0.11
+old      all fits promise 0.056 | net right 0.233 [0.206, 0.260] | without stuck 0.089 | wrong 0.000 | false blame 0.005 | bias3 0.02 bias6 0.13 bias10 0.23 drift6 0.05 stuck 0.95 noise3 0.02
+old      all fits promise 0.111 | net right 0.274 [0.245, 0.304] | without stuck 0.129 | wrong 0.000 | false blame 0.060 | bias3 0.03 bias6 0.18 bias10 0.31 drift6 0.10 stuck 1.00 noise3 0.03
+old      all fits promise 0.200 | net right 0.329 [0.288, 0.370] | without stuck 0.197 | wrong 0.029 | false blame 0.120 | bias3 0.10 bias6 0.26 bias10 0.40 drift6 0.16 stuck 0.99 noise3 0.07
+contrast one fit  promise 0.056 | net right 0.259 [0.227, 0.292] | without stuck 0.132 | wrong 0.000 | false blame 0.005 | bias3 0.05 bias6 0.18 bias10 0.31 drift6 0.10 stuck 0.90 noise3 0.02
+contrast one fit  promise 0.111 | net right 0.338 [0.294, 0.382] | without stuck 0.212 | wrong 0.016 | false blame 0.075 | bias3 0.12 bias6 0.27 bias10 0.43 drift6 0.18 stuck 0.97 noise3 0.06
+contrast one fit  promise 0.200 | net right 0.468 [0.384, 0.550] | without stuck 0.368 | wrong 0.062 | false blame 0.170 | bias3 0.25 bias6 0.44 bias10 0.57 drift6 0.30 stuck 0.96 noise3 0.29
+contrast all fits promise 0.056 | net right 0.215 [0.190, 0.240] | without stuck 0.079 | wrong 0.000 | false blame 0.005 | bias3 0.01 bias6 0.11 bias10 0.22 drift6 0.04 stuck 0.89 noise3 0.02
+contrast all fits promise 0.111 | net right 0.271 [0.238, 0.306] | without stuck 0.134 | wrong 0.008 | false blame 0.060 | bias3 0.04 bias6 0.18 bias10 0.31 drift6 0.10 stuck 0.96 noise3 0.03
+contrast all fits promise 0.200 | net right 0.370 [0.304, 0.441] | without stuck 0.246 | wrong 0.030 | false blame 0.140 | bias3 0.14 bias6 0.31 bias10 0.42 drift6 0.20 stuck 0.99 noise3 0.16
+gate     one fit  promise 0.056 | net right 0.259 [0.227, 0.292] | without stuck 0.131 | wrong 0.000 | false blame 0.005 | bias3 0.05 bias6 0.18 bias10 0.31 drift6 0.10 stuck 0.90 noise3 0.02
+gate     one fit  promise 0.111 | net right 0.337 [0.293, 0.381] | without stuck 0.211 | wrong 0.016 | false blame 0.075 | bias3 0.12 bias6 0.27 bias10 0.43 drift6 0.18 stuck 0.97 noise3 0.06
+gate     one fit  promise 0.200 | net right 0.465 [0.380, 0.550] | without stuck 0.365 | wrong 0.062 | false blame 0.170 | bias3 0.25 bias6 0.43 bias10 0.55 drift6 0.30 stuck 0.97 noise3 0.29
+gate     all fits promise 0.056 | net right 0.215 [0.190, 0.240] | without stuck 0.079 | wrong 0.000 | false blame 0.005 | bias3 0.01 bias6 0.11 bias10 0.22 drift6 0.04 stuck 0.89 noise3 0.02
+gate     all fits promise 0.111 | net right 0.271 [0.238, 0.306] | without stuck 0.134 | wrong 0.008 | false blame 0.060 | bias3 0.04 bias6 0.18 bias10 0.31 drift6 0.10 stuck 0.96 noise3 0.03
+gate     all fits promise 0.200 | net right 0.369 [0.303, 0.441] | without stuck 0.245 | wrong 0.030 | false blame 0.140 | bias3 0.14 bias6 0.31 bias10 0.41 drift6 0.20 stuck 0.99 noise3 0.16
+
+Several healthy-looking sensors move together in a normal run, promise 0.111: share of runs where somebody is blamed
+                    2s/6SD  2s/20SD   3s/6SD  3s/20SD   5s/6SD  5s/20SD  10s/6SD 10s/20SD
+old      one fit      0.25     0.74     0.32     0.58     0.44     0.58     0.39     0.55
+old      all fits     0.14     0.43     0.12     0.31     0.14     0.32     0.07     0.30
+contrast one fit      0.24     0.51     0.22     0.34     0.13     0.13     0.01     0.08
+contrast all fits     0.11     0.29     0.10     0.18     0.04     0.03     0.00     0.00
+gate     one fit      0.24     0.18     0.15     0.02     0.04     0.00     0.00     0.00
+gate     all fits     0.11     0.05     0.04     0.00     0.01     0.00     0.00     0.00
