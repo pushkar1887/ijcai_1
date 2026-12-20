@@ -111,8 +111,9 @@ def realdisp(name, rows=None):
 
 # ------------------------------------------------------------------------------------------------ LBNL single-duct air handler
 # One year per case, one row per minute. Sensors = measured temperatures, flows, pressure; commands, set points and speeds are inputs only.
-LBNL = dict(sensors=("MA_TEMP", "SA_TEMP", "RA_TEMP", "OA_TEMP", "SA_CFM", "RA_CFM", "OA_CFM", "SA_SP") + tuple(f"ZONE_TEMP_{i}" for i in range(1, 6)),
-            inputs=("CHWC_VLV_DM", "OA_DMPR_DM", "RA_DMPR_DM", "SF_SPD_DM", "RF_SPD_DM", "SA_TEMPSPT", "SA_SPSPT"), on="SYS_CTL")
+# OA_CFM is left out: it holds one constant (357730.44) for the whole healthy year, so it is not a live reading. First midnight: row 1380.
+LBNL = dict(sensors=("MA_TEMP", "SA_TEMP", "RA_TEMP", "OA_TEMP", "SA_CFM", "RA_CFM", "SA_SP") + tuple(f"ZONE_TEMP_{i}" for i in range(1, 6)),
+            inputs=("CHWC_VLV_DM", "OA_DMPR_DM", "RA_DMPR_DM", "SF_SPD_DM", "RF_SPD_DM", "SA_TEMPSPT", "SA_SPSPT"), on="SYS_CTL", first=1380)
 
 
 def lbnl(name, rows=None):

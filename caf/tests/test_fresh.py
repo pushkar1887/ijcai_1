@@ -50,7 +50,7 @@ def test_realdisp_units():
 @need("lbnl/sdahu.zip")
 def test_lbnl_columns():
     x, on, t = f.lbnl(f.HEALTHY["lbnl"], rows=3000)
-    assert x.shape == (3000, 20) and 0 < on.mean() < 1 and (np.diff(t).astype("timedelta64[s]").astype(int) == 60).mean() > 0.99
+    assert x.shape == (3000, 19) and str(t[f.LBNL["first"]])[11:16] == "00:00" and 0 < on.mean() < 1 and (np.diff(t).astype("timedelta64[s]").astype(int) == 60).mean() > 0.99
 
 
 @need("3w/dataset")

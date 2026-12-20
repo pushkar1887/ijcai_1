@@ -59,6 +59,11 @@ def variants(f):
         for n, kk in (("shape", s), ("shape + joint", s + ("joint",)), ("shape + rise", s + ("rise",))):
             v |= {f"{n}, 1,4,8": O(kinds=kk, wait=w, windows=(1, 4, 8)), f"{n}, 1,4,8 old ratio": O(kinds=kk, wait=w, windows=(1, 4, 8), contrast=False)}
         v["shape"] = O(kinds=s, wait=w)
+    last = k + (("shape",) if f == "plant" else ("joint",))                  # third round: the gate, everything else as in the candidate recipe
+    kw = dict(kinds=last, wait=w, windows=(1,) if f == "icu" else (1, 4, 8), smax=1 if f == "plant" else 2)      # 820 pairs of sensors: too slow for a sweep
+    for n, c in (("old ratio", False), ("contrast", True)):
+        v |= {f"R {n}": O(**kw, contrast=c), f"R {n}, clear .5": O(**kw, contrast=c, clear=.5), f"R {n}, clear .7": O(**kw, contrast=c, clear=.7),
+              f"R {n}, no gate": O(**kw, contrast=c, gate=False)}
     for x in k:
         v[f"only {x}"] = O(kinds=(x,), wait=w)
     return v

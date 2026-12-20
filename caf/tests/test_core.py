@@ -142,3 +142,14 @@ def test_icu_checks_see_an_offset_that_started_before_the_window():
     a, b = (c.checks(c.s.channel(v, 3, 240.0), (284.0, 300.0)) for v in (x, y))
     assert abs(a[5]) < 0.2 and 4.5 < b[5] < 5.5                             # level
     assert np.abs(a[[0, 1, 3, 4]] - b[[0, 1, 3, 4]]).max() < 0.2            # the old checks do not move
+
+
+def test_clear_gate_names_a_big_fault_during_a_real_change_but_not_a_shared_change():
+    """Four sensors with one own check each. Others disturbed at 3, the fault at 30: the strict gate stays shut, the clear gate names it.
+    Three sensors moving together at 30 stay unnamed under both."""
+    S = np.eye(4)[:, :, None]
+    p = core.Part("inside", 1, np.ones(4), np.ones(4, bool), [(np.arange(4)[:, None], core.basis(S))], tau=1.0)
+    fault, shared = np.array([[30.0, 3, 3, 0]]), np.array([[30.0, 28, 26, 0]])
+    strict, clear = core.Options(contrast=False), core.Options(contrast=False, clear=0.5)
+    assert p.raw(fault, strict)[0].max() == 0 and p.raw(fault, clear)[0].argmax() == 0 and p.raw(fault, clear)[0].max() > 3
+    assert p.raw(shared, strict)[0].max() == 0 and p.raw(shared, clear)[0].max() == 0

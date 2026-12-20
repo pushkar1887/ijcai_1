@@ -30,6 +30,7 @@ class Options:
     smax: int = 1                                                           # largest set of broken sensors
     wait: int = 2                                                           # the score must hold for this many more windows
     gate: bool = True
+    clear: float = 0.0                                                      # > 0: the gate also opens if the best set leaves at most this share of what the next best leaves
     contrast: bool = True
     kinds: tuple | None = None                                              # None = all kinds of the field
     boundary: bool = True
@@ -85,7 +86,7 @@ class Part:
             if left is None:
                 left = e.copy()                                             # leftover of the best single sensor
             b = (nxt - e) / (1 + e) if opt.contrast else nxt / (1 + e)
-            good = e <= self.tau if opt.gate else np.ones(len(e), bool)
+            good = (e <= self.tau) | (e <= opt.clear * nxt) if opt.gate else np.ones(len(e), bool)
             r = np.repeat(todo[good], mem.shape[1])
             B[r, mem[i[good]].ravel()] = np.repeat(b[good], mem.shape[1])
             todo = todo[~good]

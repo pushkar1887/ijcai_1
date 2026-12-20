@@ -7,22 +7,11 @@ from __future__ import annotations
 import numpy as np
 
 from caf.exp import study_tep as s
+from caf.fields import plant
 from caf.fields.linear import Linear
 
 J, V, H, HOURS, EDGE = s.J, s.V, s.H, s.HOURS, s.EDGE
 KINDS = ("between", "floor", "rise", "shape", "joint")
-
-
-def shape(Z, ref):
-    """(N, samples, J) -> (N, HOURS-1, J, 2) per hour: largest single-sample outlier (distance to the median of three neighbours, log,
-    in normal step SDs) and the share of samples tied at the hour's highest or lowest value (clipping; one sample is always there)."""
-    p = np.concatenate([Z[:, :1], Z, Z[:, -1:]], 1)
-    a, b, c = p[:, :-2], p[:, 1:-1], p[:, 2:]
-    e = np.abs(b - np.maximum(np.minimum(a, b), np.minimum(np.maximum(a, b), c)))
-    w = lambda x: x.reshape(len(x), HOURS, H, -1)[:, 1:]                    # noqa: E731
-    z = w(Z)
-    tie = np.maximum((z == z.max(2, keepdims=True)).mean(2), (z == z.min(2, keepdims=True)).mean(2)) - 1 / H
-    return np.stack([np.log(w(e).max(2) / ref + 0.05), tie], -1)
 
 
 class Tep:
@@ -33,8 +22,13 @@ class Tep:
         n = (self.f == 0) & (self.r <= 40)
         N, self.ref = s.noise(self.Z[n])
         self.base = np.median(N[:, :, :J], (0, 1))
-        self.calm = np.median(shape(self.Z[n][:, :, :J], self.ref[:J]), (0, 1))
+        self.hold = plant.periods(self.Z[n][:, :, :J])                      # 19 analysers update every 2nd or 5th sample
+        self.step = plant.step_sd(self.Z[n][:, :, :J], self.hold[:, 0])
+        self.calm = np.median(self.shape(self.Z[n]), (0, 1))
         self.ok = np.arange(1, HOURS) < self.live[:, None]
+
+    def shape(self, Z):
+        return plant.shape(Z[:, :, :J], H, self.step, self.hold[:, 0])
 
     def batch(self, i, changed=None):
         """Runs i. changed: {sensor: (len(i), samples)} replaces that sensor's readings."""
@@ -45,7 +39,7 @@ class Tep:
                 Z[:, :, j] = y
         N, _ = s.noise(Z, self.ref)
         d = N[..., :J] - self.base
-        return dict(A=s.rows(s.hourly(Z)), own={"floor": -d[..., None], "rise": d[..., None], "shape": shape(Z[:, :, :J], self.ref[:J]) - self.calm}, ok=self.ok[i], raw=np.where(np.arange(Z.shape[1])[None, :, None] < self.live[i][:, None, None] * H, Z, 0.0).astype(np.float32))
+        return dict(A=s.rows(s.hourly(Z)), own={"floor": -d[..., None], "rise": d[..., None], "shape": self.shape(Z) - self.calm}, ok=self.ok[i], raw=np.where(np.arange(Z.shape[1])[None, :, None] < self.live[i][:, None, None] * H, Z, 0.0).astype(np.float32))
 
     def field(self, worlds, runs=range(1, 41), kinds=KINDS, npart=4, always=(0,)):
         data = {w: self.batch(np.flatnonzero((self.f == w) & np.isin(self.r, runs))) for w in sorted(set(worlds) | set(always))}

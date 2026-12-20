@@ -207,12 +207,12 @@ class TepBench:
                 for r in range(len(i)):
                     nm = []
                     for x in js[r]:
-                        f = faults.draw(str(g.choice(menu)), g, size, h[r] * s.H, n, n, win=s.H, ramp=8 * s.H, min_lag=4 * s.H)
+                        y, f = faults.held(T.Z[i[r], :, x], *T.hold[x], str(g.choice(menu)), g, size, h[r] * s.H, n, s.H, 8 * s.H, 4 * s.H)
                         nm.append("none" if f is None else f["name"])
                         if f is None:
                             good[r] = False
                         else:
-                            Z[r, :, x] = faults.apply(T.Z[i[r], :, x], f)
+                            Z[r, :, x] = y
                     names.append("+".join(nm))
                 q = np.flatnonzero(good)
                 bad = np.zeros((len(i), s.J), bool)

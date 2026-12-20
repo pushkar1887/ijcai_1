@@ -75,6 +75,23 @@ def apply(x, f, mu=0.0, sd=1.0, bank=None):
     return y
 
 
+def held(x, per, phase, name, g, size, a, b, win, ramp, min_lag):
+    """A fault on a sensor that updates every `per`-th sample (first update at `phase`) and holds its value in between: the fault is added to the
+    sensor's own readings, then they are held as before. Times in samples of x. Returns (broken copy of x, fault in readings) or (None, None).
+    Adding the fault at every sample instead would break the hold, which no real analyser does and which any detector of noise would notice."""
+    if per == 1:
+        f = draw(name, g, size, a, b, len(x), win=win, ramp=ramp, min_lag=min_lag)
+        return (None, None) if f is None else (apply(x, f), f)
+    u = x[phase::per]
+    up = lambda t: -((phase - t) // per)                                    # noqa: E731  first reading at or after sample t
+    f = draw(name, g, size, up(a), min(up(b), len(u)), len(u), win=max(1, win // per), ramp=max(1, ramp // per), min_lag=max(1, min_lag // per))
+    if f is None:
+        return None, None
+    y = np.array(x, float)
+    y[phase:] = np.repeat(apply(u, f), per)[: len(x) - phase]
+    return y, f
+
+
 def segment(y, f, mu=0.0, sd=1.0, bank=None):
     """Only the broken samples [a, b) of stream y; y itself is not copied or changed."""
     a, b, n, g, N = f["a"], f["b"], f["name"], np.random.default_rng(f["seed"]), f["b"] - f["a"]

@@ -1,0 +1,15 @@
+E0 wearables, development data. Net right at a MEASURED false blame of 0.1 (curve), and at the promised limit. Averages over unseen worlds.
+main = medium and large faults without stuck; all = with stuck; small = small faults; two = two broken sensors, exactly / partly named.
+method                       use  | curve main    all  small | limit .10: false             main [95%]    all  wrong | .125: false   main    all | .20: false   main | two exact/part
+joint + parts, 1,4,8 old ratio one  |      0.627  0.658  0.453 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.366  0.427 |      0.075  0.611 | 0.00/0.60
+joint + parts, 1,4,8 old ratio all  |      0.642  0.672  0.471 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.349  0.412 |      0.047  0.589 | 0.00/0.58
+joint + parts, 1,4,8 old ratio plus |      0.632  0.663  0.460 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.009  0.371  0.431 |      0.075  0.615 | 0.00/0.61
+parts + joint, 1,4,8 old ratio, pairs one  |      0.626  0.657  0.452 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.366  0.427 |      0.075  0.610 | 0.11/0.56
+parts + joint, 1,4,8 old ratio, pairs all  |      0.641  0.671  0.471 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.349  0.412 |      0.047  0.589 | 0.12/0.53
+parts + joint, 1,4,8 old ratio, pairs plus |      0.631  0.662  0.458 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.009  0.371  0.431 |      0.075  0.615 | 0.11/0.57
+parts + joint, 1,4,8, pairs  one  |      0.522  0.563  0.382 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.004  0.328  0.392 |      0.104  0.527 | 0.10/0.53
+parts + joint, 1,4,8, pairs  all  |      0.560  0.597  0.399 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.310  0.376 |      0.069  0.502 | 0.11/0.50
+parts + joint, 1,4,8, pairs  plus |      0.522  0.562  0.384 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.337  0.401 |      0.104  0.529 | 0.10/0.54
+windows 1,4,8, pairs         one  |      0.523  0.564  0.380 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.368  0.429 |      0.100  0.523 | 0.11/0.52
+windows 1,4,8, pairs         all  |      0.556  0.594  0.397 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.345  0.409 |      0.073  0.501 | 0.10/0.52
+windows 1,4,8, pairs         plus |      0.519  0.560  0.384 |            0.000  0.000 [0.000, 0.000]  0.000  0.000 |       0.000  0.368  0.429 |      0.104  0.525 | 0.11/0.53
