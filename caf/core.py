@@ -1,0 +1,279 @@
+"""VOUCH, steps 2 to 6 (plan 5 and 6). Step 1 (relations) comes from a field object, see caf/fields/.
+
+A field object offers
+    kinds                         names of its relation groups, e.g. ("between", "inside")
+    M                             number of sensors
+    onesided                      kinds whose errors only count when positive
+    floor                         {kind: smallest scale}
+    may                           {kind: (M,) bool}  sensors this kind may blame (boundary rule)
+    fit(worlds) -> model          symmetric in the worlds
+    errors(model, batch)          {kind: (N, T, P)}  raw relation errors, NaN = not available
+    patterns(model)               {kind: (M, P, r)}  columns: what sensor m alone can do to the raw errors
+    data[w]                       batch of the healthy runs of training world w
+    refit                         False if errors do not depend on the worlds (ICU: every patient is its own reference)
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field as _f
+from itertools import combinations
+
+import numpy as np
+
+from caf.vouch import limit  # noqa: F401  (the two-layer limit of T1)
+
+G_MIN = 0.1                                                                 # smallest channel scale: a channel silent in all worlds must not explode
+
+
+@dataclass(frozen=True)
+class Options:
+    windows: tuple = (1,)                                                   # window lengths in base windows
+    smax: int = 1                                                           # largest set of broken sensors
+    wait: int = 2                                                           # the score must hold for this many more windows
+    gate: bool = True
+    contrast: bool = True
+    kinds: tuple | None = None                                              # None = all kinds of the field
+    boundary: bool = True
+    q: float = 0.95                                                         # quantile over worlds for scales, gate and channel scales
+
+
+# ---------------------------------------------------------------------------------------------- step 3
+def basis(S):
+    """(n, P, r) pattern columns -> (P, n*r) orthonormal columns per set; directions that do not exist become zero columns."""
+    u, d, _ = np.linalg.svd(S, full_matrices=False)
+    keep = d > 1e-9 * np.maximum(d.max(-1, keepdims=True), 1e-300)
+    u = u * keep[:, None, :]
+    return np.moveaxis(u, 0, 1).reshape(S.shape[1], -1)
+
+
+def leftovers(q, U, n):
+    """(W, n): distance from every row of q (W, P) to every set's span."""
+    p = q @ U
+    return np.sqrt(np.maximum((q ** 2).sum(1)[:, None] - (p ** 2).reshape(len(q), n, -1).sum(-1), 0.0))
+
+
+def best_set(q, U, n):
+    """Index of the set with the smallest leftover, that leftover, and the next one."""
+    out = np.zeros(len(q), int), np.zeros(len(q)), np.zeros(len(q))
+    for a in range(0, len(q), 4096):
+        e = leftovers(q[a:a + 4096], U, n)
+        i = e.argmin(1)
+        out[0][a:a + 4096], out[1][a:a + 4096] = i, e[np.arange(len(e)), i]
+        e[np.arange(len(e)), i] = np.inf
+        out[2][a:a + 4096] = e.min(1) if n > 1 else np.sqrt((q[a:a + 4096] ** 2).sum(1))
+    return out
+
+
+@dataclass
+class Part:
+    """One channel: a kind of relation at one window length, with everything learned from a set of worlds."""
+    kind: str
+    n: int
+    s: np.ndarray
+    may: np.ndarray
+    sets: list                                                              # [(members (n_sets, size), U)], smallest sets first
+    tau: float = np.inf
+    g: float = 1.0
+
+    def raw(self, q, opt):
+        """(W, M) score per sensor for scaled errors q (W, P): only the set that explains best can score."""
+        B, todo, M = np.zeros((len(q), len(self.may))), np.arange(len(q)), len(self.may)
+        left = None
+        for mem, U in self.sets:
+            if not len(todo):
+                break
+            i, e, nxt = best_set(q[todo], U, len(mem))
+            if left is None:
+                left = e.copy()                                             # leftover of the best single sensor
+            b = (nxt - e) / (1 + e) if opt.contrast else nxt / (1 + e)
+            good = e <= self.tau if opt.gate else np.ones(len(e), bool)
+            r = np.repeat(todo[good], mem.shape[1])
+            B[r, mem[i[good]].ravel()] = np.repeat(b[good], mem.shape[1])
+            todo = todo[~good]
+        assert B.shape[1] == M
+        return np.where(self.may, np.maximum(B, 0.0), 0.0), left
+
+
+def smooth(r, n):
+    """Mean of the last n windows (N, T, P); NaN until n windows exist or if one of them is missing."""
+    if n == 1:
+        return r
+    out = np.full_like(r, np.nan)
+    if r.shape[1] >= n:
+        out[:, n - 1:] = np.lib.stride_tricks.sliding_window_view(r, n, axis=1).mean(-1)
+    return out
+
+
+def prepare(r, n, onesided):
+    r = smooth(r, n)
+    return np.maximum(r, 0.0) if onesided else r
+
+
+def hold(S, w):
+    """Score that held for the last w extra windows, per sensor. S (N, T, M)."""
+    if w == 0:
+        return S
+    out = np.zeros_like(S)
+    if S.shape[1] > w:
+        out[:, w:] = np.lib.stride_tricks.sliding_window_view(S, w + 1, axis=1).min(-1)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- steps 2 and 3, learned from worlds
+def channels(fd, opt):
+    return [(k, n) for k in (opt.kinds or fd.kinds) for n in opt.windows]
+
+
+def learn(fd, model, E, opt):
+    """Scales, gate and channel scales from E = [{kind: errors of one world under a fit that never saw it}]. Symmetric in the worlds."""
+    S, parts = fd.patterns(model), []
+    for kind, n in channels(fd, opt):
+        X = [prepare(e[kind], n, kind in fd.onesided) for e in E]
+        with np.errstate(all="ignore"):
+            pk = np.array([np.nanmax(np.where(np.isfinite(x), np.abs(x), -np.inf), (0, 1)) for x in X])
+        pk = np.where(np.isfinite(pk), pk, np.nan)
+        seen = np.isfinite(pk).sum(0) >= max(2, len(X) // 4)                # a relation hardly any world can show has no say
+        s = np.where(seen, np.nanquantile(np.where(seen, pk, 0.0), opt.q, axis=0), np.inf) + fd.floor.get(kind, 1e-9)
+        if kind in getattr(fd, "common", ()):                               # one scale: the length of the whole error vector in the worst window
+            with np.errstate(all="ignore"):
+                v = [np.nanmax(np.sqrt((x ** 2).sum(-1))) if np.isfinite(x).all(-1).any() else 0.0 for x in X]
+            s = np.full(len(s), float(np.quantile(v, opt.q)) + 1e-9)
+        pat = np.where(np.isfinite(s)[None, :, None], S[kind] / s[None, :, None], 0.0)
+        sets = []
+        for size in range(1, opt.smax + 1):
+            mem = np.array(list(combinations(range(fd.M), size)))
+            sets.append((mem, basis(np.concatenate([pat[mem[:, i]] for i in range(size)], -1))))
+        may = fd.may.get(kind, np.ones(fd.M, bool)) if opt.boundary else np.ones(fd.M, bool)
+        p = Part(kind, n, s, may, sets)
+        Z = [scaled(x, s) for x in X]
+        if opt.gate:
+            p.tau = float(np.quantile([best_set(z, sets[0][1], fd.M)[1].max() for z in Z], opt.q))
+        p.g = max(float(np.quantile([p.raw(z, opt)[0].max() for z in Z], opt.q)), G_MIN)
+        parts.append(p)
+    return parts
+
+
+def scaled(x, s):
+    return np.nan_to_num(x / s, nan=0.0, posinf=0.0, neginf=0.0).reshape(-1, x.shape[-1])
+
+
+@dataclass
+class Fit:
+    fd: object
+    model: object
+    parts: list
+    opt: Options
+
+    def score(self, batch, detail=False):
+        """(N, T, M) score per sensor; detail: also the largest scaled error (N, T), for "can't tell"."""
+        R, B, big = self.fd.errors(self.model, batch), None, None
+        for p in self.parts:
+            x = prepare(R[p.kind], p.n, p.kind in self.fd.onesided)
+            z = scaled(x, p.s)
+            b = (p.raw(z, self.opt)[0] / p.g).reshape(*x.shape[:2], -1)
+            B = b if B is None else np.maximum(B, b)
+            if detail:
+                m = np.abs(z).max(1).reshape(x.shape[:2])
+                big = m if big is None else np.maximum(big, m)
+        B = hold(B, self.opt.wait)
+        return (B, big) if detail else B
+
+
+class Vouch:
+    """The method for one set of training worlds. use='all': every left-out fit must agree (exact promise); 'one': one fit on all worlds."""
+
+    def __init__(self, fd, worlds, opt=Options(), split=False):
+        self.fd, self.worlds, self.opt, self.split = fd, list(worlds), opt, split
+        W = self.worlds
+        if split:                                                           # first half learns, second half sets the limit
+            a, b = W[: len(W) // 2], W[len(W) // 2:]
+            self.one = self._fit(a)
+            self.fits, self.peaks = [self.one], [self._peak(self.one, w) for w in b]
+            return
+        self._pair = {}
+        self.fits = [self._fit([w for w in W if w != k]) for k in W]
+        self.one = self._fit(W)
+        self.peaks = [self._peak(f, k) for f, k in zip(self.fits, W)]
+        del self._pair
+
+    def _fit(self, W):
+        fd, model, E = self.fd, self.fd.fit(W), []
+        for w in W:                                                         # errors of w under the fit without w
+            if not fd.refit:
+                E.append(fd.errors(model, fd.data[w]))
+                continue
+            key = frozenset(x for x in W if x != w)
+            if key not in self._pair:
+                self._pair[key] = fd.fit(sorted(key))
+            E.append(fd.errors(self._pair[key], fd.data[w]))
+        return Fit(fd, model, learn(fd, model, E, self.opt), self.opt)
+
+    def _peak(self, fit, w):
+        return fit.score(self.fd.data[w]).max((1, 2))
+
+    def limit(self, alpha):
+        return limit(self.peaks, alpha)
+
+    def score(self, batch, use="all"):
+        """'one': one fit on all worlds. 'all': smallest score of the left-out fits. 'plus': minus the share of left-out worlds (plus one)
+        whose peak is at least the score under their own left-out fit; compare with -alpha (jackknife+, proved at 2 alpha)."""
+        return self.scores(batch, (use,))[use]
+
+    def scores(self, batch, uses=("one", "all", "plus")):
+        out = {}
+        if "one" in uses or self.split:
+            out["one"] = self.one.score(batch)
+        if self.split:
+            return {u: out["one"] for u in uses}
+        if set(uses) & {"all", "plus"}:
+            S = n = None
+            for f, v in zip(self.fits, self.peaks):
+                x = f.score(batch)
+                S = x if S is None else np.minimum(S, x)
+                m = 1 - np.searchsorted(np.sort(v), x, side="left") / len(v)
+                n = m if n is None else n + m
+            out["all"], out["plus"] = S, -(1 + n) / (len(self.fits) + 1)
+        return {u: out[u] for u in uses}
+
+    def cut(self, alpha, use="all"):
+        """The value a score must exceed for a blame."""
+        return -alpha - 1e-9 if use == "plus" else self.limit(alpha)
+
+
+# ---------------------------------------------------------------------------------------------- step 5
+def first_blame(S, c, start, horizon):
+    """First window in [start, start + horizon) where some sensor passes c. Returns (time or -1, (N, M) named sensors at that time)."""
+    over = S > c
+    t = np.arange(S.shape[1])[None]
+    ok = over.any(-1) & (t >= start[:, None]) & (t < (start + horizon)[:, None])
+    i = np.where(ok.any(1), ok.argmax(1), -1)
+    return i, over[np.arange(len(S)), i] & (i >= 0)[:, None]
+
+
+# ---------------------------------------------------------------------------------------------- step 6
+def trust(B, c, kappa=1.0, down=0.8, up=0.05):
+    """Trust per sensor over time (N, T, M) from scores B and limit c: full below c, falls fast, returns slowly."""
+    u = np.clip(1 - (B / c - 1) / kappa, 0, 1) if np.isfinite(c) else np.ones_like(B)
+    r, out = np.ones((B.shape[0], B.shape[2])), np.empty(B.shape)
+    for t in range(B.shape[1]):
+        d = u[:, t] - r
+        r = r + np.where(d < 0, down, up) * d
+        out[:, t] = r
+    return out
+
+
+def trust_lost(B, c, **kw):
+    """Loss of T4 for the healthy runs of one world: mean over runs of the worst sensor's mean trust lost."""
+    return float((1 - trust(B, c, **kw)).mean(1).max(1).mean())
+
+
+def trust_limit(worlds, alpha, grid=None, **kw):
+    """Smallest c on a grid with (sum of losses + 1) / (K + 1) <= alpha. worlds = healthy scores per left-out world."""
+    grid = np.geomspace(0.05, 1e3, 120) if grid is None else grid
+    lo, hi = 0, len(grid)                                                   # the loss falls with c (T4a): bisection
+    while lo < hi:
+        m = (lo + hi) // 2
+        if (sum(trust_lost(B, grid[m], **kw) for B in worlds) + 1) / (len(worlds) + 1) <= alpha + 1e-12:
+            hi = m
+        else:
+            lo = m + 1
+    return float(grid[lo]) if lo < len(grid) else np.inf

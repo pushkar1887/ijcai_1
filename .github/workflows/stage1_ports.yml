@@ -1,0 +1,42 @@
+name: stage1-ports
+# Stage 1: our fault menu and baseline ports against the original public code. The originals are cloned at pinned commits inside the runner.
+on:
+  workflow_dispatch:
+jobs:
+  faults-and-autoencoder:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: |
+          pip install -q "numpy<2" pandas scipy scikit-learn pyyaml omegaconf tqdm statsmodels more-itertools
+          pip install -q "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu
+          git clone -q https://github.com/awindmann/SensorFault-Bench.git ext/sfb && git -C ext/sfb checkout -q f8f99f5
+          git clone -q https://github.com/astha-chem/mvts-ano-eval.git ext/mvts && git -C ext/mvts checkout -q ad93985
+      - name: Fault menu against SensorFault-Bench
+        run: python caf/external_eval/stage1_ports.py faults ext/sfb
+      - name: Autoencoder against mvts-ano-eval
+        if: always()
+        run: python caf/external_eval/stage1_ports.py uae ext/mvts
+  gdn:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - name: GDN's pinned stack (as in stage2.yml)
+        run: |
+          set -e
+          pip install -q "numpy==1.21.6" "scipy==1.7.3" "pandas==1.3.5" "scikit-learn==1.0.2" matplotlib
+          pip install -q "torch==1.5.1+cpu" -f https://download.pytorch.org/whl/torch_stable.html
+          for p in torch-scatter torch-sparse torch-cluster torch-spline-conv; do
+            pip install -q --no-index $p -f https://data.pyg.org/whl/torch-1.5.0+cpu.html
+          done
+          pip install -q "torch-geometric==1.5.0" "googledrivedownloader==0.4" "networkx==2.5.1" rdflib h5py numba requests
+          git clone -q https://github.com/d-ailin/GDN.git ext/GDN && git -C ext/GDN checkout -q 9853899da860682669a134e4af315d036aab4eca
+      - run: python caf/external_eval/stage1_ports.py gdn ext/GDN

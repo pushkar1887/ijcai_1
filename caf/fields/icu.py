@@ -1,0 +1,83 @@
+"""ICU alarms: two ECG leads, arterial pressure, finger pulse. World = patient record, one decision on the last 16 s before the alarm.
+
+Timing: beats in one channel without a partner in the other at this patient's own delay, one relation per direction.
+Inside: amplitude, fast power, slow drift, flat share, rail share, each against the patient's own calm stretch.
+Signal work (beats, delays, windows) is that of the failure study, caf/exp/study_icu.py.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+CH = ("ecg0", "ecg1", "ABP", "PLETH")
+PAIRS = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
+NIN, AGREE = 5, 0.20
+
+
+def timing(rel, calm):
+    """rel (6, 5), calm (w, 6, 5) -> (12,) share of unmatched beats per direction; NaN if the pair did not agree in the calm stretch."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        t = np.nansum(calm, 0)
+        use = (t[:, 0] / t[:, 1] <= AGREE) & (t[:, 2] / t[:, 3] <= AGREE)
+        return np.r_[np.where(use, rel[:, 0] / np.maximum(rel[:, 1], 1), np.nan), np.where(use, rel[:, 2] / np.maximum(rel[:, 3], 1), np.nan)]
+
+
+def rate(rel):
+    """Log beat count per channel in a window, NaN if the channel is missing. rel[p, 1] and rel[p, 3] hold the beats of the pair's channels."""
+    out = np.full(4, np.nan)
+    for p, (i, j) in enumerate(PAIRS):
+        for c, v in ((i, rel[p, 1]), (j, rel[p, 3])):
+            if np.isfinite(v):
+                out[c] = np.log(v + 0.5)
+    return out
+
+
+def calm_stats(v):
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        m = np.nanmedian(v, 0)
+        s = np.nanmedian(np.abs(v - m), 0)
+    ok = np.isfinite(v).sum(0) >= 4
+    return np.where(ok, m, np.nan), np.where(ok, s, np.nan)
+
+
+class Icu:
+    """R: {patient: list of events}, each event dict(rel, ins, calm_rel, calm_in). Every patient is its own reference, so nothing is refitted
+    per world except the smallest spread of the inside checks."""
+    refit, kinds, M, onesided = False, ("timing", "inside"), 4, ("timing", "inside")
+
+    def __init__(self, events, extra=None):
+        self.may, self.floor = {}, {"timing": 0.05, "inside": 0.05}
+        self.data = {w: self.batch(e) for w, e in events.items()}
+        self.mad = {w: calm_stats(e[0]["calm_in"])[1] for w, e in events.items()}
+
+    @staticmethod
+    def batch(ev):
+        mm = [calm_stats(e["calm_in"]) for e in ev]
+        return dict(t=np.array([timing(e["rel"], e["calm_rel"]) for e in ev])[:, None],
+                    d=np.array([np.abs(e["ins"] - m[0]) for e, m in zip(ev, mm)]), s=np.array([m[1] for m in mm]),
+                    x=np.array([np.c_[rate(e["rel"]) - np.nanmedian([rate(c) for c in e["calm_rel"]], 0), e["ins"] - m[0]] for e, m in zip(ev, mm)])[:, None])
+
+    def fit(self, worlds):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return np.nan_to_num(np.nanmedian([self.mad[w] for w in worlds], 0)) + 1e-3
+
+    def errors(self, floor, b):
+        return {"timing": b["t"], "inside": (b["d"] / (b["s"] + floor)).reshape(len(b["d"]), 1, -1)}
+
+    def patterns(self, floor):
+        T, I = np.zeros((4, 12, 6)), np.zeros((4, 4 * NIN, NIN))
+        for m in range(4):
+            j = [r for r in range(12) if m in PAIRS[r % 6]]
+            T[m, j, np.arange(len(j))] = 1.0
+            I[m, m * NIN:(m + 1) * NIN] = np.eye(NIN)
+        return {"timing": T, "inside": I}
+
+    # ---- what the baselines see: beat rate and inside checks, signed, against the patient's calm stretch
+    owner = np.repeat(np.arange(4), 1 + NIN)
+
+    @staticmethod
+    def flat(b):
+        return b["x"].reshape(len(b["x"]), 1, -1)
