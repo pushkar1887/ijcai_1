@@ -1,16 +1,18 @@
 """ICU alarms: two ECG leads, arterial pressure, finger pulse. World = patient record, one decision on the last 16 s before the alarm.
 
 Timing: beats in one channel without a partner in the other at this patient's own delay, one relation per direction.
-Inside: amplitude, fast power, slow drift, flat share, rail share, each against the patient's own calm stretch.
+Inside: amplitude, fast power, slow drift, flat share, rail share, level, largest peak, each against the patient's own calm stretch.
 Signal work (beats, delays, windows) is that of the failure study, caf/exp/study_icu.py.
 """
 from __future__ import annotations
 
 import numpy as np
 
+from caf.fields.linear import root_inverse
+
 CH = ("ecg0", "ecg1", "ABP", "PLETH")
 PAIRS = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
-NIN, AGREE = 5, 0.20
+NIN, AGREE = 7, 0.20
 
 
 def timing(rel, calm):
@@ -44,7 +46,7 @@ def calm_stats(v):
 class Icu:
     """R: {patient: list of events}, each event dict(rel, ins, calm_rel, calm_in). Every patient is its own reference, so nothing is refitted
     per world except the smallest spread of the inside checks."""
-    refit, kinds, M, onesided = False, ("timing", "inside"), 4, ("timing", "inside")
+    refit, kinds, M, onesided, common = False, ("timing", "inside", "joint"), 4, ("timing", "inside"), ("joint",)
 
     def __init__(self, events, extra=None):
         self.may, self.floor = {}, {"timing": 0.05, "inside": 0.05}
@@ -62,18 +64,24 @@ class Icu:
         import warnings
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            return np.nan_to_num(np.nanmedian([self.mad[w] for w in worlds], 0)) + 1e-3
+            floor = np.nan_to_num(np.nanmedian([self.mad[w] for w in worlds], 0)) + 1e-3
+            x = np.array([np.nanmean(self.flat(self.data[w]), (0, 1)) for w in worlds])                 # one row per patient
+            mu, sd = np.nan_to_num(np.nanmean(x, 0)), np.nan_to_num(np.nanstd(x, 0)) + 1e-3
+        z = np.nan_to_num((x - mu) / sd)
+        return floor, mu, sd, root_inverse(z.T @ z / len(z), 1e-2)
 
-    def errors(self, floor, b):
-        return {"timing": b["t"], "inside": (b["d"] / (b["s"] + floor)).reshape(len(b["d"]), 1, -1)}
+    def errors(self, model, b):
+        floor, mu, sd, W = model
+        return {"timing": b["t"], "inside": (b["d"] / (b["s"] + floor)).reshape(len(b["d"]), 1, -1), "joint": np.nan_to_num((self.flat(b) - mu) / sd) @ W}
 
-    def patterns(self, floor):
+    def patterns(self, model):
         T, I = np.zeros((4, 12, 6)), np.zeros((4, 4 * NIN, NIN))
         for m in range(4):
             j = [r for r in range(12) if m in PAIRS[r % 6]]
             T[m, j, np.arange(len(j))] = 1.0
             I[m, m * NIN:(m + 1) * NIN] = np.eye(NIN)
-        return {"timing": T, "inside": I}
+        A = np.stack([model[3][:, self.owner == m] for m in range(4)])
+        return {"timing": T, "inside": I, "joint": A}
 
     # ---- what the baselines see: beat rate and inside checks, signed, against the patient's calm stretch
     owner = np.repeat(np.arange(4), 1 + NIN)

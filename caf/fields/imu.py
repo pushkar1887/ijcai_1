@@ -48,15 +48,16 @@ class Imu:
 
     def __init__(self, X, fs, full=(16 * G0, np.deg2rad(2000)), center=True, raw=False):
         self.raw = raw
-        self.X, self.fs, self.full, self.L, self.center = X, fs, full, int(round(SEC * fs)), center
+        self.X, self.fs, self.L, self.center = X, fs, int(round(SEC * fs)), center
         self.M = next(iter(X.values())).shape[1]
+        self.full = list(full) if np.ndim(full) == 2 else [full] * self.M   # (acc, gyro) range, one for all IMUs or one per IMU
         self.mu = np.mean([np.nanmean(x, 0) for x in X.values()], 0)        # (M, 6), only used to place faults of a given size
         self.sd = np.sqrt(np.mean([np.nanvar(x, 0) for x in X.values()], 0))
-        self.F = {p: [self._unit(x[:, m], 0, len(x)) for m in range(self.M)] for p, x in X.items()}
+        self.F = {p: [self._unit(x[:, m], 0, len(x), m) for m in range(self.M)] for p, x in X.items()}
 
-    def _unit(self, x, a, b):
+    def _unit(self, x, a, b, m):
         n = (b - a) // self.L
-        return features(np.moveaxis(x[a:a + n * self.L].reshape(n, self.L, 6), 1, 2).astype(float), self.fs, self.full)
+        return features(np.moveaxis(x[a:a + n * self.L].reshape(n, self.L, 6), 1, 2).astype(float), self.fs, self.full[m])
 
     def runs(self, p):
         return len(self.F[p][0][0]) // BLOCK
@@ -75,7 +76,7 @@ class Imu:
                 for cols, q in fs_:
                     y = faults.segment(self.X[p][:, m, cols], q, self.mu[m, cols], self.sd[m, cols])
                     x[q["a"] - a:q["b"] - a, cols] = y[: BLOCK * self.L - (q["a"] - a)]
-                f[n, :, m], i[n, :, m], ok[n, :, m] = self._unit(x, 0, len(x))
+                f[n, :, m], i[n, :, m], ok[n, :, m] = self._unit(x, 0, len(x), m)
                 if raw is not None:
                     raw[n, :, m * 6:(m + 1) * 6] = self._raw(x[:, None], m)
         f, i = np.where(ok[..., None], f, np.nan), np.where(ok[..., None], i, np.nan)
@@ -106,3 +107,14 @@ def pamap2(proc, raw=False):
     for p in range(101, 109):
         X[p] = np.load(proc / f"subject{p}.npz")["X"]
     return Imu(X, 100, (16 * G0, np.deg2rad(1500)), raw=raw)
+
+
+def fresh(name, raw=False):
+    """The fresh wearable sets; their loaders refuse to open anything before the freeze (caf/data/fresh.py).
+    dsads: 8 people, 5 IMUs, 25 Hz. realdisp: 17 people, 9 IMUs, 50 Hz, ideal placement only. Ranges: largest value the device can report."""
+    from caf.data import fresh as f
+    if name == "dsads":
+        return Imu({p: f.dsads(p)[0] for p in f.DSADS["people"]}, f.DSADS["fs"], [(g * G0, np.deg2rad(1200)) for g in f.DSADS["acc_range_g"]], raw=raw)
+    if name == "realdisp":
+        return Imu({p: f.realdisp(f"subject{p}_ideal.log")[0] for p in range(1, 18)}, f.REALDISP["fs"], (16 * G0, np.deg2rad(1200)), raw=raw)
+    raise ValueError(name)

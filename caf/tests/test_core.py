@@ -127,3 +127,18 @@ def test_joint_metric_is_the_mahalanobis_remove_and_retest():
     for m in range(5):
         r = [k for k in range(5) if k != m]
         assert np.allclose(e[:, m] ** 2, np.einsum("ni,ij,nj->n", x[:, r], np.linalg.inv(C[np.ix_(r, r)]), x[:, r]))
+
+
+def test_icu_checks_see_an_offset_that_started_before_the_window():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "exp"))
+    import icu_cases as c
+    g = np.random.default_rng(7)
+    t = np.arange(300 * c.FS) / c.FS
+    x = np.sin(2 * np.pi * 1.2 * t) + 0.05 * g.standard_normal(len(t))
+    y = x.copy()
+    y[276 * c.FS:] += 5 * x.std()
+    a, b = (c.checks(c.s.channel(v, 3, 240.0), (284.0, 300.0)) for v in (x, y))
+    assert abs(a[5]) < 0.2 and 4.5 < b[5] < 5.5                             # level
+    assert np.abs(a[[0, 1, 3, 4]] - b[[0, 1, 3, 4]]).max() < 0.2            # the old checks do not move

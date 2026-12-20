@@ -40,6 +40,17 @@ def put(x, c, f):
     return faults.apply(x, f, np.nanmean(r), max(np.nanstd(r), 1e-9), BANK)
 
 
+def checks(d, win):
+    """The five inside numbers of the failure study, plus level and largest peak of the raw signal in units of the calm stretch's SD.
+    The first five cannot see a constant offset that began before the window (found in E0: bias 0.000 for every method)."""
+    v = s.inside(d, win)
+    if np.isnan(v).all():
+        return np.r_[v, np.nan, np.nan]
+    c = d["x"][int(s.CALM[0] * FS): int(s.CALM[1] * FS)]
+    x, mid, sd = d["x"][int(win[0] * FS): int(win[1] * FS)], np.median(c), max(float(np.std(c)), 1e-9)
+    return np.r_[v, (np.median(x) - mid) / sd, np.log(np.abs(x - np.median(x)).max() / sd + 1e-6)]
+
+
 def record(job):
     name, true = job
     g = np.random.default_rng(zlib.crc32(("e0" + name).encode()))
@@ -48,8 +59,8 @@ def record(job):
     have = [c for c in range(4) if D[c] is not None]
     B = [None if d is None else d["beats"] for d in D]
     dl = np.array([np.nan if B[i] is None or B[j] is None else s.delay(B[i], B[j], s.LAG[i, j]) for i, j in s.PAIRS])
-    blank = np.full(len(s.IN), np.nan)
-    ins = lambda D_, w: np.array([blank if d is None else s.inside(d, w) for d in D_])            # noqa: E731
+    blank = np.full(len(s.IN) + 2, np.nan)
+    ins = lambda D_, w: np.array([blank if d is None else checks(d, w) for d in D_])            # noqa: E731
     out = dict(record=name, true=bool(true), have=have, calm_rel=np.array([s.relations(B, dl, w) for w in s.CALM_WIN]),
                calm_in=np.array([ins(D, w) for w in s.CALM_WIN]), clean={k: (s.relations(B, dl, w), ins(D, w)) for k, w in s.EVAL.items()}, cases=[])
     if not true:

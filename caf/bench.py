@@ -42,6 +42,22 @@ class Method:
         return core.limit(self.peaks, a)
 
 
+def faulty_windows(bench, k, worlds, names):
+    """Broken training windows for the supervised baseline: {world: (features (n, P), index of the broken sensor (n,))}."""
+    out = {w: ([], []) for w in worlds}
+    fd = None
+    for w, c in bench.train_cases(k, worlds, names):
+        fd = fd or bench.field(worlds)
+        x = fd.flat(c["batch"])
+        t = np.arange(x.shape[1])[None]
+        on = (t >= c["start"][:, None]) & (t < (c["start"] + bench.horizon)[:, None]) & np.isfinite(x).any(-1)
+        y = np.broadcast_to(c["broken"].argmax(1)[:, None], on.shape)
+        for v in np.unique(w):
+            q = on & (w == v)[:, None]
+            out[v][0].append(x[q]), out[v][1].append(y[q])
+    return {w: (np.concatenate(a), np.concatenate(b)) if a else (np.zeros((0, 1)), np.zeros(0)) for w, (a, b) in out.items()}
+
+
 class VouchMethod:
     def __init__(self, fd, worlds, opt, split=False, uses=("one", "all", "plus")):
         self.v, self.uses = core.Vouch(fd, worlds, opt, split), (("one",) if split else uses)
@@ -140,7 +156,7 @@ class TepBench:
     """Rieth TEP: 20 process faults, 5 folds, every fault unseen once. Faults start 4, 8 or 12 h after the process fault and stay."""
     horizon, name = 8, "plant"
 
-    def __init__(self, reps=4, kinds=("between", "floor", "rise", "joint"), seed=0):
+    def __init__(self, reps=4, kinds=("between", "floor", "rise", "shape", "joint"), seed=0):
         from caf.exp import study_tep as s
         from caf.fields.tep import Tep
         self.s, self.T, self.reps, self.kinds, self.folds, self.seed = s, Tep(), reps, kinds, range(5), seed
@@ -166,20 +182,32 @@ class TepBench:
             Z[:, :, j] = y
         return Z
 
+    def train_cases(self, k, worlds, names, per=48):
+        T, s, g = self.T, self.s, np.random.default_rng([self.seed, 21, k])
+        a = np.flatnonzero((T.r <= 40) & np.isin(T.f, worlds) & (T.live >= 16))
+        for j in range(s.J):
+            i = np.sort(g.choice(a, per, replace=False))
+            for c in self._make(i, g.integers(3, 13, per), np.arange(per), [("large", 1)], [j], g, names):
+                yield T.f[i[c["run"]]], c
+
     def cases(self, k):
         T, s = self.T, self.s
         i, h = self._runs(k)
         keep = np.flatnonzero(T.live[i] >= h + s.MIN_LEFT)
-        i, h, n = i[keep], h[keep], T.Z.shape[1]
         g = np.random.default_rng([self.seed, 11, k])
-        for size, m, rep in [("large", 1, r) for r in range(self.reps)] + [("small", 1, 0), ("large", 2, 0)]:
-            for j in range(s.J):
+        yield from self._make(i[keep], h[keep], keep, [("large", 1)] * self.reps + [("small", 1), ("large", 2)], range(s.J), g, faults.GENERAL)
+
+    def _make(self, i, h, keep, todo, sensors, g, menu):
+        T, s = self.T, self.s
+        n = T.Z.shape[1]
+        for size, m in todo:
+            for j in sensors:
                 js = np.stack([np.full(len(i), j)] + ([g.choice([x for x in range(s.J) if x != j], len(i))] if m == 2 else []), 1)
                 Z, names, good = T.Z[i].copy(), [], np.ones(len(i), bool)
                 for r in range(len(i)):
                     nm = []
                     for x in js[r]:
-                        f = faults.draw(str(g.choice(faults.GENERAL)), g, size, h[r] * s.H, n, n, win=s.H, ramp=8 * s.H, min_lag=4 * s.H)
+                        f = faults.draw(str(g.choice(menu)), g, size, h[r] * s.H, n, n, win=s.H, ramp=8 * s.H, min_lag=4 * s.H)
                         nm.append("none" if f is None else f["name"])
                         if f is None:
                             good[r] = False
@@ -213,12 +241,21 @@ class ImuBench:
         b = self.I.batch(p)
         return b, np.full(self.I.runs(p), p)
 
+    def train_cases(self, k, worlds, names):
+        g = np.random.default_rng([self.seed, 22, k])
+        for p in worlds:
+            for c in self._make(p, g, [("large", 1)] * 4, names):
+                yield np.full(len(c["run"]), p), c
+
     def cases(self, k):
+        g = np.random.default_rng([self.seed, 12, k])
+        yield from self._make(self.people[k], g, [("large", 1)] * self.reps + [("small", 1), ("large", 2)], faults.IMU)
+
+    def _make(self, p, g, todo, menu):
         from caf.fields.imu import BLOCK
-        I, p, g = self.I, self.people[k], np.random.default_rng([self.seed, 12, k])
+        I = self.I
         L, n = I.L, I.runs(p)
         dur = int(60 * I.fs)
-        todo = [("large", 1)] * self.reps + [("small", 1), ("large", 2)]
         for size, m in todo:
             for c in range(I.M):
                 br, names, st, good, bad = [], [], [], [], np.zeros((n, I.M), bool)
@@ -228,7 +265,7 @@ class ImuBench:
                     js = [c] + ([int(g.choice([x for x in range(I.M) if x != c]))] if m == 2 else [])
                     d, nm = {}, []
                     for j in js:
-                        f0 = faults.draw(str(g.choice(faults.IMU)), g, size, a, a + dur, len(I.X[p]), I.fs, win=L, ramp=dur, min_lag=dur)
+                        f0 = faults.draw(str(g.choice(menu)), g, size, a, a + dur, len(I.X[p]), I.fs, win=L, ramp=dur, min_lag=dur)
                         cols = [slice(0, 3), slice(3, 6), slice(0, 6)][int(g.integers(3))]
                         nm.append("none" if f0 is None else f0["name"])
                         if f0 is not None:
@@ -266,6 +303,15 @@ class IcuBench:
         t = self.worlds(k)[1]
         ev = [self.event(self.R[i], *self.R[i]["clean"][w]) for w in ("alarm", "calm") for i in t]
         return Icu.batch(ev[: len(t)]), np.array(t)
+
+    def train_cases(self, k, worlds, names):
+        from caf.fields.icu import Icu
+        for i in worlds:
+            c = [c for c in self.R[i]["cases"] if len(c["sensors"]) == 1 and c["size"] == "large" and c["names"][0] in names]
+            if c:
+                b = np.zeros((len(c), 4), bool)
+                b[np.arange(len(c)), [x["sensors"][0] for x in c]] = True
+                yield np.full(len(c), i), dict(batch=Icu.batch([self.event(self.R[i], x["rel"], x["ins"]) for x in c]), broken=b, start=np.zeros(len(c), int))
 
     def cases(self, k):
         from caf.fields.icu import Icu

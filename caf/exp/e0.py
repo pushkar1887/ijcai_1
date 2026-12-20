@@ -36,6 +36,11 @@ def variants(f):
               "no wait": O(kinds=k, wait=0), "wait 4": O(kinds=k, wait=4)}
     if f == "plant":
         v |= {"+ rise": O(kinds=k + ("rise",), wait=w), "no boundary": O(kinds=k, wait=w, boundary=False)}
+    if f == "icu":
+        j = k + ("joint",)
+        v |= {"gate, old ratio": O(kinds=k, wait=0, contrast=False), "joint": O(kinds=("joint",), wait=0, contrast=False), "joint + parts": O(kinds=j, wait=0),
+              "joint + parts, old ratio": O(kinds=j, wait=0, contrast=False), "joint + timing, old ratio": O(kinds=("timing", "joint"), wait=0, contrast=False),
+              "joint + parts, old ratio, pairs": O(kinds=j, wait=0, contrast=False, smax=2), "joint + parts, old ratio, q .90": O(kinds=j, wait=0, contrast=False, q=.9)}
     if f != "icu":
         v |= {"gate, old ratio": O(kinds=k, wait=w, contrast=False)}
         for n, kk in (("joint", ("joint",)), ("joint + parts", k + ("joint",)), ("joint + inside", k[1:] + ("joint",))):
@@ -44,6 +49,16 @@ def variants(f):
     if f == "plant":
         v["joint + parts + rise, 1,4,8 old ratio"] = O(kinds=k + ("rise", "joint"), wait=w, windows=(1, 4, 8), contrast=False)
         v["joint + parts + rise, 1,4 old ratio"] = O(kinds=k + ("rise", "joint"), wait=w, windows=(1, 4), contrast=False)
+    if f == "wearables":                                                    # second round: more than one broken sensor
+        j = k + ("joint",)
+        for n, kw in (("parts + joint, 1,4,8 old ratio", dict(contrast=False)), ("parts + joint, 1,4,8", {})):
+            v |= {f"{n}, pairs": O(kinds=j, wait=w, windows=(1, 4, 8), smax=2, **kw)}
+        v["windows 1,4,8, pairs"] = O(kinds=k, wait=w, windows=(1, 4, 8), smax=2)
+    if f == "plant":                                                        # second round: spike and clipping check added
+        s = k + ("shape",)
+        for n, kk in (("shape", s), ("shape + joint", s + ("joint",)), ("shape + rise", s + ("rise",))):
+            v |= {f"{n}, 1,4,8": O(kinds=kk, wait=w, windows=(1, 4, 8)), f"{n}, 1,4,8 old ratio": O(kinds=kk, wait=w, windows=(1, 4, 8), contrast=False)}
+        v["shape"] = O(kinds=s, wait=w)
     for x in k:
         v[f"only {x}"] = O(kinds=(x,), wait=w)
     return v
@@ -78,7 +93,15 @@ def job(a):
         g = None if f != "icu" else [list(tr[i::5]) for i in range(5)]
         M = {m.name: bench.Method(m, fd, tr, g, wait=0 if f == "icu" else 2) for m in CLASSIC}
     else:
-        raise ValueError(what)
+        from caf.baselines import learned as ln
+        fd.faulty = bench.faulty_windows(B, k, tr, ln.Supervised.KINDS)
+        g = [list(tr[i::4]) for i in range(4)]
+        kinds = [ln.Supervised] if f == "icu" else [ln.UnivarAE, ln.GDN, ln.Supervised]
+        M = {}
+        for seed in range(3):
+            for c in kinds:
+                if not names or c.name.split()[0] in names:
+                    M[f"{c.name} s{seed}"] = bench.Method(c(seed), fd, tr, g, wait=0 if f == "icu" else 2)
     r = bench.run(B, k, M)
     p.write_bytes(pickle.dumps(r))
     return f"{p.name} {len(r['meta'])} cases {time.time() - t0:.0f} s"
