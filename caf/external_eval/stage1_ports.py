@@ -32,7 +32,7 @@ def faults(src):
     X = torch.randn((200, 4), generator=torch.Generator().manual_seed(0), dtype=torch.float64)
     y, cont = torch.zeros(1), [0, 1, 2, 3]
 
-    def theirs(op, sev):
+    def theirs(op, sev, X=X):
         g = torch.Generator().manual_seed(7)
         out, _, ch = op(X, y, sev, g, cont, [], channel_count_mode="severity", channel_count_value=None)
         return out.numpy(), ch
@@ -64,8 +64,8 @@ def faults(src):
         t = np.flatnonzero(z[:, k] != X.numpy()[:, k])
         if len(t):
             a, b = int(t[0]), int(t[-1]) + 1
-            check(f"F5 stuck at the last good value, severity {s}", z[:, [k]], ours([k], name="stuck", a=a, b=b))
-        z, c = theirs(P.Noise(0.1), s)
+            check(f"F5 stuck at the last good value, severity {s}", z[:, [k]], ours([k], name="stuck", a=a, b=b)[:, [k]])
+        z, c = theirs(P.Noise(0.1), s, X.float())
         sd = (z - X.numpy())[:, c].std()
         e = (ours(c, name="noise", a=0, b=200, k=s) - X.numpy())[:, c].std()
         check(f"F4 noise: same spread within 25%, severity {s}", sd / s, e / s, .25)

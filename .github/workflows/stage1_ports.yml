@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: "3.10"
       - run: |
-          pip install -q "numpy<2" pandas scipy scikit-learn pyyaml omegaconf tqdm statsmodels more-itertools
+          pip install -q "numpy<2" pandas scipy scikit-learn pyyaml omegaconf tqdm statsmodels more-itertools GPUtil matplotlib seaborn
           pip install -q "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu
           git clone -q https://github.com/awindmann/SensorFault-Bench.git ext/sfb && git -C ext/sfb checkout -q f8f99f5
           git clone -q https://github.com/astha-chem/mvts-ano-eval.git ext/mvts && git -C ext/mvts checkout -q ad93985
