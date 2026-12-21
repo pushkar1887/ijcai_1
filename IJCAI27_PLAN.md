@@ -55,7 +55,7 @@
 
 These are hypotheses until the fresh-data runs of §13. If one fails, we report it and do not claim it.
 
-### 0.3 Where we stand (2026-12-21, end of Stage 1, E0 round 2)
+### 0.3 Where we stand (2026-12-22, Stage 1 finished, method frozen)
 
 | Item | State |
 |---|---|
@@ -66,10 +66,10 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Weighting (PAMAP2), development data | Trust weights, scored as T4 requires, gain +11.5 points with one broken sensor and +14.8 with two (α = 0.20); +9.1 and +13.0 at α = 0.125. With training on broken inputs (W6): +15.9 and +26.5 at α = 0.125 |
 | Theory | T1 to T4 proved (§6) and checked in simulation; T2 is now checked on the method's own code |
 | Baselines | B1 to B7 and W1 to W9 run. B5, B6 and the fault menu give the same output as the original public code (checked on GitHub runners) |
-| Fresh data | **Not opened.** Loaders are written and locked until the tag `freeze-1`; definitions in §7.4. VTaC and multi-mode TEP are still downloading |
+| Fresh data | **Frozen, not yet scored.** Tag `freeze-1` = 56daa82 (2026-12-22). All downloads are complete (multi-mode TEP 168 files, VTaC 10,077 files, checksums passed). Definitions in §7.4 |
 | [FLAG] | Every number above comes from data we already tuned on. None may appear in the paper as a result |
 | Round 2 (2026-12-21) | A review of the code found five bugs, now fixed (§15, rows 15 to 19). One change kept: the recheck for a second broken sensor. Two tried and dropped: a jump check for the plant, published quality indices for the ICU (§10, E0) |
-| Next | Freeze (needs Pushkar's go), then Stage 2 (§13) |
+| Next | Stage 2 (§13): E1, E2, E8 on fresh data, once Pushkar gives the go |
 
 ---
 
@@ -1018,7 +1018,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 
 | Stage | Work | Target | Ends with |
 |---|---|---|---|
-| **1. Build and freeze** | See the list below | 24 Dec | The freeze commit, or a stop |
+| **1. Build and freeze** | See the list below | 24 Dec | The freeze commit, or a stop. **Done 22 Dec: `freeze-1` = 56daa82** |
 | **2. Main runs** | E1, E2, E8 on fresh data | 30 Dec | Main tests decided |
 | **3. Why and where** | E3, E4, E6, E7; E5 on development data. On 2 January: search again for new papers | 3 Jan | All tables filled |
 | **4. Paper** | Abstract 4 Jan; paper, supplement, code release 11 Jan | 11 Jan | Submission |
@@ -1031,7 +1031,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 5. E0 with method and baselines, then decide the open settings. **Done, passed (§10). Round 2 after the code review: done, passed again.**
 6. Loaders for the fresh data, by the rule of §7.4. Write down worlds, relations, boundary sensors, seeds. **Done: `caf/data/fresh.py`, §7.4.**
 7. Delete the drafts that are no longer used (`caf/twolevel.py`, its test; move what is useful of `caf/data/hwfaults.py` into `faults.py`). **Done.**
-8. Freeze: commit, tag `freeze-1`, commit id written here: **____**.
+8. Freeze: commit, tag `freeze-1`, commit id written here: **56daa82** (tag set 2026-12-22 on Pushkar's go; the loaders of `caf/data/fresh.py` open the fresh data only from now on).
 
 **Stop rules**
 - E0 fails in one field: go on, and report that field as it is.
@@ -1228,6 +1228,7 @@ D:\ijcai\
 | 2026-12-20 | E0, trust weights | `e0_trust.py` | 48052b1 | PAMAP2, development | +11.8 points with one broken sensor, +14.5 with two |
 | 2026-12-21 | E0 round 2, candidates | `e0.py <field> upgrade --tag _u1`, `icu_cases.py` | 28b64b8 | TEP, PAMAP2, CinC, development | Recheck kept; jump check and quality indices dropped |
 | 2026-12-21 | E0 round 2, final | `e0.py <field> <upgrade, classic or learned> --tag _f`, `e0_sane.py`, `e0_trust.py`, then `e0_stop.py`, `e0_learned.py`, `e0_outcomes.py` | be0a322 | TEP, PAMAP2, CinC, development | Passes the stop rule again; numbers in §10 replace those of round 1 |
+| 2026-12-22 | Freeze | `git tag -a freeze-1 56daa82` | 56daa82 | none | Method, recipe and fresh-data definitions fixed; nothing fresh scored before this |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1279,6 +1280,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-20 | HuGaDB may be used | Pushkar |
 | 2026-12-21 | Codex's review is used where it holds: five fixes, the recheck; the jump check and quality indices tried and dropped | Pushkar asked, Claude decided, shown in §10 |
 | 2026-12-21 | Net right at the promised limit is the headline number; the curve is for comparing methods (§9.1) | Claude, from the review |
+| 2026-12-22 | Freeze at 56daa82 (tag `freeze-1`) | Pushkar |
 
 ## Appendix C. Sources
 
