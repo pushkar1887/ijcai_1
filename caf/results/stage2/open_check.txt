@@ -1,0 +1,37 @@
+Stage 2, step 1: open every fresh file with its loader (caf/data/fresh.py) after the freeze. Shapes, missing values, units, counts against the
+
+files opened: 7034, failed: 0
+
+DSADS: 8 recordings, 1,138,176 samples, 5 units, missing share 0.0000, activities per recording 19 to 19
+  median length of acceleration per unit, m/s2 (g = 9.81): 9.81 9.80 9.81 9.80 9.85
+  median rotation speed per unit, rad/s: 0.36 0.51 0.48 0.87 0.86
+  recordings with a unit whose median acceleration is more than 3 m/s2 away from g: 0
+
+HuGaDB: 635 recordings, 2,111,869 samples, 6 units, missing share 0.0000, activities per recording 1 to 6
+  median length of acceleration per unit, m/s2 (g = 9.81): 10.00 10.01 10.18 10.11 10.15 10.21
+  median rotation speed per unit, rad/s: 1.57 2.02 1.55 1.23 1.38 1.48
+  recordings with a unit whose median acceleration is more than 3 m/s2 away from g: 88, e.g. [('Data/HuGaDB_v1_bicycling_01_13.txt', [34.0, 10.0, 10.100000381469727, 9.899999618530273, 10.300000190734863, 10.100000381469727]), ('Data/HuGaDB_v1_bicycling_01_17.txt', [34.0, 10.300000190734863, 10.300000190734863, 10.199999809265137, 10.5, 10.399999618530273]), ('Data/HuGaDB_v1_bicycling_01_18.txt', [34.0, 10.899999618530273, 11.0, 10.600000381469727, 11.0, 11.0])]
+  label table: 465 rows, 0 not among the files; listed files by number of corrupted gyroscopes: {1: 28, 2: 43, 3: 77, 4: 5, 5: 29, 6: 283}; files not listed (healthy): 170; cells left empty: 1
+
+REALDISP: 46 recordings, 7,355,749 samples, 9 units, missing share 0.0000, activities per recording 3 to 33
+  median length of acceleration per unit, m/s2 (g = 9.81): 9.85 9.82 9.78 9.84 9.86 9.83 9.83 9.82 9.79
+  median rotation speed per unit, rad/s: 0.60 0.45 0.27 0.45 0.61 0.22 0.27 0.27 0.22
+  recordings with a unit whose median acceleration is more than 3 m/s2 away from g: 3, e.g. [('subject13_self.log', [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), ('subject15_mutual4.log', [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), ('subject6_self.log', [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])]
+  recordings by placement: {'ideal': 17, 'self': 17, 'mutual': 12}
+
+LBNL: 21 cases, rows [308101, 525540], columns 19, days [214, 365], missing share 0.00000, fan running share 0.530 to 0.534
+  outdoor air temperature range per case (deg F): AHU -9..95; coi_bias_-2 -9..95; coi_bias_-4 -9..95; coi_bias_2 -9..95; coi_bias_4 -9..95; coi_leakage_010 -9..95; coi_leakage_025 -9..95; coi_leakage_040 -9..95; coi_leakage_050 -9..95; coi_stuck_010 -9..95; coi_stuck_025 -9..95; coi_stuck_050 -9..95; coi_stuck_075 -9..95; damper_stuck_010 -9..95; damper_stuck_025 -9..95; damper_stuck_075 -9..95; damper_stuck_100_annua 25..95; oa_bias_-2 -9..95; oa_bias_-4 -9..95; oa_bias_2 -9..95; oa_bias_4 -9..95
+
+3W real recordings: 1119 from 40 wells, classes {'0': 594, '1': 4, '2': 22, '3': 32, '4': 343, '5': 11, '6': 6, '7': 36, '8': 14, '9': 57}, columns [27], samples 32,872,250, missing share 0.600, labelled share 0.775
+
+VTaC: 5037 alarms from 2260 records; true alarms 1441 from 777 records; by split and truth {('test', False): 345, ('test', True): 137, ('train', False): 2897, ('train', True): 1163, ('val', False): 354, ('val', True): 141}
+  channel present (ecg0, ecg1, pressure, finger pulse): 0.996 0.989 0.364 0.929; lengths [75000]; missing share inside present channels 0.0090
+
+multi-mode TEP mode 1 (development): 28 faults, run blocks [(16, 480, 53)], normal stretch [(16, 480, 53)], runs running the full 24 h after the fault 0.964, missing share 0.0000
+multi-mode TEP mode 2: 28 faults, run blocks [(16, 480, 53)], normal stretch [(16, 480, 53)], runs running the full 24 h after the fault 0.964, missing share 0.0000
+multi-mode TEP mode 3: 28 faults, run blocks [(16, 480, 53)], normal stretch [(16, 480, 53)], runs running the full 24 h after the fault 0.964, missing share 0.0000
+multi-mode TEP mode 4: 28 faults, run blocks [(16, 480, 53)], normal stretch [(16, 480, 53)], runs running the full 24 h after the fault 0.893, missing share 0.0000
+multi-mode TEP mode 5: 28 faults, run blocks [(16, 480, 53)], normal stretch [(16, 480, 53)], runs running the full 24 h after the fault 0.964, missing share 0.0000
+multi-mode TEP mode 6: 28 faults, run blocks [(16, 480, 53)], normal stretch [(16, 480, 53)], runs running the full 24 h after the fault 0.964, missing share 0.0000
+
+7034 files in 274 s

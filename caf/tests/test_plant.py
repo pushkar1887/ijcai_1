@@ -36,3 +36,22 @@ def test_lbnl_days_keep_only_unbroken_hours():
     on[1440 + 8 * 60: 1440 + 10 * 60 + 5] = True
     x, ok = plant.lbnl_days(np.zeros((len(on), 4)), on)
     assert x.shape == (3, 1440, 4) and ok.sum(1).tolist() == [9, 1, 0]
+
+
+def test_mm_plant_cuts_raw_samples_at_the_trip_and_keeps_the_errors():
+    """The fresh plant field must give the errors of the general one, and hand the learned baselines nothing after a trip."""
+    from caf import bench_fresh
+    g = np.random.default_rng(2)
+    H, T, V, J = 20, 8, 6, 5
+    Z = g.standard_normal((12, T * H, V)).cumsum(1) * 0.1
+    w, live = np.repeat([0, 1, 2], 4), np.array([8] * 10 + [5, 3])
+    ok = np.arange(1, T)[None] < live[:, None]
+    a = plant.Plant(Z, w, ok, H, J, w == 0)
+    b = bench_fresh.MmPlant(Z, w, ok, H, J, w == 0, live=live)
+    y = Z[[10, 11], :, 2] + 3.0
+    da, db = a.batch([10, 11], {2: y}), b.batch([10, 11], {2: y})
+    assert np.allclose(da["A"], db["A"]) and all(np.allclose(da["own"][k], db["own"][k]) for k in da["own"])
+    assert db["raw_n"].tolist() == [100, 60] and (db["raw"][0, 100:] == 0).all() and (db["raw"][1, 60:] == 0).all()
+    assert np.allclose(db["raw"][0, :100, 2], y[0, :100]) and np.allclose(db["raw"][1, :60, 3], Z[11, :60, 3])
+    fd = b.field([1, 2])
+    assert fd.spw == H and fd.skip == 1 and (fd.raw_owner == np.r_[np.arange(J), [-1]]).all()

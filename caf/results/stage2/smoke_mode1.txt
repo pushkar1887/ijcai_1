@@ -1,0 +1,17 @@
+Stage 2, step 1: the whole E1 pipeline on multi-mode TEP mode 1, which is NOT a test mode (plan 7.4: modes 2 to 6). It finds crashes and
+Development mode only. Same columns as the E0 tables: curve at 10% measured false blame; promised limit 0.10 and 0.125.
+
+vouch: 5 folds, 28 unseen faults, 17712 cases, clean runs 112
+  VOUCH                              one  curve 0.260 | .10: false 0.107 net 0.244 | .125: false 0.107 net 0.270 all 0.342 | two exact/part 0.01/0.50
+  VOUCH                              all  curve 0.322 | .10: false 0.089 net 0.220 | .125: false 0.089 net 0.238 all 0.319 | two exact/part 0.00/0.49
+  VOUCH                              plus curve 0.256 | .10: false 0.098 net 0.238 | .125: false 0.107 net 0.263 all 0.337 | two exact/part 0.01/0.50
+  per fault kind, curve: bias 0.11, clip 0.39, drift 0.02, gain 0.45, loss 0.98, noise 0.28, replay 0.00, spike 0.36, stuck 1.00
+classic: 5 folds, 28 unseen faults, 17712 cases, clean runs 112
+  B1 simple checks                   one  curve 0.145 | .10: false 0.018 net 0.136 | .125: false 0.071 net 0.141 all 0.234 | two exact/part 0.03/0.37
+  B2 count rule                      one  curve 0.003 | .10: false 0.089 net 0.003 | .125: false 0.098 net 0.003 all 0.004 | two exact/part 0.00/0.00
+  B3 PCA + reconstruction            one  curve 0.082 | .10: false 0.071 net 0.072 | .125: false 0.107 net 0.079 all 0.173 | two exact/part 0.00/0.28
+  B4 regression, remove and re-test  one  curve 0.126 | .10: false 0.071 net 0.032 | .125: false 0.107 net 0.054 all 0.122 | two exact/part 0.00/0.21
+learned: 1 folds, 6 unseen faults, 3280 cases, clean runs 24
+  B5 autoencoder per sensor s0       one  curve 0.014 | .10: false 0.000 net 0.000 | .125: false 0.000 net 0.000 all 0.000 | two exact/part 0.00/0.00
+  B6 GDN s0                          one  curve 0.000 | .10: false 0.208 net 0.000 | .125: false 0.333 net -0.002 all -0.002 | two exact/part 0.00/0.00
+  B7 estimators + classifier s0      one  curve 0.066 | .10: false 0.000 net 0.000 | .125: false 0.000 net 0.000 all 0.000 | two exact/part 0.00/0.00

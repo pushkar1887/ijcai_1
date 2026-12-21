@@ -69,7 +69,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Fresh data | **Frozen, not yet scored.** Tag `freeze-1` = 56daa82 (2026-12-22). All downloads are complete (multi-mode TEP 168 files, VTaC 10,077 files, checksums passed). Definitions in §7.4 |
 | [FLAG] | Every number above comes from data we already tuned on. None may appear in the paper as a result |
 | Round 2 (2026-12-21) | A review of the code found five bugs, now fixed (§15, rows 15 to 19). One change kept: the recheck for a second broken sensor. Two tried and dropped: a jump check for the plant, published quality indices for the ICU (§10, E0) |
-| Next | Stage 2 (§13): E1, E2, E8 on fresh data, once Pushkar gives the go |
+| Next | Stage 2 (§13), steps 0 and 1 done on 22 Dec (freeze pushed, files checked, pipeline tested). E1, E2, E8 wait for Pushkar's go |
 
 ---
 
@@ -440,9 +440,9 @@ Take the strange run (i\*,a\*) with the smallest min_l V_(i\*a\*)^l. Every stran
 
 **Smallest α per dataset** (leave one world out, so K = worlds − 1):
 
-| Worlds | 8 people | 17 people | 42 wells | 16 training plant faults | 1,808 ICU records (half for c) |
+| Worlds | 8 people | 17 people | 40 wells | 16 training plant faults | 1,808 ICU records (half for c) |
 |---|---|---|---|---|---|
-| Smallest α | 0.125 | 0.059 | 0.024 | 0.059 | 0.001 |
+| Smallest α | 0.125 | 0.059 | 0.025 | 0.059 | 0.001 |
 
 ### 6.2 T2: which faults can be named
 
@@ -552,7 +552,7 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 |---|---|---|---|---|
 | Real or simulated | Simulated | Simulated | Simulated | **Real** (plus simulated parts we do not use) |
 | World changes | 20 process faults | 28 process faults in 6 operating modes | 12 equipment-fault cases: valve leaking (4), valve stuck (4), damper stuck (4) | 9 kinds of real well events |
-| Amount | 500 runs per fault, 50 used | Up to 500 runs per fault; we take a few runs each | One year per case, every minute, 30 signals | 1,119 real recordings from 42 wells, every second |
+| Amount | 500 runs per fault, 50 used | Up to 500 runs per fault; we take a few runs each | One year per case, every minute, 30 signals | 1,119 real recordings from 40 wells (counted in the files on 2026-12-22; 42 was wrong), every second |
 | Sensor trouble | Added by us | Added by us | **8 sensor-bias cases added by its authors**: outdoor and supply air temperature, ±2 and ±4 °C | Over the whole set 9.8% of signals are frozen and 65.9% missing |
 | Does a broken sensor act on the plant? | No | No | **Yes**: the valve is controlled on the biased supply-air reading | Yes, it is a real plant |
 | Counts as fresh | no | Modes 2 to 6, and faults 21 to 28 | all | all |
@@ -635,6 +635,16 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 - **LBNL outdoor temperature is not a boundary sensor:** the mixed-air temperature depends on it, so other readings can confirm or deny it.
 - **Intervals for multi-mode TEP** resample the 28 faults, not the 140 pairs of fault and mode, because the same fault in two modes is not independent.
 - **Seed:** 0 everywhere, as in E0.
+
+**Written down on 2026-12-22, after the freeze and before any fresh data were scored** (from `caf/checks/fresh_open.py`, which opened all 7,034 data files and looked at shapes, missing values and units only; output `caf/results/stage2/open_check.txt`):
+
+- **Multi-mode TEP:** all 168 files sound (no rows of zeros, gaps or time jumps). 128 of 2,688 stored runs end before hour 60 because the plant tripped; the loader already cuts them. Mode 1 is used for the pipeline test only (`caf/exp/stage2_smoke.py`, output `caf/results/stage2/smoke_mode1.txt`), never for a result. That test ran VOUCH, B1 to B4 on all five folds and B5 to B7 on one, without a crash; every method gave outcomes for all 28 faults and 112 clean runs. Bench: `caf/bench_fresh.py`, same protocol as the TEP bench of E0 (sensor faults start 4, 8 or 12 h after the process fault, horizon 8 h, two large single faults, one small, one pair per sensor and run). Signals constant in normal running (three control signals) are centred, not scaled.
+- **HuGaDB:** 635 recordings (the archive's `ReadMe.txt` is not one). The accelerometers reach only 2 g, so feet clip during running and walking in many files; that is the device, not a fault, and it happens in the training files too. In three bicycling files of person 01 (`bicycling_01_13`, `_17`, `_18`) the right-foot accelerometer sits at full scale on all three axes for 67 to 97% of the samples: a broken accelerometer that the authors' table, which covers gyroscopes only, lists as healthy. **These three files are left out of E2 everywhere** (training and test) and reported apart. Label table as in §7.2: 28 / 43 / 77 / 5 / 29 / 283 files with 1 to 6 corrupted gyroscopes, 170 healthy files.
+- **REALDISP:** 46 recordings: 17 ideal, 17 self-placed, 12 mutual. Three are zero in every sample (`subject6_self`, `subject13_self`, `subject15_mutual4`) and are left out of E2. All 17 ideal recordings are sound.
+- **LBNL:** 21 cases, no missing values, fan running 53% of the time. `damper_stuck_100` covers 214 days, the others 365; it is used as it is.
+- **3W:** 1,119 real recordings from 40 wells, 27 columns, 60% of the cells missing (as documented). No change to §7.2 except the count of wells.
+- **VTaC:** 5,037 alarms, 1,441 true alarms from 777 records, as in §7.4. Arterial pressure is present in 36% of the alarms, finger pulse in 93%; a missing channel is never blamed and never scored.
+- **DSADS:** 8 people, 19 activities each, no missing values, median acceleration 9.80 to 9.85 m/s² on every unit.
 
 ---
 
@@ -1019,7 +1029,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 | Stage | Work | Target | Ends with |
 |---|---|---|---|
 | **1. Build and freeze** | See the list below | 24 Dec | The freeze commit, or a stop. **Done 22 Dec: `freeze-1` = 56daa82** |
-| **2. Main runs** | E1, E2, E8 on fresh data | 30 Dec | Main tests decided |
+| **2. Main runs** | E1, E2, E8 on fresh data | 30 Dec | Main tests decided. **22 Dec: freeze pushed to GitHub; every fresh file opened and checked; pipeline tested on plant mode 1** |
 | **3. Why and where** | E3, E4, E6, E7; E5 on development data. On 2 January: search again for new papers | 3 Jan | All tables filled |
 | **4. Paper** | Abstract 4 Jan; paper, supplement, code release 11 Jan | 11 Jan | Submission |
 
@@ -1208,7 +1218,7 @@ D:\ijcai\
 | 10 | "A silent method never blames anybody." | Net right and false blame always appear together, with the whole curve | E1 |
 | 11 | "'Can't tell' hides failures." | Its rate is reported, for faults and for real changes | §9.1 |
 | 12 | "Too few independent samples." | Error bars over worlds; the table in §9.3 says what can be shown | §9.3 |
-| 13 | "Your industrial data are simulated." | True for TEP and LBNL. 3W is 42 real wells. LBNL has a controller acting on the broken sensor | §7.2 |
+| 13 | "Your industrial data are simulated." | True for TEP and LBNL. 3W is 40 real wells. LBNL has a controller acting on the broken sensor | §7.2 |
 | 14 | "The weighting gain is tiny." | With one broken sensor it can only be small: we print the upper limit next to it. The point is that healthy sensors keep their vote | E8 |
 | 15 | "Linear relations are too simple." | Any predictor can be plugged in | E3 |
 
@@ -1229,6 +1239,8 @@ D:\ijcai\
 | 2026-12-21 | E0 round 2, candidates | `e0.py <field> upgrade --tag _u1`, `icu_cases.py` | 28b64b8 | TEP, PAMAP2, CinC, development | Recheck kept; jump check and quality indices dropped |
 | 2026-12-21 | E0 round 2, final | `e0.py <field> <upgrade, classic or learned> --tag _f`, `e0_sane.py`, `e0_trust.py`, then `e0_stop.py`, `e0_learned.py`, `e0_outcomes.py` | be0a322 | TEP, PAMAP2, CinC, development | Passes the stop rule again; numbers in §10 replace those of round 1 |
 | 2026-12-22 | Freeze | `git tag -a freeze-1 56daa82` | 56daa82 | none | Method, recipe and fresh-data definitions fixed; nothing fresh scored before this |
+| 2026-12-22 | Stage 2, step 1: file check | `caf\checks\fresh_open.py` | this commit | all fresh data, opened only | 7,034 files open; data rules added to §7.4 (3 HuGaDB and 3 REALDISP files left out, 40 wells in 3W) |
+| 2026-12-22 | Stage 2, step 1: pipeline test | `caf\exp\stage2_smoke.py run --learned` (7 min) | this commit | multi-mode TEP mode 1, not a test mode | Runs end to end for VOUCH and B1 to B7; numbers are not results |
 
 **Template for a run card** (goes under its experiment in §10):
 
