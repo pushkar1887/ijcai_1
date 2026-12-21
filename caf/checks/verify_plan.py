@@ -89,11 +89,33 @@ for ln in (E0 / "trust.txt").read_text(encoding="utf-8").splitlines():
     if len(c) == 6:
         tr[ln[:52].strip()] = c
 for lab, k in (("W3 QMF", "W3 QMF"), ("W6 trained with faults", "W6 trained with faults"), ("**W8 trust, α = 0.125**", "W8 trust (0, 0.5, 0.2) 0.125 0.1"),
-               ("**W8 trust, α = 0.20**", "W8 trust (0, 0.5, 0.2) 0.2 0.1"), ("W9 perfect knowledge", "W9 known")):
+               ("**W8 trust, α = 0.20**", "W8 trust (0, 0.5, 0.2) 0.2 0.1"), ("W9 perfect knowledge", "W9 known"),
+               ("W8 trust from one fit, α = 0.20 (no proof covers it)", "W8 trust, one fit (0, 0.5, 0.2) 0.2 0.1"),
+               ("W6 and W8 together, α = 0.125", "W6+W8 (0, 0.5, 0.2) 0.125 0.1"), ("W6 and W8 together, α = 0.20", "W6+W8 (0, 0.5, 0.2) 0.2 0.1")):
     has(f"10 E0 trust, {k}", f"| {lab} | " + " | ".join("{} [{}, {}]".format(*tr[k][j]) for j in (0, 1, 2, 3, 5)) + " |")
-two = {f: row(n, NAME, u)[-1] for f, n, u in (("wearables", "wearables_r3", "all"), ("icu", "icu_r3", "one"))}
+two = {f: row(n, "recipe", u)[-1] for f, n, u in (("wearables", "wearables_f", "all"), ("icu", "icu_f", "one"))}
 has("10 E0 two broken", "named completely in {:.0f}% (wearables) and {:.0f}% (ICU) of the cases, and partly in {:.0f}% and {:.0f}%".format(
     *(100 * float(two[f][k]) for k in (0, 1) for f in ("wearables", "icu"))))
+
+# E0 round 2: one change at a time against the first recipe (tag _u1), and the first recipe against the new one (tag _f)
+for lab, fl, f, n, u, dec in (("First recipe", "Plant", "plant_u1", "recipe", "all", ""), ("+ jump check", "Plant", "plant_u1", "+ jump", "all", "out"),
+                              ("First recipe", "Wearables", "wearables_u1", "recipe", "all", ""), ("+ recheck", "Wearables", "wearables_u1", "+ recheck", "all", "**in**"),
+                              ("First recipe", "ICU", "icu_u1", "recipe", "one", ""), ("+ recheck", "ICU", "icu_u1", "+ recheck", "one", "**in**"),
+                              ("+ quality indices", "ICU", "icu_u1", "+ quality", "one", "out")):
+    r = row(f, n, u)
+    has(f"10 E0 round 2, {fl}, {lab}", f"| {lab} | {fl} | {r[0][0]} | {r[2][0]} / {r[2][1]} | {r[4][0]} / {r[4][1]} | {dec} |")
+oc, cur = {}, None
+for ln in (E0 / "outcomes.txt").read_text(encoding="utf-8").splitlines():
+    m = re.match(r"(\w+): VOUCH", ln)
+    cur = m[1] if m else cur
+    m = re.match(r"\s+(VOUCH|B\d[^,]*?)(?: \(best| *$)", ln)
+    who = m[1].split()[0] if m else (who if cur else None)
+    m = re.match(r"\s+(one|two) broken\s+(\S+)\s+\d+\s+((?:\s*\d\.\d\d){6})", ln)
+    if m and cur:
+        oc[cur, who, m[1], m[2]] = m[3].split()
+for f, lab in (("plant", "Plant"), ("wearables", "Wearables"), ("icu", "ICU")):
+    v, b = oc[f, "VOUCH", "one", "all"], next(oc[k] for k in oc if k[0] == f and k[1] != "VOUCH" and k[2:] == ("one", "all"))
+    has(f"10 E0 outcomes, {f}", f"| {lab} | {v[0]} | {v[2]} | {v[3]} | {b[0]} | {b[2]} | {b[3]} |")
 
 easy = [ln for ln in (E0 / "sane.txt").read_text(encoding="utf-8").splitlines() if re.search(r"(\s+\d\.\d\d){5}\s*$", ln)]
 check("10 E0 easy case has six methods", len(easy) == 6, str(len(easy)))

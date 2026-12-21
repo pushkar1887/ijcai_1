@@ -55,19 +55,20 @@
 
 These are hypotheses until the fresh-data runs of §13. If one fails, we report it and do not claim it.
 
-### 0.3 Where we stand (2026-12-20, end of Stage 1)
+### 0.3 Where we stand (2026-12-21, end of Stage 1, E0 round 2)
 
 | Item | State |
 |---|---|
 | Method | All six steps run in all three fields with one recipe (`caf/recipe.py`) |
-| Plant (TEP), development data | Passes the E0 bar. Net right 0.398 (0.324 without stuck faults) at 5.0% false blame, exact promise 0.125. At equal false blame: 0.401 against 0.173 (B1), +0.228 [+0.065, +0.390] |
-| Wearables (PAMAP2), development data | Passes the E0 bar. Net right 0.427 (0.366 without stuck faults) at 0.0% false blame, exact promise 0.125. At equal false blame: 0.641 against 0.588 (B4), +0.054 [-0.059, +0.144] |
-| ICU (CinC 2015), development data | Passes the E0 bar. Net right 0.437 (0.390 without stuck faults) at 11.2% false blame, exact promise 0.125. At equal false blame: 0.361 against 0.345 (B3), +0.016 [-0.041, +0.074] |
-| Weighting (PAMAP2), development data | Trust weights gain +11.8 points with one broken sensor and +14.5 with two (α = 0.20); +9.1 and +12.3 at α = 0.125 |
-| Theory | T1 to T4 proved (§6) and checked in simulation |
+| Plant (TEP), development data | Passes the E0 bar. Net right 0.399 (0.324 without stuck faults) at 5.0% false blame, exact promise 0.125. At equal false blame: 0.403 against 0.177 (B1), +0.226 [+0.058, +0.391] |
+| Wearables (PAMAP2), development data | Passes the E0 bar. Net right 0.427 (0.366 without stuck faults) at 0.0% false blame, exact promise 0.125. At equal false blame: 0.641 against 0.589 (B4), +0.052 [-0.059, +0.145] |
+| ICU (CinC 2015), development data | Passes the E0 bar. Net right 0.427 (0.383 without stuck faults) at 11.2% false blame, exact promise 0.125. At equal false blame: 0.356 against 0.345 (B3), +0.011 [-0.045, +0.067] |
+| Weighting (PAMAP2), development data | Trust weights, scored as T4 requires, gain +11.5 points with one broken sensor and +14.8 with two (α = 0.20); +9.1 and +13.0 at α = 0.125. With training on broken inputs (W6): +15.9 and +26.5 at α = 0.125 |
+| Theory | T1 to T4 proved (§6) and checked in simulation; T2 is now checked on the method's own code |
 | Baselines | B1 to B7 and W1 to W9 run. B5, B6 and the fault menu give the same output as the original public code (checked on GitHub runners) |
 | Fresh data | **Not opened.** Loaders are written and locked until the tag `freeze-1`; definitions in §7.4. VTaC and multi-mode TEP are still downloading |
 | [FLAG] | Every number above comes from data we already tuned on. None may appear in the paper as a result |
+| Round 2 (2026-12-21) | A review of the code found five bugs, now fixed (§15, rows 15 to 19). One change kept: the recheck for a second broken sensor. Two tried and dropped: a jump check for the plant, published quality indices for the ICU (§10, E0) |
 | Next | Freeze (needs Pushkar's go), then Stage 2 (§13) |
 
 ---
@@ -300,6 +301,7 @@ A relation that some world can break gets a large s_j, so it says little later. 
 1. **Patterns.** S_m = all scaled error patterns that sensor m alone can cause. For linear relations these are m's columns of the relation matrix, each row divided by s_j. For a black-box predictor, move sensor m a little on training data and take the directions in which the errors move.
 2. **Leftover.** For a set A, `e_A = distance from q to S_A`, where S_A is the span of S_m for m in A.
 3. **Smallest set first.** Try single sensors. Only if the gate stays shut for all of them, try pairs. Plants with 41 sensors stop at single sensors (820 pairs). HuGaDB, with 6 sensors and up to three broken ones in 77 files, also tries triples.
+   **Recheck\*.** If the best single sensor passed only because it was clearly best (`e_A <= 0.5 e_next`), while its leftover is still above τ, pairs are tried too, and a pair that leaves at most τ adds its members. Without it a strong fault hid a weaker second one: two broken stuck sensors on wearables were named together in only 16% of cases (E0, round 2).
 4. **Score.**
 
 `B_A = e_next / (1 + e_A)` if the gate is open, otherwise 0. The gate opens if `e_A <= τ` or `e_A <= 0.5 e_next`
@@ -375,7 +377,7 @@ The paper reports both. The exact version is the headline, the other one shows w
 | W | Windows in a row | 3; in the ICU 1, because there is one decision per alarm | Failure study (two *extra* windows), kept in E0 |
 | L | Window | Wearables 2.56 s, ICU 16 s before the alarm, plant 1 h; also averages over 4 and 8 windows, except in the ICU | E0 |
 | Gate | Opens if | `e_A <= τ` or `e_A <= 0.5 e_next` | E0 |
-| Sets | Largest set tried | Pairs; plant single sensors; HuGaDB triples | E0 |
+| Sets | Largest set tried | Pairs, with the recheck of §5.3; plant single sensors; HuGaDB triples | E0 (recheck: round 2) |
 | η down / up | Speed of losing / regaining trust | 0.8 / 0.2 | E0 |
 | κ | Width of the trust ramp | 0.5 | E0 |
 | w_min | Smallest weight | 0.1 | E0 |
@@ -446,11 +448,11 @@ Take the strange run (i\*,a\*) with the smallest min_l V_(i\*a\*)^l. Every stran
 
 Let `q = a u + n` with u in S_A, |u| = 1, a > 0 the size of the fault, and |n| ≤ ρ ≤ τ the healthy part. Let θ be the smallest distance from u to S_A' over all other sets A' of the same size.
 
-**Claim.** If `a > ((1 + ρ) c + 2ρ) / θ`, then B_A > c and every other set of that size scores 0 or less. If θ = 0, another set can produce exactly the same errors, so no rule that sees only these relations can tell them apart; VOUCH then gives B_A ≤ ρ for any fault size.
+**Claim.** If `a > ((1 + ρ) c + ρ) / θ`, then B_A > c and every other set of that size scores 0. If θ = 0, another set can produce exactly the same errors, so no rule that sees only these relations can tell them apart; VOUCH then gives B_A ≤ ρ for any fault size.
 
-**Proof.** e_A ≤ ρ, so the gate is open. For any other set, e_A' ≥ aθ − ρ. The score falls when e_A grows, so B_A ≥ (aθ − 2ρ)/(1 + ρ) > c, and e_A' > e_A makes B_A' ≤ 0. If θ = 0, then e_next ≤ ρ, so B_A ≤ ρ. ∎
+**Proof.** e_A ≤ ρ ≤ τ, so the gate is open. For any other set, e_A' ≥ aθ − ρ, so e_next ≥ aθ − ρ and B_A = e_next / (1 + e_A) ≥ (aθ − ρ)/(1 + ρ) > c. Only the set with the smallest leftover scores, and e_A' > e_A, so every other set scores 0. If θ = 0, then e_next ≤ ρ, so B_A ≤ ρ. ∎
 
-**What it means.** A pair is reached only if no single sensor explains the errors, so both faults must be clearly visible. A change that leaves every small set with a leftover above τ is never blamed; that is the repair of the old score.
+**What it means.** A pair is reached only if no single sensor explains the errors, or (recheck) if the best one still leaves more than τ, so both faults must be clearly visible. A change that leaves every small set with a leftover above τ, and where no set explains at least twice as well as the next one, is never blamed; that is the repair of the old score. The clear gate gives up a part of this: a set that explains far better than all others can be blamed although its leftover is above τ. T1 is not touched, because the limit is set on the whole procedure.
 
 ### 6.3 T3: a ceiling for every method
 
@@ -470,6 +472,8 @@ L_k(c) = the trust lost by the worst healthy sensor, averaged over time and over
 
 **Proof.** Let L_i^j be the loss of world i under the fit without i and j, and c_j the limit we would compute if world j were the new one. Let j\* have the smallest c_j. For every other j, using the smallest score and then (a), the loss of j as new world is at most L_j^(j\*)(c_j) ≤ L_j^(j\*)(c_(j\*)). World j\* itself loses at most 1. So the K+1 losses sum to at most Σ_(j≠j\*) L_j^(j\*)(c_(j\*)) + 1 ≤ α(K+1). Worlds are exchangeable, so the average loss is at most α. ∎
 
+E0 and E8 compute trust exactly this way: from the smallest of the K scores. Until 2026-12-21, E0 used one fit on all training worlds, which this claim does not cover (§15, row 15); that version stays in the tables as a comparison.
+
 ### 6.5 Checks in simulation
 
 `caf/exp/pre/theory.py`, output `caf/results/pre/theory.txt`. These become unit tests in Stage 1.
@@ -478,7 +482,7 @@ L_k(c) = the trust lost by the worst healthy sensor, averaged over time and over
 |---|---|
 | T1, healthy runs blamed, α = 0.10, K = 16 / 40 | one fit 0.049 / 0.086; every fit agrees 0.037 / 0.073 |
 | T1, shaky fits (2 rows per world, 17 coefficients, K = 9, α = 0.20) | one fit 0.194; every fit agrees 0.029, at the price of hits (0.79 to 0.55) |
-| T2, named when the size bound is met | 4,000 of 4,000 |
+| T2, named when the size bound is met, scored by the method's own code (`core.Part.raw`, ratio score, clear gate) | 4,000 of 4,000; two sensors with the same pattern score at most 0.500 (bound ρ = 1) |
 | T3, best possible test vs ceiling | 0.495 / 0.500, 0.166 / 0.167, 0.199 / 0.200 |
 | T4, trust wrongly taken, α = 0.10, K = 9 / 17 | 0.012 / 0.055 |
 
@@ -677,6 +681,8 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 5. **A port is checked** against the original code on a toy input before it is used.
 6. **No test-set statistics, no point adjustment** (§15: both inflate published numbers).
 7. A method that only detects is scored on detection, never marked wrong for not naming.
+8. **Same windows count.** A window nobody may judge (a plant hour after a trip, a wearable window with a missing IMU) gives every method a score of zero, in learning, in the limit and in the test. Learned models do not train on it.
+9. **Sizes from training worlds.** Added faults are sized, and raw inputs scaled, with statistics of the training worlds of the fold only.
 
 ---
 
@@ -700,6 +706,8 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 | Trust | Average trust wrongly taken; time to drop a broken sensor; time to give trust back; returns that came too early |
 
 Horizon: 8 h plant, 60 s wearables, the alarm window in the ICU.
+
+**Which number leads.** The headline is net right **at the promised limit**: that is what a user gets. The curve at equal measured false blame compares methods fairly, but it chooses the cut after seeing the test worlds, so it is not what a user gets. On wearables the two differ most (0.64 on the curve, 0.37 at the limit), because 7 training people make 0.125 the smallest promise possible and the limit becomes the highest healthy peak. Both are always shown side by side.
 
 ### 9.2 Splits
 
@@ -770,25 +778,25 @@ Commands: `caf\exp\icu_cases.py`, `caf\exp\e0.py <field> <variants|classic|learn
 
 | Stop rule, exact promise 0.125 | Unseen worlds | 1. False blame | 2. Net right (bar 0.30) | without stuck (bar 0.25) | 3. Against the best of B1 to B4 at 10% measured false blame |
 |---|---|---|---|---|---|
-| Plant (TEP) | 20 | 0.050 [0.000, 0.150] | 0.398 [0.362, 0.432] | 0.324 [0.286, 0.361] | 0.401 against 0.173 (B1), +0.228 [+0.065, +0.390] |
-| Wearables (PAMAP2) | 8 | 0.000 [0.000, 0.000] | 0.427 [0.388, 0.469] | 0.366 [0.326, 0.410] | 0.641 against 0.588 (B4), +0.054 [-0.059, +0.144] |
-| ICU (CinC 2015) | 294 | 0.112 [0.078, 0.150] | 0.437 [0.413, 0.460] | 0.390 [0.366, 0.414] | 0.361 against 0.345 (B3), +0.016 [-0.041, +0.074] |
+| Plant (TEP) | 20 | 0.050 [0.000, 0.150] | 0.399 [0.364, 0.432] | 0.324 [0.287, 0.359] | 0.403 against 0.177 (B1), +0.226 [+0.058, +0.391] |
+| Wearables (PAMAP2) | 8 | 0.000 [0.000, 0.000] | 0.427 [0.388, 0.470] | 0.366 [0.326, 0.412] | 0.641 against 0.589 (B4), +0.052 [-0.059, +0.145] |
+| ICU (CinC 2015) | 294 | 0.112 [0.078, 0.150] | 0.427 [0.402, 0.451] | 0.383 [0.359, 0.408] | 0.356 against 0.345 (B3), +0.011 [-0.045, +0.067] |
 
-**Pass line met: yes, in all three fields. The freeze is allowed.**
+**Pass line met (round 2 numbers above, `caf/results/e0/stop_rule.txt`): yes, in 3 of three fields (plant, wearables, icu). The freeze is allowed.**
 
 - **[FLAG] Only the plant is a clear win.** On wearables and in the ICU the lead over the best classic baseline is inside its interval. E1 may well end in a tie there.
-- **[FLAG]** Settings were chosen on these same data among about 40 variants. Expect lower numbers on fresh data.
+- **[FLAG]** Settings were chosen on these same data among about 40 variants, and three more in round 2. Expect lower numbers on fresh data.
 
 Net right at 10% measured false blame, all faults but stuck:
 
 | Field | VOUCH | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
 |---|---|---|---|---|---|---|---|---|
-| Plant (TEP) | **0.401** | 0.173 | 0.004 | 0.103 | 0.055 | 0.003 | 0.000 | 0.053 |
-| Wearables (PAMAP2) | **0.641** | 0.396 | 0.404 | 0.422 | 0.588 | 0.220 | 0.116 | 0.590 |
-| ICU (CinC 2015) | **0.361** | 0.310 | 0.065 | 0.345 | 0.335 | – | – | 0.317 |
-| Plant (TEP), fault kinds new to B7 | **0.491** | 0.209 | 0.004 | 0.117 | 0.059 | 0.000 | 0.000 | 0.016 |
-| Wearables (PAMAP2), fault kinds new to B7 | **0.581** | 0.339 | 0.322 | 0.365 | 0.462 | 0.012 | 0.007 | 0.408 |
-| ICU (CinC 2015), fault kinds new to B7 | **0.260** | 0.227 | 0.063 | 0.264 | 0.252 | – | – | 0.187 |
+| Plant (TEP) | **0.403** | 0.177 | 0.004 | 0.104 | 0.055 | 0.004 | 0.000 | 0.058 |
+| Wearables (PAMAP2) | **0.641** | 0.397 | 0.476 | 0.423 | 0.589 | 0.219 | 0.114 | 0.581 |
+| ICU (CinC 2015) | **0.356** | 0.310 | 0.027 | 0.345 | 0.335 | – | – | 0.317 |
+| Plant (TEP), fault kinds new to B7 | **0.493** | 0.214 | 0.004 | 0.118 | 0.059 | 0.000 | 0.000 | 0.019 |
+| Wearables (PAMAP2), fault kinds new to B7 | **0.581** | 0.341 | 0.378 | 0.365 | 0.464 | 0.013 | 0.007 | 0.394 |
+| ICU (CinC 2015), fault kinds new to B7 | **0.256** | 0.227 | 0.025 | 0.264 | 0.252 | – | – | 0.187 |
 
 B5 and B6 need raw streams, which the ICU cases do not keep. They are left out there.
 
@@ -798,42 +806,70 @@ B5 and B6 need raw streams, which the ICU cases do not keep. They are left out t
 |---|---|---|---|---|---|
 | B1 simple checks | 0.62 | 0.72 | 0.80 | 0.10 | 0.50 |
 | B4 regression, remove and re-test | 0.97 | 0.57 | 0.62 | 0.00 | 0.77 |
-| B5 autoencoder per sensor | 0.47 | 0.65 | 0.42 | 0.10 | 0.40 |
-| B6 GDN | 0.82 | 0.75 | 0.33 | 0.10 | 0.87 |
+| B5 autoencoder per sensor | 0.50 | 0.70 | 0.42 | 0.10 | 0.40 |
+| B6 GDN | 0.88 | 0.80 | 0.23 | 0.10 | 0.80 |
 | B7 estimators + classifier | 0.72 | 0.65 | 0.47 | 0.00 | 0.57 |
 | VOUCH (one fit) | 0.68 | 0.88 | 0.88 | 0.10 | 0.43 |
 
-They work. But with that usual limit, GDN blames a healthy sensor in 87% of the unseen process faults, and VOUCH would do it in 43%. What solves this is the limit from left-out worlds. At that limit the baselines have almost nothing left to say. This table belongs in the paper.
+They work. But with that usual limit, GDN blames a healthy sensor in 80% of the unseen process faults, and VOUCH would do it in 43% (round 2: only now do all methods skip the hours after a plant trip; before, GDN's share was 87%). What solves this is the limit from left-out worlds. At that limit the baselines have almost nothing left to say. This table belongs in the paper.
 
 Where VOUCH is weak (same measure):
 
 | Field | Faults | Net right |
 |---|---|---|
-| Plant | Replay, drift, bias | 0.019, 0.070, 0.140 |
-| Wearables | Misplaced, replay, noise | 0.034, 0.412, 0.577 |
+| Plant | Replay, drift, bias | 0.017, 0.075, 0.144 |
+| Wearables | Misplaced, replay, noise | 0.034, 0.412, 0.574 |
 | ICU | Electrode motion, muscle noise, baseline wander, gain, spike | 0.006, 0.017, 0.017, 0.087, 0.049 |
 
-- **[FLAG]** On plant bias and drift the simple checks (B1) beat the exact version: 0.175 against 0.140, and 0.124 against 0.070.
+- **[FLAG]** On plant bias and drift the simple checks (B1) beat the exact version: 0.186 against 0.144, and 0.124 against 0.075.
 - Noise on wearables and in the ICU: B4 and B7 are clearly better there.
 
-Two broken sensors are named completely in 6% (wearables) and 11% (ICU) of the cases, and partly in 61% and 55%. On the plant, where only single sensors are tried, 1%.
+Two broken sensors are named completely in 10% (wearables) and 21% (ICU) of the cases, and partly in 57% and 44% (first recipe: 6% and 11% completely). On the plant, where only single sensors are tried, 1%.
 
 **Trust weights** (PAMAP2, 8 held-out people, small classifiers on window features; points against equal weights):
 
 | Rule | No fault | One broken | Two broken | One broken, after it recovered | One broken, kinds new to W6 |
 |---|---|---|---|---|---|
-| W2 certainty | -0.7 [-1.3, +0.1] | -1.8 [-2.5, -0.7] | -2.3 [-3.6, -1.2] | -0.4 [-1.2, +0.6] | -1.2 [-2.3, +0.3] |
-| W3 QMF | -0.3 [-1.0, +0.4] | -3.4 [-4.0, -2.9] | -4.6 [-5.7, -3.5] | -0.2 [-1.1, +0.7] | -2.1 [-2.9, -1.4] |
-| W4 PDF | -0.4 [-0.9, +0.1] | -3.0 [-3.6, -2.2] | -4.5 [-5.7, -3.2] | -0.5 [-1.4, +0.4] | -2.1 [-2.7, -1.3] |
-| W5 Sagha | -0.7 [-2.3, +0.8] | +0.9 [-0.3, +2.0] | +2.2 [+0.3, +3.9] | -0.1 [-2.0, +1.8] | -0.3 [-1.9, +1.1] |
-| W6 trained with faults | +0.9 [-1.9, +5.5] | +14.4 [+12.1, +17.5] | +25.1 [+20.9, +28.9] | +0.9 [-3.1, +6.3] | +3.8 [+1.2, +7.6] |
-| **W8 trust, α = 0.125** | +0.0 [+0.0, +0.0] | +9.1 [+8.1, +10.0] | +12.3 [+9.8, +15.0] | -0.3 [-0.6, -0.0] | +3.6 [+3.0, +4.4] |
-| **W8 trust, α = 0.20** | +0.1 [-0.0, +0.3] | +11.8 [+10.9, +12.7] | +14.5 [+11.8, +17.5] | -0.1 [-0.8, +0.7] | +4.7 [+4.1, +5.4] |
-| W6 and W8 together, α = 0.20 | +1.0 [-2.0, +5.9] | +16.3 [+14.0, +19.5] | +27.1 [+23.5, +30.6] | +0.4 [-3.2, +5.7] | +6.0 [+3.3, +9.9] |
-| W9 perfect knowledge | +0.0 [+0.0, +0.0] | +14.8 [+13.4, +16.2] | +21.8 [+17.3, +26.4] | +0.0 [+0.0, +0.0] | +4.5 [+3.3, +5.7] |
+| W2 certainty | -0.7 [-1.3, +0.1] | -1.8 [-2.5, -0.7] | -2.5 [-3.9, -1.3] | -0.4 [-1.2, +0.6] | -1.2 [-2.3, +0.3] |
+| W3 QMF | -0.3 [-1.0, +0.4] | -3.4 [-4.0, -2.9] | -4.7 [-5.8, -3.7] | -0.2 [-1.1, +0.7] | -2.1 [-2.9, -1.4] |
+| W4 PDF | -0.4 [-0.9, +0.1] | -3.0 [-3.7, -2.3] | -4.6 [-5.8, -3.4] | -0.5 [-1.4, +0.4] | -2.0 [-2.7, -1.3] |
+| W5 Sagha | -0.7 [-2.3, +0.8] | +0.9 [-0.3, +2.0] | +2.2 [+0.3, +3.9] | -0.1 [-2.0, +1.8] | -0.2 [-1.9, +1.2] |
+| W6 trained with faults | +0.6 [-2.0, +4.9] | +14.3 [+12.2, +17.3] | +25.0 [+20.9, +28.8] | +0.7 [-3.1, +5.6] | +3.7 [+1.1, +7.3] |
+| **W8 trust, α = 0.125** | +0.0 [+0.0, +0.0] | +9.1 [+8.0, +9.9] | +13.0 [+10.3, +15.8] | -0.3 [-0.6, +0.0] | +3.7 [+3.0, +4.4] |
+| **W8 trust, α = 0.20** | +0.0 [-0.0, +0.1] | +11.5 [+10.5, +12.4] | +14.8 [+11.7, +18.2] | -0.3 [-0.8, +0.2] | +4.6 [+4.0, +5.2] |
+| W8 trust from one fit, α = 0.20 (no proof covers it) | +0.1 [-0.0, +0.3] | +11.8 [+10.8, +12.6] | +15.3 [+12.4, +18.6] | -0.1 [-0.8, +0.7] | +4.8 [+4.1, +5.4] |
+| W6 and W8 together, α = 0.125 | +0.6 [-2.0, +4.9] | +15.9 [+13.9, +18.5] | +26.5 [+22.8, +30.2] | +0.1 [-3.5, +4.9] | +5.7 [+3.4, +8.9] |
+| W6 and W8 together, α = 0.20 | +0.7 [-2.0, +5.2] | +16.0 [+13.9, +18.7] | +26.5 [+23.2, +30.0] | +0.1 [-3.5, +4.9] | +5.8 [+3.2, +9.3] |
+| W9 perfect knowledge | +0.0 [+0.0, +0.0] | +14.8 [+13.4, +16.2] | +21.7 [+17.2, +26.4] | +0.0 [+0.0, +0.0] | +4.6 [+3.4, +5.8] |
 
-- Trust weights reach 80% of what perfect knowledge could gain with one broken sensor. Rules that follow the classifier's own confidence lose accuracy.
+- Trust weights reach 78% of what perfect knowledge could gain with one broken sensor. Rules that follow the classifier's own confidence lose accuracy.
 - **[FLAG]** Plain training with broken inputs (W6) gains more on the kinds it has seen. The honest claim is that both work best together.
+
+**Round 2, 2026-12-21** (after a review of the code by Codex; development data). Five bugs were fixed first (§15, rows 15 to 19), then three changes were tried, each alone against the first recipe (tag `_u1`, commit 28b64b8). Single faults: curve at 10% measured false blame; promised limit 0.125: false blame / net right without stuck.
+
+| Change | Field | Curve | Promised limit | Two broken: exactly / partly | Decision |
+|---|---|---|---|---|---|
+| First recipe | Plant | 0.403 | 0.050 / 0.324 | 0.01 / 0.57 |  |
+| + jump check | Plant | 0.416 | 0.050 / 0.311 | 0.01 / 0.55 | out |
+| First recipe | Wearables | 0.641 | 0.000 / 0.366 | 0.06 / 0.61 |  |
+| + recheck | Wearables | 0.641 | 0.000 / 0.366 | 0.10 / 0.57 | **in** |
+| First recipe | ICU | 0.361 | 0.112 / 0.390 | 0.11 / 0.55 |  |
+| + recheck | ICU | 0.356 | 0.112 / 0.383 | 0.21 / 0.44 | **in** |
+| + quality indices | ICU | 0.356 | 0.129 / 0.379 | 0.13 / 0.54 | out |
+
+- **Recheck in.** It doubles the exact naming of two broken sensors in the ICU and raises it on wearables, for at most 0.007 net right on single faults.
+- **Jump check out.** It was meant for plant bias, but bias did not move, and stuck and loss got worse at the limit: its healthy peaks raise the limit for every check.
+- **Published quality indices out.** Kurtosis, skewness, pSQI, basSQI and beat template correlation (Li et al. 2008, Clifford et al. 2012, Li and Clifford 2012, Elgendi 2016) help no method on electrode motion, muscle noise or baseline wander: at most 0.035 for VOUCH and 0.08 for any baseline. During a true alarm the signal is already disturbed, so an artifact looks like part of the event (T3). This is a finding for the paper, not a gap we can close with more features.
+
+**How VOUCH fails** (`caf/exp/e0_outcomes.py`, full table in `caf/results/e0/outcomes.txt`): single broken sensor, medium and large faults, promised limit 0.125, shares of cases.
+
+| Field | VOUCH: nobody named | exactly right | a healthy one named | Best classic: nobody named | exactly right | a healthy one named |
+|---|---|---|---|---|---|---|
+| Plant | 0.58 | 0.40 | 0.02 | 0.70 | 0.24 | 0.06 |
+| Wearables | 0.57 | 0.43 | 0.00 | 0.65 | 0.35 | 0.00 |
+| ICU | 0.46 | 0.45 | 0.08 | 0.53 | 0.42 | 0.05 |
+
+Best classic baseline at its own limit: plant B1, wearables B2, ICU B3. VOUCH fails by **saying nothing**, rarely by blaming the wrong sensor. In the ICU the wrong blames come from the alarm itself: they are as common in the same windows without any fault.
 
 **Errors found**
 
@@ -843,8 +879,14 @@ Two broken sensors are named completely in 6% (wearables) and 11% (ICU) of the c
 | 2 | The ICU checks had no signal level: bias and drift scored 0.00 for every method | Table per fault | Level and peak check, for all methods |
 | 3 | Faults on held plant sensors left a fingerprint: 0.48 net right instead of 0.32 | Drift was "found" by a check that cannot see drift | Rule 9 of §7.3; all earlier plant tables are void |
 | 4 | 141 of 465 rows of HuGaDB's broken-sensor list were skipped, so broken sensors would have counted as healthy | Recount against §7.2 | Parser stops at any row it does not understand |
+| 5 | Trust weights scored with one fit, outside what T4 covers | Codex review | Smallest of the left-out scores; one fit kept as a comparison row |
+| 6 | The T2 check still ran the dropped contrast score | Codex review | Runs `core.Part.raw` with the recipe |
+| 7 | Wearable fault sizes and learned-baseline input scale used the held-out person | Codex review | Training people of the fold only |
+| 8 | Plant autoencoder and GDN learned from and were judged on zero-filled hours after a trip; the easy-case table counted those hours as blame | Codex review | Same skipped windows for every method; tables rerun |
+| 9 | A missing IMU dropped a window in learning but not in new runs | Codex review | One rule |
+| 10 | My first fix of row 9 gave the window mask one axis too many | The wearables run stopped | Fixed, with a test on made-up IMUs |
 
-**Improve:** bias and drift on the plant; noise-like artifacts in the ICU. Not before the freeze: both need new checks and would be tuned on the same data again.
+**Improve:** tried in round 2 for plant bias (jump check) and ICU artifacts (quality indices): neither helped. Both are now reported as limits, with T3 as the reason. Replay and misplacement stay invisible by design.
 
 **Next:** Pushkar's go for the freeze tag, then E1, E2 and E8 on fresh data.
 
@@ -956,7 +998,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 | # | Risk | How likely | What we do | If it happens anyway |
 |---|---|---|---|---|
 | 1 | The fresh plant data fall below the bar (development: 0.40 and 0.32 with the exact promise) | Medium | Nothing more to tune after the freeze | Report it. Bias and drift on the plant are weak already |
-| 2 | A classic baseline names as well as we do. **True on development data in two fields:** the lead is +0.016 over PCA in the ICU and +0.054 over regression on wearables, both intervals include 0 | High | E1 decides on fresh data | The contribution becomes steps 2 to 5 around any detector (E3), plus the promise and the ceiling |
+| 2 | A classic baseline names as well as we do. **True on development data in two fields:** the lead is +0.011 over PCA in the ICU and +0.052 over regression on wearables, both intervals include 0. At the promised limit B7 is slightly ahead of VOUCH on wearables (0.39 against 0.37) | High | E1 decides on fresh data | The contribution becomes steps 2 to 5 around any detector (E3), plus the promise and the ceiling |
 | 3 | Too few people for a tight promise in wearables | Certain for DSADS | REALDISP has 17 people | State 0.125 for DSADS; no general claim from it |
 | 4 | The fresh data behave differently | Medium | Freeze, one run, no repairs | Report it. If two fields fail, no main claim |
 | 5 | Real faults look different from added ones | Medium | E2 uses four sets with faults we did not make | Say which kinds are missed |
@@ -986,7 +1028,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 2. `caf/data/faults.py`: the menu of §7.3, checked against SensorFault-Bench. **Done.**
 3. Development loaders to one common format. TEP without the hours after a plant trip. **Done.**
 4. Baselines B1 to B7 and W2 to W6, each port checked against its original on GitHub. **Done. GDN, the autoencoder and the fault menu match their originals.**
-5. E0 with method and baselines, then decide the open settings. **Done, passed (§10).**
+5. E0 with method and baselines, then decide the open settings. **Done, passed (§10). Round 2 after the code review: done, passed again.**
 6. Loaders for the fresh data, by the rule of §7.4. Write down worlds, relations, boundary sensors, seeds. **Done: `caf/data/fresh.py`, §7.4.**
 7. Delete the drafts that are no longer used (`caf/twolevel.py`, its test; move what is useful of `caf/data/hwfaults.py` into `faults.py`). **Done.**
 8. Freeze: commit, tag `freeze-1`, commit id written here: **____**.
@@ -1140,6 +1182,11 @@ D:\ijcai\
 | 12 | Faults were added to plant analysers at every 3-minute sample, although they update every 6 or 15 minutes. The spike check then found our own fingerprint: 0.48 instead of 0.32 net right | A fault respects how the sensor reports (§7.3, rule 9). When a check finds a fault it cannot see in principle, stop and look |
 | 13 | The ICU checks had no signal level, so bias scored 0.000 for every method and the comparison said nothing about it | Look at every fault kind for all methods before comparing them |
 | 14 | A matching checksum was taken as proof of a sound file. The published mode 2 file of multi-mode TEP is damaged at its source, and the automatic retry would have stopped at the same spot every time | Test the content too: damaged index, rows of zeros. One bad piece must not block the rest |
+| 15 | Trust weights were scored with one fit on all people, while T4 holds only for the smallest of the left-out scores (found in the review of 2026-12-21, like 16 to 19) | Score as the claim says; one fit only as a comparison row |
+| 16 | The T2 check in simulation still used the dropped contrast score | The check runs the method's own code |
+| 17 | On wearables, fault sizes and the learned baselines' input scale were computed with the held-out person too | Statistics from the training people of each fold (§8.3, rule 9) |
+| 18 | The plant autoencoder and GDN learned from, and were judged on, the zero-filled hours after a trip, while VOUCH skipped them | Every method skips windows nobody may judge (§8.3, rule 8) |
+| 19 | Windows with a missing IMU were dropped in learning but judged in new runs | One rule for learning, limits and new runs |
 
 ---
 
@@ -1179,6 +1226,8 @@ D:\ijcai\
 | 2026-12-20 | Ports against the original code | GitHub runner, `stage1_ports.yml`, run 50606134372 | 301a264 | none | Fault menu, autoencoder and GDN agree with their originals |
 | 2026-12-20 | E0, three fields | `e0.py`, `e0_shared.py`, `e0_stop.py`, `e0_learned.py` | 48052b1 | TEP, PAMAP2, CinC, development | Passes the stop rule in three of three fields; clear win only on the plant |
 | 2026-12-20 | E0, trust weights | `e0_trust.py` | 48052b1 | PAMAP2, development | +11.8 points with one broken sensor, +14.5 with two |
+| 2026-12-21 | E0 round 2, candidates | `e0.py <field> upgrade --tag _u1`, `icu_cases.py` | 28b64b8 | TEP, PAMAP2, CinC, development | Recheck kept; jump check and quality indices dropped |
+| 2026-12-21 | E0 round 2, final | `e0.py <field> <upgrade, classic or learned> --tag _f`, `e0_sane.py`, `e0_trust.py`, then `e0_stop.py`, `e0_learned.py`, `e0_outcomes.py` | be0a322 | TEP, PAMAP2, CinC, development | Passes the stop rule again; numbers in §10 replace those of round 1 |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1228,6 +1277,8 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-20 | The bar of E0 is measured on medium and large faults, because the published menu also has very small ones | Claude, shown in §10 |
 | 2026-12-20 | Datasets may be downloaded to this computer and used on the repository's runners; they are deleted from this computer when all experiments are done | Pushkar |
 | 2026-12-20 | HuGaDB may be used | Pushkar |
+| 2026-12-21 | Codex's review is used where it holds: five fixes, the recheck; the jump check and quality indices tried and dropped | Pushkar asked, Claude decided, shown in §10 |
+| 2026-12-21 | Net right at the promised limit is the headline number; the curve is for comparing methods (§9.1) | Claude, from the review |
 
 ## Appendix C. Sources
 

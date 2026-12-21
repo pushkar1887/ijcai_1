@@ -1,4 +1,4 @@
-"""E0: VOUCH (frozen recipe) against every baseline, learned ones averaged over three seeds, per fault. Reads saved outcomes only.
+"""E0: VOUCH (recipe after round 2) against every baseline, learned ones averaged over three seeds, per fault. Reads saved outcomes only.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e0_learned.py      -> caf/results/e0/summary.txt
 Net right at 10% MEASURED false blame, medium and large faults, one broken sensor. * = fault kinds that B7 was trained on.
@@ -13,8 +13,7 @@ import numpy as np  # noqa: E402
 
 from caf import bench  # noqa: E402
 
-KEEP, NAME, SEEN = ROOT / "data" / "proc" / "e0", "R old ratio, clear .5", ("bias", "drift", "noise", "stuck")
-TAG = {"plant": ("", ""), "wearables": ("_r3", ""), "icu": ("_r3", "_r3")}                                   # tags of the variant and classic runs
+KEEP, NAME, SEEN, TAG = ROOT / "data" / "proc" / "e0", "recipe", ("bias", "drift", "noise", "stuck"), "_f"           # round 2: every run of a field has tag _f
 
 
 def load(f, w, tag):
@@ -24,8 +23,8 @@ def load(f, w, tag):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     L = [__doc__.splitlines()[0], __doc__.splitlines()[3]]
-    for f, (a, b) in TAG.items():
-        v, c, l = load(f, "variants", a), load(f, "classic", b), load(f, "learned", "")
+    for f in ("plant", "wearables", "icu"):
+        v, c, l = load(f, "upgrade", TAG), load(f, "classic", TAG), load(f, "learned", TAG)
         assert all((v["meta"] == o["meta"]).all() and (v["fam"] == o["fam"]).all() for o in (c, l)), "different cases"
         use = "one" if f == "icu" else "all"
         cols = {"VOUCH": [(v, (NAME, use))]} | {q[0].split()[0]: [(c, q)] for q in c["code"]}

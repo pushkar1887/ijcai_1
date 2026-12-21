@@ -5,7 +5,7 @@ Then the same limit on unseen process faults without any broken sensor.
 method                                  bias: right name   noise: right name   spike: right name   blame, normal   blame, unseen process fault
 B1 simple checks                                    0.62                0.72                0.80            0.10                          0.50
 B4 regression, remove and re-test                   0.97                0.57                0.62            0.00                          0.77
-B5 autoencoder per sensor                           0.47                0.65                0.42            0.10                          0.40
-B6 GDN                                              0.82                0.75                0.33            0.10                          0.87
+B5 autoencoder per sensor                           0.50                0.70                0.42            0.10                          0.40
+B6 GDN                                              0.88                0.80                0.23            0.10                          0.80
 B7 estimators + classifier                          0.72                0.65                0.47            0.00                          0.57
 VOUCH (one fit)                                     0.68                0.88                0.88            0.10                          0.43
