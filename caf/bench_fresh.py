@@ -137,3 +137,68 @@ class MmTepBench:
                 np.put_along_axis(bad, js, True, 1)
                 ch = {x: Z[q][:, :, x] for x in np.unique(js)}
                 yield dict(batch=P.batch(i[q], ch), raw=Z[q], broken=bad[q], names=[names[x] for x in q], size=size, run=keep[q], start=h[q] - 1)
+
+
+class VtacBench:
+    """VTaC (plan 7.4). World = patient record with a true alarm. The training and validation records give the fit and the limit (VOUCH: split
+    in half, in a fixed random order); the official test records are the unseen worlds. One decision per true alarm, on the 16 s before it."""
+    horizon, name, folds = 1, "icu", range(1)
+
+    def __init__(self, seed=0):
+        import pickle
+        from pathlib import Path
+        R = pickle.loads((Path(__file__).resolve().parents[1] / "data" / "proc" / "vtac" / "e1_cases.pkl").read_bytes())       # our own cache
+        self.E = [r for r in R if r["true"]]
+        recs = sorted({r["record"] for r in self.E})
+        self.id = {r: i for i, r in enumerate(recs)}
+        self.ev = {}
+        for e in self.E:
+            self.ev.setdefault(self.id[e["record"]], []).append(e)
+        split = {self.id[e["record"]]: e["split"] for e in self.E}
+        tr = np.array([w for w in sorted(self.ev) if split[w] in ("train", "val")])
+        self.tr = [int(w) for w in np.random.default_rng([seed, 13]).permutation(tr)]
+        self.te = [w for w in sorted(self.ev) if split[w] == "test"]
+
+    @staticmethod
+    def event(e, rel, ins):
+        return dict(rel=rel, ins=ins, calm_rel=e["calm_rel"], calm_in=e["calm_in"])
+
+    def worlds(self, k):
+        return list(self.tr), list(self.te)
+
+    def field(self, train):
+        from caf.fields.icu import Icu
+        return Icu({w: [self.event(e, *e["clean"]["alarm"]) for e in self.ev[w]] for w in train})
+
+    def clean(self, k):
+        from caf.fields.icu import Icu
+        ev, world = [], []
+        for w in self.te:
+            for e in self.ev[w]:
+                ev.append(self.event(e, *e["clean"]["alarm"])), world.append(w)
+        return Icu.batch(ev), np.array(world)
+
+    def train_cases(self, k, worlds, names):
+        from caf.fields.icu import Icu
+        for w in worlds:
+            c = [(e, x) for e in self.ev[w] for x in e["cases"] if len(x["sensors"]) == 1 and x["size"] == "large" and x["names"][0] in names]
+            if c:
+                b = np.zeros((len(c), 4), bool)
+                b[np.arange(len(c)), [x["sensors"][0] for _, x in c]] = True
+                yield np.full(len(c), w), dict(batch=Icu.batch([self.event(e, x["rel"], x["ins"]) for e, x in c]), broken=b, start=np.zeros(len(c), int))
+
+    def cases(self, k):
+        from caf.fields.icu import Icu
+        ev, bad, names, size, run, n = [], [], [], [], [], 0
+        for w in self.te:
+            for e in self.ev[w]:
+                for c in e["cases"]:
+                    ev.append(self.event(e, c["rel"], c["ins"]))
+                    b = np.zeros(4, bool)
+                    b[list(c["sensors"])] = True
+                    bad.append(b), names.append("+".join(c["names"])), size.append(c["size"]), run.append(n)
+                n += 1                                                          # index of this alarm among the clean runs
+        size, names, run, bad = np.array(size), np.array(names), np.array(run), np.array(bad)
+        for s in ("large", "small"):
+            q = np.flatnonzero(size == s)
+            yield dict(batch=Icu.batch([ev[a] for a in q]), broken=bad[q], names=list(names[q]), size=s, run=run[q], start=np.zeros(len(q), int))

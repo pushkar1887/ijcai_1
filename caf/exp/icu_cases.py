@@ -85,8 +85,21 @@ def checks(d, win, c):
 
 def record(job):
     name, true = job
-    g = np.random.default_rng(zlib.crc32(("e0" + name).encode()))
-    X = s.raw4(name)
+    return build(s.raw4(name), name, true, "e0" + name)
+
+
+def vtac_record(job):
+    """One VTaC alarm (after the freeze): the same steps as for CinC; faults only in the window before the alarm (the bench uses no others)."""
+    from caf.data import fresh
+    rec, event, true, split = job
+    out = build(fresh.vtac(rec, event), event, true, "e1" + event, whens=("alarm",))
+    out.update(record=rec, event=event, split=split)
+    return out
+
+
+def build(X, name, true, key, whens=("alarm", "calm")):
+    """X: the four raw channels (None where missing), 250 Hz, the alarm at 300 s."""
+    g = np.random.default_rng(zlib.crc32(key.encode()))
     D = [None if x is None else s.channel(x, c, 240.0) for c, x in enumerate(X)]
     have = [c for c in range(4) if D[c] is not None]
     B = [None if d is None else d["beats"] for d in D]
@@ -97,7 +110,7 @@ def record(job):
                calm_in=np.array([ins(D, w) for w in s.CALM_WIN]), clean={k: (s.relations(B, dl, w), ins(D, w)) for k, w in s.EVAL.items()}, cases=[])
     if not true:
         return out
-    for when in ("alarm", "calm"):
+    for when in whens:
         a, b = int(s.FAULT[when][0] * FS), int(s.FAULT[when][1] * FS)
         plan = []
         for c in have:
@@ -124,7 +137,22 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--vtac", action="store_true", help="fresh data, after the freeze -> data/proc/vtac/e1_cases.pkl")
     ar = ap.parse_args()
+    if ar.vtac:
+        from caf.data import fresh
+        if not fresh.frozen():
+            raise SystemExit("no tag freeze-1")
+        J = [(r["record"], r["event"], r["true"], r["split"]) for r in fresh.vtac_index()]
+        J = J[: ar.limit] if ar.limit else J
+        t0 = time.time()
+        with ProcessPoolExecutor(ar.workers, initializer=_init) as ex:
+            R = list(ex.map(vtac_record, J, chunksize=4))
+        p = ROOT / "data" / "proc" / "vtac" / ("e1_cases_smoke.pkl" if ar.limit else "e1_cases.pkl")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(pickle.dumps(R))
+        print(f"{len(R)} alarms, {sum(len(r['cases']) for r in R)} cases, {time.time() - t0:.0f} s -> {p}")
+        raise SystemExit
     idx = json.loads((s.x6.PROC / "index.json").read_text())
     idx = idx[: ar.limit] if ar.limit else idx
     t0 = time.time()
