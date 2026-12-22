@@ -111,6 +111,14 @@ def test_smooth(n):
     assert np.isnan(s[0, :n - 1]).all() and np.allclose(s[0, n - 1:, 0], [np.mean(range(t - n + 1, t + 1)) for t in range(n - 1, 12)])
 
 
+def test_a_world_without_usable_windows_fails_loudly():
+    """An empty world used to give NaN second moments and so a NaN fit for every set of worlds that held it (E1, plant mode 4)."""
+    data = toy(np.random.default_rng(1), 3)
+    data[2]["ok"][:] = False
+    with pytest.raises(ValueError, match="world 2"):
+        field(data)
+
+
 def test_joint_metric_is_the_mahalanobis_remove_and_retest():
     """In the joint kind, the leftover of sensor m equals the Mahalanobis length of the other sensors' readings."""
     g = np.random.default_rng(6)

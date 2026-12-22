@@ -38,6 +38,17 @@ def test_lbnl_days_keep_only_unbroken_hours():
     assert x.shape == (3, 1440, 4) and ok.sum(1).tolist() == [9, 1, 0]
 
 
+def test_a_fault_that_always_trips_in_the_first_hour_is_no_world():
+    """Mode 4 fault 7 of the fresh plant trips within 1 h in every run: it must leave training and testing, the folds must stay put."""
+    from caf import bench_fresh
+    live = [[1] * 16, [1] * 11 + [2] + [1] * 4, [24] * 16, [1] * 12 + [24] * 4]
+    assert bench_fresh.no_window([5, 6, 7, 8], live, 12) == [5, 8]
+    B = object.__new__(bench_fresh.MmTepBench)
+    B.faults, B.dropped = list(range(1, 11)), [3]
+    tr, te = B.worlds(2)                                                    # every fifth fault from the third: 3 and 8
+    assert te == [8] and sorted(tr) == [1, 2, 4, 5, 6, 7, 9, 10]
+
+
 def test_mm_plant_cuts_raw_samples_at_the_trip_and_keeps_the_errors():
     """The fresh plant field must give the errors of the general one, and hand the learned baselines nothing after a trip."""
     from caf import bench_fresh

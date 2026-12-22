@@ -54,6 +54,8 @@ class Linear:
         self.G, self.copy = {}, copy or {}
         for w, d in data.items():
             ok = d["ok"]
+            if not ok.any():                                                # an empty world would make every pooled fit NaN, silently
+                raise ValueError(f"world {w} has no usable window")
             self.G[w] = [x.T @ x / len(x) for x in (a[ok] for a in d["A"])]
         self.center = None
         if center:                                                          # typical value of every inside check, per world

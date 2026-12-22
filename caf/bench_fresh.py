@@ -39,6 +39,11 @@ class MmPlant(plant.Plant):
         return fd
 
 
+def no_window(faults, live, train):
+    """Faults none of whose first `train` runs lasts 2 h (live = hours before the trip; window h counts only if h < live)."""
+    return [f for f, lv in zip(faults, live) if not (np.asarray(lv)[:train] >= 2).any()]
+
+
 class MmTepBench:
     """Multi-mode TEP, one operating mode. World = process fault (28). Five folds over the faults in order, every fifth. The first 12 stored runs
     of a fault teach, the next 4 test. Normal running (world 0) = hours 5 to 29 of the training runs of the training faults. The 24 h after the
@@ -56,11 +61,14 @@ class MmTepBench:
             Z.append(z), N.append(n), L.append(live)
         self.post, self.pre, self.live = np.stack(Z), np.stack(N), np.stack(L)  # (28, 16, 480, 53), (28, 16, 480, 53), (28, 16)
         self.R = self.post.shape[1]
+        # A fault that trips the plant within the first hour in every training run leaves no window to learn from or to judge
+        # (window h counts only if h < live). It is no world at all; the folds stay every fifth fault of the full list (mode 4: fault 7).
+        self.dropped = no_window(self.faults, self.live, self.TRAIN)
         self._p = {}
 
     def worlds(self, k):
         test = self.faults[k::5]
-        return [f for f in self.faults if f not in test], test
+        return [f for f in self.faults if f not in test and f not in self.dropped], [f for f in test if f not in self.dropped]
 
     def _fold(self, k):
         """The field object of fold k: all runs, standardised by the normal running of the training faults' training runs only."""

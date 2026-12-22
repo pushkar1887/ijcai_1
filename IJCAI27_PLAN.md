@@ -646,6 +646,8 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 - **VTaC:** 5,037 alarms, 1,441 true alarms from 777 records, as in §7.4. Arterial pressure is present in 36% of the alarms, finger pulse in 93%; a missing channel is never blamed and never scored.
 - **DSADS:** 8 people, 19 activities each, no missing values, median acceleration 9.80 to 9.85 m/s² on every unit.
 
+**Found during the E1 run on 2026-12-22 (a bug in our bench, found by a crash, not by a score):** in mode 4 of multi-mode TEP, process fault 7 trips the plant within the first hour in all 16 runs, so it leaves no window to learn from or to judge (window h counts only if h is below the hours before the trip). The bench kept it as a training world. Its empty data gave NaN second moments, so the between relations of VOUCH and B1 to B4 were NaN in the four mode-4 folds that trained on it (every between error of those folds was NaN); the learned baselines stopped on it. Fix: a fault none of whose 12 training runs lasts 2 h is no world (`no_window` in `caf/bench_fresh.py`; mode 4 fault 7 only, all other modes and faults unchanged); the folds stay every fifth fault of the full list. `caf/fields/linear.py` now stops on an empty world instead of returning NaN. All ten mode-4 runs of VOUCH and B1 to B4 were redone; the broken result files are kept apart in `data/proc/e1/bad_mode4_nan_fit/` and used nowhere. No other dataset has an empty world (the warning appears in the mode-4 logs only). Fault 7 stays one of the 28 plant worlds through modes 2, 3, 5 and 6; it never had test cases in mode 4, where it now also adds no clean runs.
+
 ---
 
 ## 8. Baselines
@@ -1211,6 +1213,7 @@ D:\ijcai\
 | 17 | On wearables, fault sizes and the learned baselines' input scale were computed with the held-out person too | Statistics from the training people of each fold (§8.3, rule 9) |
 | 18 | The plant autoencoder and GDN learned from, and were judged on, the zero-filled hours after a trip, while VOUCH skipped them | Every method skips windows nobody may judge (§8.3, rule 8) |
 | 19 | Windows with a missing IMU were dropped in learning but judged in new runs | One rule for learning, limits and new runs |
+| 20 | A plant world with no usable window (mode 4, fault 7: every run trips within an hour) entered the pooled fit and made it NaN in four folds, silently; found only when a learned baseline crashed on it (E1, after the freeze) | An empty world stops the run; every RuntimeWarning in a run log is read before its results |
 
 ---
 
@@ -1255,6 +1258,7 @@ D:\ijcai\
 | 2026-12-22 | Freeze | `git tag -a freeze-1 56daa82` | 56daa82 | none | Method, recipe and fresh-data definitions fixed; nothing fresh scored before this |
 | 2026-12-22 | Stage 2, step 1: file check | `caf\checks\fresh_open.py` | this commit | all fresh data, opened only | 7,034 files open; data rules added to §7.4 (3 HuGaDB and 3 REALDISP files left out, 40 wells in 3W) |
 | 2026-12-22 | Stage 2, step 1: pipeline test | `caf\exp\stage2_smoke.py run --learned` (7 min) | this commit | multi-mode TEP mode 1, not a test mode | Runs end to end for VOUCH and B1 to B7; numbers are not results |
+| 2026-12-22 | E1, bug found and fixed during the run | `e1.py plant learned` crashed on mode 4; checks in this session | this commit | multi-mode TEP mode 4 | Fault 7 of mode 4 has no usable window; it made the mode-4 fits of VOUCH and B1 to B4 NaN in 4 of 5 folds. Fixed (§7.4, §15 mistake 20); mode 4 redone for every method |
 
 **Template for a run card** (goes under its experiment in §10):
 
