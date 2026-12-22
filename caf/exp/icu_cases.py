@@ -91,9 +91,9 @@ def record(job):
 def vtac_record(job):
     """One VTaC alarm (after the freeze): the same steps as for CinC; faults only in the window before the alarm (the bench uses no others)."""
     from caf.data import fresh
-    rec, event, true, split = job
-    out = build(fresh.vtac(rec, event), event, true, "e1" + event, whens=("alarm",))
-    out.update(record=rec, event=event, split=split)
+    rec, event, true, split, every = job
+    out = build(fresh.vtac(rec, event), event, true or every, "e1" + event, whens=("alarm",))      # every: faults on false alarms too (E8)
+    out.update(record=rec, event=event, split=split, true=true)
     return out
 
 
@@ -138,17 +138,18 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--vtac", action="store_true", help="fresh data, after the freeze -> data/proc/vtac/e1_cases.pkl")
+    ap.add_argument("--all", action="store_true", help="with --vtac: faults on false alarms too, for E8 -> data/proc/vtac/e8_cases.pkl")
     ar = ap.parse_args()
     if ar.vtac:
         from caf.data import fresh
         if not fresh.frozen():
             raise SystemExit("no tag freeze-1")
-        J = [(r["record"], r["event"], r["true"], r["split"]) for r in fresh.vtac_index()]
+        J = [(r["record"], r["event"], r["true"], r["split"], ar.all) for r in fresh.vtac_index()]
         J = J[: ar.limit] if ar.limit else J
         t0 = time.time()
         with ProcessPoolExecutor(ar.workers, initializer=_init) as ex:
             R = list(ex.map(vtac_record, J, chunksize=4))
-        p = ROOT / "data" / "proc" / "vtac" / ("e1_cases_smoke.pkl" if ar.limit else "e1_cases.pkl")
+        p = ROOT / "data" / "proc" / "vtac" / (("e8" if ar.all else "e1") + ("_cases_smoke.pkl" if ar.limit else "_cases.pkl"))
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(pickle.dumps(R))
         print(f"{len(R)} alarms, {sum(len(r['cases']) for r in R)} cases, {time.time() - t0:.0f} s -> {p}")

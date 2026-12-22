@@ -144,10 +144,11 @@ class VtacBench:
     in half, in a fixed random order); the official test records are the unseen worlds. One decision per true alarm, on the 16 s before it."""
     horizon, name, folds = 1, "icu", range(1)
 
-    def __init__(self, seed=0):
+    def __init__(self, seed=0, R=None):
         import pickle
         from pathlib import Path
-        R = pickle.loads((Path(__file__).resolve().parents[1] / "data" / "proc" / "vtac" / "e1_cases.pkl").read_bytes())       # our own cache
+        if R is None:                                                       # R: only for code tests on development data
+            R = pickle.loads((Path(__file__).resolve().parents[1] / "data" / "proc" / "vtac" / "e1_cases.pkl").read_bytes())       # our own cache
         self.E = [r for r in R if r["true"]]
         recs = sorted({r["record"] for r in self.E})
         self.id = {r: i for i, r in enumerate(recs)}
@@ -202,3 +203,189 @@ class VtacBench:
         for s in ("large", "small"):
             q = np.flatnonzero(size == s)
             yield dict(batch=Icu.batch([ev[a] for a in q]), broken=bad[q], names=list(names[q]), size=s, run=run[q], start=np.zeros(len(q), int))
+
+
+# ------------------------------------------------------------------------------------------------ E2: real and author-made faults
+def plant_cases(P, i, h, keep, todo, sensors, g, menu, J_, H_):
+    """Added faults on plant-like runs, as MmTepBench._make (held sensors respected), for the supervised baseline's training cases."""
+    n = P.Z.shape[1]
+    for size, m in todo:
+        for j in sensors:
+            Z, names, good = P.Z[i].copy(), [], np.ones(len(i), bool)
+            for r in range(len(i)):
+                y, f = faults.held(P.Z[i[r], :, j], *P.hold[j], str(g.choice(menu)), g, size, h[r] * H_, n, H_, 8 * H_, 4 * H_)
+                names.append("none" if f is None else f["name"])
+                if f is None:
+                    good[r] = False
+                else:
+                    Z[r, :, j] = y
+            q = np.flatnonzero(good)
+            bad = np.zeros((len(i), J_), bool)
+            bad[:, j] = True
+            yield dict(batch=P.batch(i[q], {j: Z[q][:, :, j]}), broken=bad[q], names=[names[x] for x in q], size=size, run=keep[q], start=h[q] - 1)
+
+
+class HugadbBench:
+    """HuGaDB v1 (plan 7.4, E2). World = person. Run = one recording, cut into 2.56 s windows (144 samples) and padded. Fit, scales and limit
+    from the healthy recordings of the other people; tested on the person's own recordings: healthy, mixed (one to five gyroscopes listed as
+    corrupted) and all six listed. Three bicycling files of person 01 with a stuck accelerometer are left out (plan 7.4)."""
+    horizon, name = 24, "wearables"
+    DROP = {f"Data/HuGaDB_v1_bicycling_01_{k}.txt" for k in ("13", "17", "18")}
+
+    def __init__(self, raw=False, seed=0):
+        import re
+        import zipfile
+        from caf.data import fresh
+        from caf.fields import imu
+        self.imu, self.raw, self.seed = imu, raw, seed
+        self.fs, self.full, self.M = fresh.HUGADB["fs"], fresh.HUGADB["full"], 6
+        self.L = int(round(imu.SEC * self.fs))
+        lab = fresh.hugadb_labels()
+        names = sorted(n for n in zipfile.ZipFile(fresh.RAW / "hugadb" / "hugadb_v1.zip").namelist() if n.startswith("Data/HuGaDB_v1_") and n not in self.DROP)
+        self.rec = {}
+        for n in names:
+            X, _ = fresh.hugadb(n)
+            if len(X) < 3 * self.L:                                         # fewer than three windows: nothing to judge
+                continue
+            y = lab.get(n, np.zeros(6, np.int8))
+            k = int((y == 1).sum())
+            self.rec[n] = dict(X=X, person=int(re.search(r"_(\d\d)_\d\d\.txt", n)[1]), label=y, kind="healthy" if k == 0 else "all six" if k == 6 else "mixed")
+            self.rec[n]["F"] = [self._unit(X[:, m], m) for m in range(self.M)]
+        people = sorted({r["person"] for r in self.rec.values()})
+        self.healthy = {p: [n for n, r in self.rec.items() if r["person"] == p and r["kind"] == "healthy"] for p in people}
+        self.test = [p for p in people if any(r["person"] == p and r["kind"] == "mixed" for r in self.rec.values())]
+        self.folds = range(len(self.test))
+        self.reference([p for p in people if self.healthy[p]])
+
+    def _unit(self, x, m):
+        n = len(x) // self.L
+        return self.imu.features(np.moveaxis(x[: n * self.L].reshape(n, self.L, 6), 1, 2).astype(float), self.fs, self.full)
+
+    def reference(self, people):
+        X = np.concatenate([self.rec[n]["X"] for p in people for n in self.healthy[p]])
+        self.mu, self.sd = np.nanmean(X, 0), np.nanstd(X, 0) + 1e-6
+
+    def worlds(self, k):
+        p = self.test[k]
+        return [q for q, v in self.healthy.items() if v and q != p], [p]
+
+    def batch(self, names, broken=None):
+        """broken: per name {unit: [(cols, fault)]} as in ImuBench (faults in samples of the recording)."""
+        F = []
+        for j, n in enumerate(names):
+            r, b = self.rec[n], (broken[j] if broken else {})
+            if b:
+                X = r["X"].copy()
+                for m, fs_ in b.items():
+                    for cols, f in fs_:
+                        X[f["a"]:f["b"], m, cols] = faults.segment(r["X"][:, m, cols], f, self.mu[m, cols], self.sd[m, cols])
+                F.append([self._unit(X[:, m], m) for m in range(self.M)])
+            else:
+                F.append(r["F"])
+        T = max(len(u[0][0]) for u in F)
+        N, M = len(names), self.M
+        f, ins, ok = np.zeros((N, T, M, self.imu.NF)), np.full((N, T, M, 7), np.nan), np.zeros((N, T), bool)
+        for j, u in enumerate(F):
+            t = len(u[0][0])
+            f[j, :t] = np.stack([a for a, _, _ in u], 1)
+            ins[j, :t] = np.stack([b for _, b, _ in u], 1)
+            ok[j, :t] = np.stack([c for _, _, c in u], 1).all(1)
+        ok &= np.isfinite(f).all((-1, -2)) & np.isfinite(ins).all((-1, -2))
+        A = np.concatenate([f.reshape(N, T, -1), np.ones((N, T, 1))], -1)
+        d = dict(A=np.where(ok[..., None], A, 0.0)[None], own={"inside": np.where(ok[..., None, None], ins, np.nan)}, ok=ok)
+        if self.raw:
+            k = max(1, self.L // 32)
+            S = self.L // k
+            R = np.zeros((N, T * S, M * 6), np.float32)
+            for j, n in enumerate(names):
+                X = self.rec[n]["X"]
+                if broken and broken[j]:
+                    X = X.copy()
+                    for m, fs_ in broken[j].items():
+                        for cols, f in fs_:
+                            X[f["a"]:f["b"], m, cols] = faults.segment(self.rec[n]["X"][:, m, cols], f, self.mu[m, cols], self.sd[m, cols])
+                t = len(X) // self.L
+                z = ((X[: t * self.L] - self.mu) / self.sd).reshape(t * S, k, M * 6).mean(1)
+                R[j, : t * S] = np.nan_to_num(z)
+            d["raw"], d["raw_n"] = R, np.array([len(self.rec[n]["X"]) // self.L * S for n in names])
+        return d
+
+    def field(self, train):
+        from caf.fields.linear import Linear
+        self.reference(train)
+        data = {p: self.batch(self.healthy[p]) for p in train}
+        idx = np.arange(self.M * self.imu.NF).reshape(self.M, self.imu.NF)
+        fd = Linear(data, self.M, [idx], [idx], (), 4, ("between", "inside", "joint"), floor={"between": 1e-6, "inside": 0.02}, center=True)
+        k = max(1, self.L // 32)
+        fd.spw, fd.skip, fd.raw_owner = self.L // k, 0, np.repeat(np.arange(self.M), 6)
+        return fd
+
+    def tests(self, k):
+        """The recordings of the test person: (names, kind per name, label (N, 6) with 1 broken, 0 healthy, -1 not known)."""
+        p = self.test[k]
+        names = [n for n, r in self.rec.items() if r["person"] == p]
+        return names, np.array([self.rec[n]["kind"] for n in names]), np.stack([self.rec[n]["label"] for n in names])
+
+    def train_cases(self, k, worlds, names):
+        """Added faults (for B7) on the training people's healthy recordings: one large fault on one unit from the third window to the end."""
+        g = np.random.default_rng([self.seed, 22, k])
+        for p in worlds:
+            rs = [n for n in self.healthy[p] if len(self.rec[n]["X"]) >= 6 * self.L]
+            for rep in range(2):
+                br, bad, st, keep = [], np.zeros((len(rs), self.M), bool), [], []
+                for j, n in enumerate(rs):
+                    m, a, T = int(g.integers(self.M)), 2 * self.L, len(self.rec[n]["X"])
+                    f = faults.draw(str(g.choice(names)), g, "large", a, T, T, self.fs, win=self.L, ramp=T - a, min_lag=T - a)
+                    if f is not None:
+                        br.append({m: [([slice(0, 3), slice(3, 6), slice(0, 6)][int(g.integers(3))], f)]}), keep.append(j), st.append(2)
+                        bad[j, m] = True
+                if keep:
+                    yield np.full(len(keep), p), dict(batch=self.batch([rs[j] for j in keep], br), broken=bad[keep], start=np.array(st))
+
+
+class LbnlBench:
+    """LBNL single-duct air handler (plan 7.4, E2). Normal running (world 0) = the healthy year. Worlds 1 to 12 = equipment-fault cases (coil
+    valve leaking, coil valve stuck, outdoor-air damper stuck; four each); a fold leaves one kind out. Run = one day, window = one hour, only
+    hours in which the fan runs (and ran the hour before). The four supply-air temperature bias cases are scored by every fold's model. The
+    four outdoor-air bias files are identical to each other and carry no bias (plan 7.4), so they are not used."""
+    horizon, name, H, J = 8, "plant", 60, 12
+    KINDS = {"coi_leakage": ("010", "025", "040", "050"), "coi_stuck": ("010", "025", "050", "075"), "damper_stuck": ("010", "025", "075", "100")}
+    BIAS = ("coi_bias_-4", "coi_bias_-2", "coi_bias_2", "coi_bias_4")
+
+    def __init__(self, seed=0):
+        from caf.data import fresh
+        self.seed, self.folds = seed, range(3)
+        cases = [("AHU", 0)] + [(f"{k}_{v}", 1 + 4 * a + b) for a, (k, vs) in enumerate(self.KINDS.items()) for b, v in enumerate(vs)] + [(n, 101 + b) for b, n in enumerate(self.BIAS)]
+        Z, W, OK = [], [], []
+        for name, w in cases:
+            x, on, _ = fresh.lbnl(f"LBNL_FDD_Dataset_SDAHU/{name}_annual.csv")
+            d, ok = plant.lbnl_days(x, on, self.H, fresh.LBNL["first"])
+            Z.append(d.astype(np.float32)), OK.append(ok), W.append(np.full(len(d), w))
+        Z, self.world, ok = np.concatenate(Z), np.concatenate(W), np.concatenate(OK)
+        n = Z[self.world == 0].reshape(-1, Z.shape[2])
+        on0 = np.concatenate([np.zeros((ok[self.world == 0].shape[0], 1), bool), ok[self.world == 0]], 1).repeat(self.H, 1).reshape(-1)
+        mu, sd = n[on0].mean(0), n[on0].std(0)
+        Z = ((Z - mu) / np.where(sd > 1e-6, sd, 1.0)).astype(np.float32)
+        self.P = MmPlant(Z, self.world, ok, self.H, self.J, self.world == 0, live=np.full(len(Z), 24))
+        self.P.run = np.zeros(len(Z), int)
+
+    def worlds(self, k):
+        test = list(range(1 + 4 * k, 5 + 4 * k))
+        return [w for w in range(1, 13) if w not in test], test
+
+    def field(self, train):
+        return self.P.field(train, kinds=("between", "floor", "shape"))
+
+    def tests(self, k):
+        """(run indices, kind 'equip' or 'bias', world) of the held-out equipment cases and the four bias cases."""
+        _, test = self.worlds(k)
+        i = np.flatnonzero(np.isin(self.world, test) | (self.world > 100))
+        return i, np.where(self.world[i] > 100, "bias", "equip"), self.world[i]
+
+    def train_cases(self, k, worlds, names, per=48):
+        g = np.random.default_rng([self.seed, 21, k])
+        a = np.flatnonzero(np.isin(self.world, worlds) & (self.P.ok.sum(1) >= 12))
+        for j in range(self.J):
+            i = np.sort(g.choice(a, min(per, len(a)), replace=False))
+            for c in plant_cases(self.P, i, g.integers(3, 13, len(i)), np.arange(len(i)), [("large", 1)], [j], g, names, self.J, self.H):
+                yield self.world[i[c["run"]]], c
