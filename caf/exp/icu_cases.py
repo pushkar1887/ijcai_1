@@ -34,10 +34,19 @@ def _init():
     BANK = nstdb.load_noise(s.x6.NRAW, FS)
 
 
+def sized(x):
+    """Can a fault be sized on this channel? Only if its calm stretch (the size reference) has data that move (found in E1 on VTaC, after the
+    freeze: a channel with no calm data gave faults of size NaN, a flat one faults of size about 0, so 12 test "faults" were none)."""
+    r = x[int(s.CALM[0] * FS): int(s.CALM[1] * FS)]
+    return bool(np.isfinite(r).any()) and float(np.nanstd(r)) > 1e-6
+
+
 def put(x, c, f):
     """Raw channel with fault f on it; size relative to this patient's own calm stretch."""
+    if not sized(x):
+        raise ValueError(f"channel {c}: no calm stretch to size a fault on")
     r = x[int(s.CALM[0] * FS): int(s.CALM[1] * FS)]
-    return faults.apply(x, f, np.nanmean(r), max(np.nanstd(r), 1e-9), BANK)
+    return faults.apply(x, f, np.nanmean(r), np.nanstd(r), BANK)
 
 
 QUALITY = ("kurtosis", "skewness", "qrs band", "baseline band", "template")
@@ -112,13 +121,13 @@ def build(X, name, true, key, whens=("alarm", "calm")):
         return out
     for when in whens:
         a, b = int(s.FAULT[when][0] * FS), int(s.FAULT[when][1] * FS)
-        plan = []
-        for c in have:
+        plan, room = [], [c for c in have if sized(X[c])]                 # a channel without a size reference stays, healthy in every case
+        for c in room:
             names = list(g.permutation(MENU[c]))
             plan += [((c,), (names[k],), "large" if k < N_LARGE else "small") for k in range(N_LARGE + N_SMALL)]
-        if len(have) > 2:
+        if len(room) > 2:
             for _ in range(N_PAIR):
-                p = tuple(int(v) for v in g.choice(have, 2, replace=False))
+                p = tuple(int(v) for v in g.choice(room, 2, replace=False))
                 plan.append((p, tuple(str(g.choice(MENU[c])) for c in p), "large"))
         for cs, names, size in plan:
             D2, fs_ = list(D), []

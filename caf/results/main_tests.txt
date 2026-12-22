@@ -1,0 +1,4 @@
+The three main tests of plan 9.3, corrected together (Holm), from the result files of E1, E2 and E8.
+
+E1: p 0.4257, Holm-adjusted 0.4257 -> does not hold at 0.05
+(only E1 of E1, E2, E8 so far; the correction is final only with all three)

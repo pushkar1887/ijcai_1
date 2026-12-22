@@ -122,6 +122,43 @@ check("10 E0 easy case has six methods", len(easy) == 6, str(len(easy)))
 for ln in easy:
     has(f"10 E0 easy case, {ln[:36].strip()}", f"| {ln[:36].strip()} | " + " | ".join(ln[36:].split()) + " |")
 
+# E1 run card (fresh data): every row and number rebuilt from caf/results/e1/{e1,outcomes}.txt and caf/results/main_tests.txt
+e1 = (R / "e1" / "e1.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+NR = {d: dict(re.findall(r"(VOUCH|B\d) (\d\.\d+)", b)) for d, b in re.findall(r"^  (\w+): \d+ unseen worlds, promise \S+\. Net right.*?\n    (.*?)\s+best baseline", e1, re.M)}
+WN = {d: n for d, n in re.findall(r"^  (\w+): (\d+) unseen worlds", e1, re.M)}
+check("E1 four datasets", set(NR) == {"plant", "dsads", "realdisp", "vtac"}, str(set(NR)))
+nob = plan.replace("**", "")                                                # bold marks the best value of a row
+hasn = lambda name, want: check(name, want in nob, want)                   # noqa: E731
+for d, lab in (("plant", "Multi-mode TEP (0.10)"), ("dsads", "DSADS (0.125)"), ("realdisp", "REALDISP (0.10)"), ("vtac", "VTaC (0.10)")):
+    v = NR[d]
+    hasn(f"E1 net right, {d}", f"| {lab} | {WN[d]} | " + " | ".join(v.get(k, "–") for k in ["VOUCH"] + [f"B{i}" for i in range(1, 8)]) + " |")
+FD = {f: m for f, *m in re.findall(r"FIELD (\w+): VOUCH minus best baseline (\S+) \[(\S+), (\S+)\], one-sided p (\S+) -> (PASS|no pass)", e1)}
+for f, lab, b in (("plant", "Plant", "B1"), ("wearables", "Wearables", "B4"), ("icu", "ICU", "B4")):
+    m = FD[f]
+    hasn(f"E1 field {f}", f"| {lab} | {m[0]} [{m[1]}, {m[2]}] against {b} | {m[3]} | " + ("yes" if m[4] == "PASS" else "no"))
+    has(f"E1 field {f} in 0.3", f"{ {'plant': 'Plant', 'wearables': 'wearables', 'icu': 'ICU'}[f]} {m[0]} [{m[1]}, {m[2]}] against {b}")
+check("E1 verdict", ("NO PASS" in e1) == ("**Pass line met? No.**" in plan) and "E1 main test: passes in 1 of 3" in e1)
+for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", e1, re.M):
+    has(f"E1 promised limit, {d}", f"{ {'plant': 'plant', 'dsads': 'DSADS', 'realdisp': 'REALDISP', 'vtac': 'VTaC'}[d]} {fb} / {nr}")
+has("E1 p", f"One-sided p of E1 = {float(re.search(r'E1: p ([0-9.]+)', (R / 'main_tests.txt').read_text(encoding='utf-8'))[1]):.3f}")
+OC, dd, mm = {}, None, None
+for ln in (R / "e1" / "outcomes.txt").read_text(encoding="utf-8").splitlines():
+    if re.match(r"^\w+: \d+ unseen worlds", ln):
+        dd = ln.split(":")[0]
+    elif re.match(r"^  \S", ln):
+        mm = ln.split()[0].rstrip(",")
+    elif re.match(r"^    (one|two) broken", ln):
+        p = ln.split()
+        OC[dd, mm, p[0], p[2]] = p[4:8]
+DN = {"plant": "Multi-mode TEP", "dsads": "DSADS", "realdisp": "REALDISP", "vtac": "VTaC"}
+for x in re.findall(r"^\| (Multi-mode TEP|DSADS|REALDISP|VTaC) \| (one|two) broken, (\w+(?: kinds)?) \| .*\|$", plan, re.M):
+    d = next(k for k, v in DN.items() if v == x[0])
+    fam = "all" if x[2] == "all kinds" else x[2]
+    b = "B1" if d == "plant" else "B4"
+    s, sb = OC[d, "VOUCH", x[1], fam], OC[d, b, x[1], fam]
+    has(f"E1 outcome, {d} {x[1]} {fam}", f"| {x[0]} | {x[1]} broken, {x[2]} | {s[2]} / {s[0]} / {s[3]} | {b} {sb[2]} / {sb[0]} / {sb[3]} |")
+check("E1 outcome rows present", len(re.findall(r"^\| (?:Multi-mode TEP|DSADS|REALDISP|VTaC) \| (?:one|two) broken, ", plan, re.M)) == 16)
+
 t = json.loads((R / "study" / "tep" / "table.json").read_text())
 for key, lab in (("T6 W=2 - usual T6", "Relations learned across worlds"), ("T6 W=2 - T5 W=2", "Boundary rule"), ("T6 W=2 - T6 no floor", "Noise floor"),
                  ("T6 W=2 - T6 no wait", "Waiting two windows"), ("T6 W=2 - T6 no spread", "Spread relations")):

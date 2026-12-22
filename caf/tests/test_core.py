@@ -152,6 +152,27 @@ def test_icu_checks_see_an_offset_that_started_before_the_window():
     assert np.abs(a[[0, 1, 3, 4]] - b[[0, 1, 3, 4]]).max() < 0.2            # the old checks do not move
 
 
+def test_an_icu_channel_without_a_calm_reference_gets_no_fault():
+    """A fault is sized on the patient's own calm stretch; a channel whose calm stretch is missing or flat has no size, so it gets no fault
+    (found on VTaC after the freeze: size NaN or about 0), and put stops instead of returning NaN."""
+    import sys
+    from pathlib import Path
+    import pytest
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "exp"))
+    import icu_cases as c
+    from caf.data import faults
+    t = np.arange(300 * c.FS) / c.FS
+    ok, gone, flat = np.sin(2 * np.pi * 1.2 * t), np.sin(2 * np.pi * 1.2 * t), np.zeros(len(t))
+    gone[: 210 * c.FS] = np.nan                                             # data only after the calm stretch
+    flat[250 * c.FS:] = np.sin(2 * np.pi * 1.2 * t[250 * c.FS:])            # flat in the calm stretch, alive later
+    assert c.sized(ok) and not c.sized(gone) and not c.sized(flat)
+    f = faults.draw("bias", np.random.default_rng(0), "large", 276 * c.FS, 300 * c.FS, len(t), c.FS, win=16 * c.FS, ramp=16 * c.FS, min_lag=60 * c.FS)
+    assert np.isfinite(c.put(ok, 3, f)).all()
+    for x in (gone, flat):
+        with pytest.raises(ValueError, match="no calm stretch"):
+            c.put(x, 3, f)
+
+
 def test_clear_gate_names_a_big_fault_during_a_real_change_but_not_a_shared_change():
     """Four sensors with one own check each. Others disturbed at 3, the fault at 30: the strict gate stays shut, the clear gate names it.
     Three sensors moving together at 30 stay unnamed under both."""

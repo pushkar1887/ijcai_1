@@ -55,7 +55,7 @@
 
 These are hypotheses until the fresh-data runs of §13. If one fails, we report it and do not claim it.
 
-### 0.3 Where we stand (2026-12-22, Stage 1 finished, method frozen)
+### 0.3 Where we stand (2026-12-22, Stage 1 finished, E1 run)
 
 | Item | State |
 |---|---|
@@ -66,10 +66,11 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Weighting (PAMAP2), development data | Trust weights, scored as T4 requires, gain +11.5 points with one broken sensor and +14.8 with two (α = 0.20); +9.1 and +13.0 at α = 0.125. With training on broken inputs (W6): +15.9 and +26.5 at α = 0.125 |
 | Theory | T1 to T4 proved (§6) and checked in simulation; T2 is now checked on the method's own code |
 | Baselines | B1 to B7 and W1 to W9 run. B5, B6 and the fault menu give the same output as the original public code (checked on GitHub runners) |
-| Fresh data | **Frozen, not yet scored.** Tag `freeze-1` = 56daa82 (2026-12-22). All downloads are complete (multi-mode TEP 168 files, VTaC 10,077 files, checksums passed). Definitions in §7.4 |
+| Fresh data | **Frozen; E1 scored, E2 and E8 not yet.** Tag `freeze-1` = 56daa82 (2026-12-22). All downloads are complete (multi-mode TEP 168 files, VTaC 10,077 files, checksums passed). Definitions in §7.4 |
 | [FLAG] | Every number above comes from data we already tuned on. None may appear in the paper as a result |
 | Round 2 (2026-12-21) | A review of the code found five bugs, now fixed (§15, rows 15 to 19). One change kept: the recheck for a second broken sensor. Two tried and dropped: a jump check for the plant, published quality indices for the ICU (§10, E0) |
-| Next | Stage 2 (§13), steps 0 and 1 done on 22 Dec (freeze pushed, files checked, pipeline tested). E1, E2, E8 wait for Pushkar's go |
+| E1, fresh data (22 Dec) | **No pass: one field of three.** Plant +0.189 [+0.039, +0.267] against B1; wearables -0.069 [-0.090, -0.055] against B4; ICU +0.020 [-0.126, +0.176] against B4. C1 cannot be claimed as written (§10, E1) |
+| Next | Review of E1 with Pushkar. E2 and E8 wait for his go |
 
 ---
 
@@ -648,6 +649,8 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 
 **Found during the E1 run on 2026-12-22 (a bug in our bench, found by a crash, not by a score):** in mode 4 of multi-mode TEP, process fault 7 trips the plant within the first hour in all 16 runs, so it leaves no window to learn from or to judge (window h counts only if h is below the hours before the trip). The bench kept it as a training world. Its empty data gave NaN second moments, so the between relations of VOUCH and B1 to B4 were NaN in the four mode-4 folds that trained on it (every between error of those folds was NaN); the learned baselines stopped on it. Fix: a fault none of whose 12 training runs lasts 2 h is no world (`no_window` in `caf/bench_fresh.py`; mode 4 fault 7 only, all other modes and faults unchanged); the folds stay every fifth fault of the full list. `caf/fields/linear.py` now stops on an empty world instead of returning NaN. All ten mode-4 runs of VOUCH and B1 to B4 were redone; the broken result files are kept apart in `data/proc/e1/bad_mode4_nan_fit/` and used nowhere. No other dataset has an empty world (the warning appears in the mode-4 logs only). Fault 7 stays one of the 28 plant worlds through modes 2, 3, 5 and 6; it never had test cases in mode 4, where it now also adds no clean runs.
 
+**Found during the E1 run on 2026-12-22, second (a bug in our ICU case builder, found by reading the warnings of the run log under rule 20 of §15, before any E1 score was looked at):** a fault is sized on the patient's own calm stretch (30 to 200 s). Some VTaC channels are present but have no data there (size NaN) or a flat line (size about 0, through a floor of 1e-9), so their "faults" were none. In the test records this hit 2 channels and 12 of 2,465 cases; in the training records 15 channels and 88 cases (CinC, development: 3 channels of 294 true alarms; E0 is not redone, its role was to choose settings). Fix: a channel gets a fault only if its calm stretch has data that move (`sized` in `caf/exp/icu_cases.py`); it stays in the record as a healthy sensor, and `put` stops instead of returning NaN. Alarms whose channels are all usable draw exactly the same cases as before. The VTaC cases and the three VTaC runs of E1 were redone; the old files are kept apart in `data/proc/vtac/bad_unsized_faults/` and `data/proc/e1/bad_vtac_unsized_faults/` and used nowhere. The other warnings of the VTaC runs are by design: missing channels (all-NaN medians in `caf/fields/icu.py` and in B2) and the XQRS beat finder of `wfdb` dividing by zero on flat ECG stretches, where it then finds no beat.
+
 ---
 
 ## 8. Baselines
@@ -912,6 +915,70 @@ Best classic baseline at its own limit: plant B1, wearables B2, ICU B3. VOUCH fa
 - **Exact test, written down on 2026-12-22 before any E1 run** (`caf/exp/e1.py`, `caf/exp/e1_test.py`): per dataset, net right on one broken sensor, medium and large faults, stuck faults left out, **at equal measured false blame equal to the dataset's promise** (DSADS 0.125, REALDISP, VTaC and multi-mode TEP 0.10), computed as in the E0 stop rule. VOUCH: exact version ("every fit agrees"); VTaC: the split version. Against the best of **B1 to B7** at that point (learned ones averaged over their 3 seeds), chosen on the same data, which favours the baselines. Paired, 95% interval from 10,000 resamples of worlds. Multi-mode TEP: a world is a process fault, its net right averaged over the five modes, so 28 worlds are resampled. Wearables are one field: the people of DSADS and of REALDISP are resampled together, each at its own promise. A field passes if the interval is above 0. Shown next to it, and leading the text: net right and false blame at the promised limit.
 - **Settings as in E0:** two large faults per sensor and run, one small, one pair (plant); eight large, one small, one pair (wearables); the published ICU menu as built by `caf/exp/icu_cases.py`. VTaC: the training and validation records give the fit and the limit (split in half in a fixed random order, seed 0), the official test records are the unseen worlds; one decision per true alarm.
 
+**Run card E1** (2026-12-22)
+
+- **Commit and command:** runner and test written down in 2786d93 and 9c822ff before any fresh run; the two bugs found during the run fixed in ce3d958 and in this commit. `caf/exp/e1.py <plant|dsads|realdisp|vtac> <vouch|classic|learned>`, then `caf/exp/e1_test.py` (→ `caf/results/e1/e1.txt`) and `caf/exp/main_tests.py`. Written after the test, description only: `caf/exp/e1_outcomes.py` (→ `caf/results/e1/outcomes.txt`).
+- **Seeds:** learned baselines 0, 1, 2; VTaC split 0; resamples 0.
+- **Time:** about nine hours of machine time, almost all for the learned baselines (25 plant folds of about 32 minutes, two at a time; 17 REALDISP folds of 23 to 31 minutes); VOUCH and B1 to B4 take minutes.
+- **Forecast (written before the run):** a clear lead on the plant and in the ICU; a small lead or a tie on DSADS.
+
+Net right at equal measured false blame = the promise (one broken sensor, medium and large faults, stuck left out; learned baselines: mean of 3 seeds):
+
+| Data (promise) | Unseen worlds | VOUCH | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
+|---|---|---|---|---|---|---|---|---|---|
+| Multi-mode TEP (0.10) | 28 | **0.333** | 0.144 | 0.011 | 0.093 | 0.048 | 0.010 | 0.000 | 0.048 |
+| DSADS (0.125) | 8 | 0.554 | 0.386 | 0.424 | 0.473 | **0.636** | 0.245 | 0.128 | 0.574 |
+| REALDISP (0.10) | 17 | 0.678 | 0.425 | 0.419 | 0.509 | **0.741** | 0.190 | 0.153 | 0.657 |
+| VTaC (0.10) | 71 | **0.504** | 0.410 | 0.084 | 0.465 | 0.484 | – | – | 0.441 |
+
+| Field | VOUCH minus best baseline, 95% interval | One-sided p | Field passes? |
+|---|---|---|---|
+| Plant | +0.189 [+0.039, +0.267] against B1 | 0.0035 | **yes** |
+| Wearables | -0.069 [-0.090, -0.055] against B4 | 1.0000 | no: B4 is better |
+| ICU | +0.020 [-0.126, +0.176] against B4 | 0.4257 | no: a tie |
+
+At the promised limit, VOUCH false blame / net right without stuck: plant 0.057 / 0.241, DSADS 0.000 / 0.236, REALDISP 0.026 / 0.621, VTaC 0.115 / 0.506.
+
+**Pass line met? No.** One field of three passes (the plant). One-sided p of E1 = 0.426 (the second smallest field p), so it cannot hold under Holm whatever E2 and E8 give. **C1 cannot be claimed as written (§0.2).**
+
+- **[FLAG] VTaC false blame 0.115 at a promise of 0.10.** Its interval (0.053 to 0.188) contains 0.10, so the promise is not shown to fail, but the point is above it. E4 must look at it.
+- **[FLAG] On wearables the loss is clear, not a tie:** B4 (regression, remove and re-test) is ahead on both datasets, and at equal false blame, so the limit alone does not explain it.
+
+How the cases end at the promised limit (shares exactly right / nobody named / a healthy sensor named; `caf/results/e1/outcomes.txt`):
+
+| Data | Faults | VOUCH | Best baseline |
+|---|---|---|---|
+| Multi-mode TEP | one broken, all kinds | 0.32 / 0.66 / 0.02 | B1 0.20 / 0.77 / 0.03 |
+| Multi-mode TEP | one broken, loss | 0.97 / 0.00 / 0.02 | B1 0.27 / 0.70 / 0.03 |
+| Multi-mode TEP | two broken, all kinds | 0.00 / 0.48 / 0.02 | B1 0.03 / 0.62 / 0.03 |
+| DSADS | one broken, all kinds | 0.28 / 0.72 / 0.00 | B4 0.44 / 0.56 / 0.00 |
+| DSADS | one broken, bias | 0.52 / 0.48 / 0.00 | B4 0.78 / 0.21 / 0.00 |
+| DSADS | one broken, drift | 0.50 / 0.50 / 0.00 | B4 0.75 / 0.25 / 0.00 |
+| DSADS | two broken, all kinds | 0.06 / 0.56 / 0.00 | B4 0.00 / 0.57 / 0.00 |
+| REALDISP | one broken, all kinds | 0.66 / 0.32 / 0.02 | B4 0.74 / 0.24 / 0.01 |
+| REALDISP | one broken, noise | 0.62 / 0.36 / 0.02 | B4 0.88 / 0.11 / 0.01 |
+| REALDISP | one broken, replay | 0.48 / 0.50 / 0.02 | B4 0.68 / 0.30 / 0.02 |
+| REALDISP | two broken, all kinds | 0.10 / 0.13 / 0.01 | B4 0.00 / 0.26 / 0.01 |
+| VTaC | one broken, all kinds | 0.55 / 0.37 / 0.08 | B4 0.43 / 0.53 / 0.04 |
+| VTaC | one broken, bias | 0.84 / 0.05 / 0.10 | B4 0.10 / 0.86 / 0.04 |
+| VTaC | one broken, drift | 0.90 / 0.02 / 0.08 | B4 0.29 / 0.65 / 0.06 |
+| VTaC | one broken, noise | 0.62 / 0.32 / 0.07 | B4 0.86 / 0.10 / 0.04 |
+| VTaC | two broken, all kinds | 0.37 / 0.18 / 0.05 | B4 0.00 / 0.30 / 0.03 |
+
+- **Where VOUCH wins:** plant loss of signal; ICU bias and drift (the level and peak checks); naming two broken sensors exactly on wearables and in the ICU, which B4 never does (the recheck). On the plant VOUCH names at most one sensor, by the recipe.
+- **Where it loses:** wearable bias, drift, noise and replay, and ICU noise. On DSADS it names nobody far more often than B4 at almost the same false blame: seven training people set a high limit, as forecast, but B4 lives with the same kind of limit. In the ICU it also blames a healthy sensor twice as often as B4.
+
+**Errors found**
+
+| # | What | Found by | Fixed |
+|---|---|---|---|
+| 1 | Mode 4 fault 7 of multi-mode TEP has no usable window; it made four mode-4 fits NaN | A learned baseline crashed | Yes; mode 4 redone for every method (§7.4, §15 row 20) |
+| 2 | VTaC faults sized on a missing or flat calm stretch: 12 test cases carried no real fault | Reading the run-log warnings (§15 rule 20) | Yes; VTaC cases and its three runs redone (§7.4, §15 row 21) |
+
+**Improve:** nothing is changed and rerun on these data (§15 row 4). What the outcomes suggest, to be talked through before any new run: at equal measured false blame B4 is still ahead on wearables, so the loss sits in the score, not only in the limit, and the case for steps 2 to 5 around another detector (E3, with B4 as the detector) is now central; the ICU noise and healthy-blame gap may be what E0 showed in the ICU (wrong blames that come with the alarm itself), not checked yet.
+
+**Next:** stop for review with Pushkar (one stage per go). E2 and E8 wait for his go.
+
 ### E2. Faults we did not make
 
 | Data | Task | What counts as right | What counts as false blame |
@@ -1024,7 +1091,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 | # | Risk | How likely | What we do | If it happens anyway |
 |---|---|---|---|---|
 | 1 | The fresh plant data fall below the bar (development: 0.40 and 0.32 with the exact promise) | Medium | Nothing more to tune after the freeze | Report it. Bias and drift on the plant are weak already |
-| 2 | A classic baseline names as well as we do. **True on development data in two fields:** the lead is +0.011 over PCA in the ICU and +0.052 over regression on wearables, both intervals include 0. At the promised limit B7 is slightly ahead of VOUCH on wearables (0.39 against 0.37) | High | E1 decides on fresh data | The contribution becomes steps 2 to 5 around any detector (E3), plus the promise and the ceiling |
+| 2 | A classic baseline names as well as we do. **True on development data in two fields:** the lead is +0.011 over PCA in the ICU and +0.052 over regression on wearables, both intervals include 0. At the promised limit B7 is slightly ahead of VOUCH on wearables (0.39 against 0.37) | High | **Came true in E1 (22 Dec): B4 ahead on wearables, -0.069 [-0.090, -0.055], a tie in the ICU** | The contribution becomes steps 2 to 5 around any detector (E3), plus the promise and the ceiling |
 | 3 | Too few people for a tight promise in wearables | Certain for DSADS | REALDISP has 17 people | State 0.125 for DSADS; no general claim from it |
 | 4 | The fresh data behave differently | Medium | Freeze, one run, no repairs | Report it. If two fields fail, no main claim |
 | 5 | Real faults look different from added ones | Medium | E2 uses four sets with faults we did not make | Say which kinds are missed |
@@ -1045,7 +1112,7 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 | Stage | Work | Target | Ends with |
 |---|---|---|---|
 | **1. Build and freeze** | See the list below | 24 Dec | The freeze commit, or a stop. **Done 22 Dec: `freeze-1` = 56daa82** |
-| **2. Main runs** | E1, E2, E8 on fresh data | 30 Dec | Main tests decided. **22 Dec: freeze pushed to GitHub; every fresh file opened and checked; pipeline tested on plant mode 1** |
+| **2. Main runs** | E1, E2, E8 on fresh data | 30 Dec | Main tests decided. **22 Dec: freeze pushed to GitHub; every fresh file opened and checked; pipeline tested on plant mode 1. E1 run: no pass (plant only)** |
 | **3. Why and where** | E3, E4, E6, E7; E5 on development data. On 2 January: search again for new papers | 3 Jan | All tables filled |
 | **4. Paper** | Abstract 4 Jan; paper, supplement, code release 11 Jan | 11 Jan | Submission |
 
@@ -1214,6 +1281,7 @@ D:\ijcai\
 | 18 | The plant autoencoder and GDN learned from, and were judged on, the zero-filled hours after a trip, while VOUCH skipped them | Every method skips windows nobody may judge (§8.3, rule 8) |
 | 19 | Windows with a missing IMU were dropped in learning but judged in new runs | One rule for learning, limits and new runs |
 | 20 | A plant world with no usable window (mode 4, fault 7: every run trips within an hour) entered the pooled fit and made it NaN in four folds, silently; found only when a learned baseline crashed on it (E1, after the freeze) | An empty world stops the run; every RuntimeWarning in a run log is read before its results |
+| 21 | ICU faults sized on a calm stretch with no data or a flat line: 12 test cases carried no real fault (VTaC, E1, after the freeze; found by rule 20) | A fault needs a size reference that exists and moves; the builder stops otherwise |
 
 ---
 
@@ -1259,6 +1327,8 @@ D:\ijcai\
 | 2026-12-22 | Stage 2, step 1: file check | `caf\checks\fresh_open.py` | this commit | all fresh data, opened only | 7,034 files open; data rules added to §7.4 (3 HuGaDB and 3 REALDISP files left out, 40 wells in 3W) |
 | 2026-12-22 | Stage 2, step 1: pipeline test | `caf\exp\stage2_smoke.py run --learned` (7 min) | this commit | multi-mode TEP mode 1, not a test mode | Runs end to end for VOUCH and B1 to B7; numbers are not results |
 | 2026-12-22 | E1, bug found and fixed during the run | `e1.py plant learned` crashed on mode 4; checks in this session | this commit | multi-mode TEP mode 4 | Fault 7 of mode 4 has no usable window; it made the mode-4 fits of VOUCH and B1 to B4 NaN in 4 of 5 folds. Fixed (§7.4, §15 mistake 20); mode 4 redone for every method |
+| 2026-12-22 | E1, second bug found and fixed during the run | warnings of `e1_rest2.log` read under rule 20; `icu_cases.py --vtac`, then `e1.py vtac vouch, classic, learned` | this commit | VTaC | 12 of 2,465 test cases had a fault of size NaN or about 0 on a channel without calm data. Fixed (§7.4, §15 mistake 21); VTaC cases and its E1 runs redone |
+| 2026-12-22 | E1 | `e1.py` (all data and methods), `e1_test.py`, `main_tests.py`; `e1_outcomes.py` after the test | this commit | multi-mode TEP modes 2 to 6, DSADS, REALDISP, VTaC, fresh | **No pass**: plant +0.189 [+0.039, +0.267], wearables -0.069 [-0.090, -0.055], ICU +0.020 [-0.126, +0.176]; p(E1) 0.426 |
 
 **Template for a run card** (goes under its experiment in §10):
 
