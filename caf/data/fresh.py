@@ -25,9 +25,10 @@ class Closed(RuntimeError):
     pass
 
 
-def frozen():
-    r = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "freeze-1"], capture_output=True, text=True)
-    return r.returncode == 0 and r.stdout.strip() == "freeze-1"
+def frozen(tag="freeze-1"):
+    """True once the git tag exists. freeze-1: the first fresh sets (plan 7.4); freeze-2: VOUCH-2 and the round-2 fresh sets (plan 7.5)."""
+    r = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", tag], capture_output=True, text=True)
+    return r.returncode == 0 and r.stdout.strip() == tag
 
 
 def allowed(data, name):

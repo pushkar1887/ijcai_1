@@ -651,6 +651,30 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 
 **Found during the E1 run on 2026-12-22, second (a bug in our ICU case builder, found by reading the warnings of the run log under rule 20 of §15, before any E1 score was looked at):** a fault is sized on the patient's own calm stretch (30 to 200 s). Some VTaC channels are present but have no data there (size NaN) or a flat line (size about 0, through a floor of 1e-9), so their "faults" were none. In the test records this hit 2 channels and 12 of 2,465 cases; in the training records 15 channels and 88 cases (CinC, development: 3 channels of 294 true alarms; E0 is not redone, its role was to choose settings). Fix: a channel gets a fault only if its calm stretch has data that move (`sized` in `caf/exp/icu_cases.py`); it stays in the record as a healthy sensor, and `put` stops instead of returning NaN. Alarms whose channels are all usable draw exactly the same cases as before. The VTaC cases and the three VTaC runs of E1 were redone; the old files are kept apart in `data/proc/vtac/bad_unsized_faults/` and `data/proc/e1/bad_vtac_unsized_faults/` and used nowhere. The other warnings of the VTaC runs are by design: missing channels (all-NaN medians in `caf/fields/icu.py` and in B2) and the XQRS beat finder of `wfdb` dividing by zero on flat ECG stretches, where it then finds no beat.
 
+### 7.5 Round 2: three new untouched test sets (written down on 2026-12-23, before anything was opened)
+
+> **In plain words.** After E1 its four datasets were studied case by case to find out why VOUCH lost (§15, rows 22 to 24). Any number a changed method gets on them is now development. VOUCH-2 is built on them and on the old development sets, then tested once on three new sets, one per field, chosen here before anyone looked at them. E1 stays in the paper as it ran.
+
+| | Luo 2020 gait | VitalDB + VitalDB Arrhythmia | UCI hydraulic rig |
+|---|---|---|---|
+| Source | Luo et al., Sci Data 2020; figshare 11980971, raw text files, CC0, 2.0 GB | Waveforms: Lee et al., Sci Data 2022, CC BY 4.0, api.vitaldb.net. Rhythm labels: Eun et al., PhysioNet 2026, open access | Helwig, Pignanelli & Schütze 2015; UCI 447, CC BY 4.0, 73 MB |
+| Real world changes | 9 walking surfaces: stairs, slopes, banked paths, grass, cobblestone | Rhythm changes labelled by at least two anaesthesiologists | Component changes: valve, pump leak, accumulator, cooler (one at a time, 193 changes) |
+| Sensor faults | Added, wearable menu of §7.3 | Added, ICU menu of §7.3 | Added, general menu of §7.3 |
+| World | Person (30) | Surgical case with a kept rhythm onset | One combination of cooler, accumulator and pump (36) |
+| Run | 48 windows (two minutes): the person's trials in order, each cut to whole windows, so no window spans two trials | One event: 300 s, onset at 290 s | A contiguous piece of the world's cycles of at least 20 cycles, cut into runs of at most 50 |
+| Window | 2.56 s (256 samples) | The 16 s before 300 s, as VTaC | One 60 s cycle, every sensor averaged to 1 Hz |
+| Sensors | 6 IMUs: trunk, wrist, both thighs, both shanks | 4: ECG II, ECG V5, arterial pressure, finger pulse | 14: PS1 to PS6, EPS1, FS1, FS2, TS1 to TS4, VS1 (the computed CE, CP, SE are left out) |
+| Boundary sensors | none | none | none |
+| Test split | 10 folds of 3 people (person i of the id order in fold i mod 10); 27 people learn | Cases with an event in a fixed random order (seed 0): 60% training, 15% validation (together they give fit and limit, split in half as for VTaC), 25% test | 6 folds over the 36 worlds in recording order, every sixth; 30 worlds learn |
+| Promise | 0.10 | 0.10 | 0.10 |
+| Bench | As DSADS (§7.4): eight large faults per sensor and run, one small, one pair | As VTaC (§7.4) | As multi-mode TEP: sensor faults start at cycle 10, 20 or 30 of a run where the run is long enough, horizon 8 cycles, drift T = 8 cycles; two large faults per sensor and run, one small, one pair |
+
+- **VitalDB events.** Onset = a beat labelled atrial fibrillation, ventricular or supraventricular tachyarrhythmia, patterned ventricular or atrial ectopy, sinus node dysfunction, wandering atrial pacemaker or AV block, whose previous labelled beat is more than 10 s earlier or carries another rhythm. Kept: at least 300 s after the recording starts and 600 s after the previous kept onset, the first two per case. Waveforms at 500 Hz, resampled to 250 Hz (`resample_poly`).
+- **What may be opened before the tag `freeze-2`:** label files (rhythm annotations; `profile.txt`), file names, documentation, and one example each (Luo: participant 1, calibration trial, trunk; hydraulic: the first two lines of `PS1.txt`; VitalDB: one event). Loaders `caf/data/luo.py`, `caf/data/vitaldb.py`, `caf/data/hydraulic.py` refuse everything else until `freeze-2` exists. Downloads and loaders were prepared by subagents under these rules; their reports are in the run log.
+- **Why these three** (search of 2026-12-23): the most independent worlds among the open candidates that have at least three related sensors. RealWorld HAR, UP-Fall and DAMADICS state no licence; MGH/MF has no finger pulse; VitalDB has exactly the four VTaC channels; the hydraulic rig is real equipment.
+- **[FLAG] Limits to say in the paper.** VitalDB patients are under anaesthesia, not in intensive care: the field is bedside monitoring. The hydraulic rig is one machine whose conditions follow a fixed order (cooler outermost), so its worlds are less exchangeable than people, and slow warm-up is mixed with condition; its promise is checked, not assumed (E4).
+- **Development data from now on:** PAMAP2, CinC 2015, TEP, and the four E1 sets (DSADS, REALDISP, VTaC, multi-mode TEP).
+
 ---
 
 ## 8. Baselines

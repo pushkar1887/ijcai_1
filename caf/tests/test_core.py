@@ -220,3 +220,60 @@ def test_imu_batch_skips_windows_with_a_missing_imu_everywhere():
     sd13 = I.sd.copy()
     I.reference([1, 2, 3])
     assert sd13[1, 0] < I.sd[1, 0]
+
+
+def test_a_feature_that_never_moved_gets_its_resolution_as_sd():
+    """Found after E1 (DSADS): a share-of-samples check that was 0 in every training window got SD 1e-9, so one healthy sample at the device's
+    range gave a joint error of about 1e8 and set the limit. Now the SD is at least the feature's resolution, and nothing else changes."""
+    from caf.fields.linear import floored
+    sd = np.array([0.0, 2.0, 3.0, 0.0, 1e-12, 4.0])
+    types = np.array([0, 1, 1, 2, 2, 2])
+    res = np.array([0.5, 0, 0, 0, 0, 0])
+    out = floored(sd, types, res)
+    assert out[0] == 0.5 and out[1] == 2.0 and out[2] == 3.0 and out[5] == 4.0       # resolution; a feature that moves keeps its SD
+    assert np.allclose(out[3:5], 1e-3 * np.median([1e-12, 4.0]))                     # else 1e-3 of the median positive SD of its type
+    assert floored(np.zeros(3), np.zeros(3, int))[0] == 1.0                          # nothing moves anywhere: unit SD, never 1e-9
+
+
+def test_one_rail_sample_in_a_new_world_is_not_a_million_sds():
+    """Joint relation and pooled baselines on a field whose inside check never moved in training."""
+    from caf.baselines import classic
+    g = np.random.default_rng(3)
+    data = toy(g, 6)
+    for d in data.values():                                                 # one inside check per sensor, 0 in every training window
+        d["own"] = {"inside": np.zeros(d["ok"].shape + (5, 1))}
+    i = np.arange(5)[:, None]
+    fd = Linear(data, 5, [i], [i], npart=3, kinds=("between", "inside", "joint"), floor={"inside": 0.02}, center=True)
+    fd.res = {"inside": np.array([10 / 64])}                                # a share times 10 over 64 samples
+    mod = fd.fit(range(6))
+    assert np.allclose(mod[2][1][5:], 10 / 64)
+    new = toy(g, 1, worlds=[9])[9]
+    new["own"] = {"inside": np.zeros(new["ok"].shape + (5, 1))}
+    new["own"]["inside"][0, 3, 2] = 10 / 64                                 # one sample at the range on sensor 2
+    j = fd.errors(mod, new)["joint"]
+    assert np.isfinite(j).all() and np.abs(j).max() < 50
+    mu, sd, Z, w = classic.pooled(fd, range(6))
+    assert sd.min() >= 1e-3 and np.allclose(sd[5:], 10 / 64)
+    b4 = classic.Reconstruct("reg")
+    m = b4.fit(fd, range(6))
+    assert np.abs(b4.score(fd, m, new)).max() < 50
+
+
+def test_icu_level_is_missing_when_the_calm_stretch_is_gaps():
+    """Found after E1 (VTaC): a calm stretch of gaps is filled with the median, so it is flat; its SD 1e-9 gave levels up to 8e10.
+    Now level and peak are missing there, by the same 20% rule as the other inside numbers; a sound channel is unchanged."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "exp"))
+    import icu_cases as c
+    g = np.random.default_rng(8)
+    t = np.arange(300 * c.FS) / c.FS
+    x = np.sin(2 * np.pi * 1.2 * t) + 0.05 * g.standard_normal(len(t))
+    gap = x.copy()
+    gap[25 * c.FS: 205 * c.FS] = np.nan                                     # the whole calm stretch (30 to 200 s) is missing
+    half = x.copy()
+    half[30 * c.FS: 120 * c.FS] = np.nan                                    # half of it is missing
+    a, b, h = (c.checks(c.s.channel(v, 3, 240.0), (284.0, 300.0), 3) for v in (x, gap, half))
+    assert np.isfinite(a[5:7]).all() and abs(a[5]) < 0.2
+    assert np.isnan(b[5:7]).all() and np.isnan(h[5:7]).all()
+    assert np.allclose(a[:5], b[:5], equal_nan=True)                        # the five old numbers do not change

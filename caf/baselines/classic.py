@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from caf.fields.linear import floored
+
 
 def pooled(fd, worlds):
     """Features of all healthy training windows, every world with the same total weight."""
@@ -18,7 +20,8 @@ def pooled(fd, worlds):
         w.append(np.full(len(x), 1 / max(len(x), 1)))
     X, w = np.concatenate(X), np.concatenate(w)
     mu = np.nansum(X * w[:, None], 0) / np.maximum((np.isfinite(X) * w[:, None]).sum(0), 1e-12)
-    sd = np.sqrt(np.nansum((X - mu) ** 2 * w[:, None], 0) / np.maximum((np.isfinite(X) * w[:, None]).sum(0), 1e-12)) + 1e-9
+    sd = np.sqrt(np.nansum((X - mu) ** 2 * w[:, None], 0) / np.maximum((np.isfinite(X) * w[:, None]).sum(0), 1e-12))
+    sd = floored(sd, fd.col_types, getattr(fd, "col_res", None))           # the same smallest SD as VOUCH's joint relation (was + 1e-9)
     return mu, sd, np.nan_to_num((X - mu) / sd), w / w.sum()
 
 

@@ -43,6 +43,14 @@ def features(W, fs, full):
     return f, ins, miss <= 0.2
 
 
+def resolution(L):
+    """Smallest step of each inside check for a window of L samples: the two shares of samples (at the window's extremes, at the device's
+    range, the latter times 10) move by one sample at a time; the others are continuous (0 = not known)."""
+    res = np.zeros(len(CHECKS))
+    res[CHECKS.index("flat_top")], res[CHECKS.index("range")] = 1 / L, 10 / L
+    return {"inside": res}
+
+
 class Imu:
     """People's raw streams X[p] = (T, M, 6) in m/s2 and rad/s."""
 
@@ -101,6 +109,7 @@ class Imu:
         idx = np.arange(self.M * NF).reshape(self.M, NF)
         fd = Linear(data, self.M, [idx], [idx], (), npart, kinds, floor={"between": 1e-6, "inside": 0.02}, center=self.center)
         fd.spw, fd.skip, fd.raw_owner = self.L // max(1, self.L // 32), 0, np.repeat(np.arange(self.M), 6)
+        fd.res = resolution(self.L)
         return fd
 
 

@@ -36,6 +36,11 @@ class Options:
     kinds: tuple | None = None                                              # None = all kinds of the field
     boundary: bool = True
     q: float = 0.95                                                         # quantile over worlds for scales, gate and channel scales
+    # VOUCH-2 (round 2, 2026-12-23). The defaults keep the frozen method of freeze-1 exactly.
+    shape: str = "world"                                                    # "window": scales, gate, channel scales and prices from all healthy
+    qw: float = 0.99                                                        #   windows of the left-out worlds pooled (every world the same weight), at qw
+    combine: str = "max"                                                    # "fisher": parts add their evidence -log(tail) instead of the largest one
+    price: bool = False                                                     # a set of two or more must leave clearly less than the best single sensor
 
 
 # ---------------------------------------------------------------------------------------------- step 3
@@ -75,6 +80,19 @@ class Part:
     sets: list                                                              # [(members (n_sets, size), U)], smallest sets first
     tau: float = np.inf
     g: float = 1.0
+    drop: float = 0.0                                                       # price of a bigger set (opt.price)
+    cal: list | None = None                                                 # healthy tail per sensor (opt.combine == "fisher")
+
+    def evidence(self, b):
+        """-log of the share of healthy windows (every world the same weight) whose raw score reaches b, per sensor; exponential beyond the
+        healthy 95% point (peaks over a threshold, Balkema & de Haan 1974), so a fault far outside the healthy range keeps growing."""
+        out = np.zeros(b.shape)
+        for m, (v, tail, u, pex, beta) in enumerate(self.cal):
+            x = b[:, m]
+            emp = tail[np.minimum(np.searchsorted(v, x, side="left"), len(v) - 1)]
+            far = pex * np.exp(-np.maximum(x - u, 0.0) / beta)
+            out[:, m] = np.where(x <= 0, 0.0, -np.log(np.where(x > u, far, np.maximum(emp, pex))))
+        return out
 
     def raw(self, q, opt):
         """(W, M) score per sensor for scaled errors q (W, P): only the set that explains best can score.
@@ -92,6 +110,9 @@ class Part:
             b = (nxt - e) / (1 + e) if opt.contrast else nxt / (1 + e)
             tight = e <= self.tau if opt.gate else np.ones(len(e), bool)
             good = tight | (e <= opt.clear * nxt) if opt.gate else tight
+            if opt.price and mem.shape[1] > 1:                              # a second sensor must earn its place
+                paid = left[rows] - e >= self.drop
+                tight, good = tight & paid, good & paid
             new = np.arange(len(rows)) < len(todo)                          # windows nobody has been named in yet
             take = np.where(new, good, tight)
             r, c = np.repeat(rows[take], mem.shape[1]), mem[i[take]].ravel()
@@ -132,20 +153,60 @@ def channels(fd, opt):
     return [(k, n) for k in (opt.kinds or fd.kinds) for n in opt.windows]
 
 
+def pooled_quantile(vals, q):
+    """Quantile of the healthy windows of all worlds pooled, every world with the same total weight. vals: one 1-D array per world."""
+    v = [x[np.isfinite(x)] for x in (np.asarray(a, float).ravel() for a in vals)]
+    v = [x for x in v if len(x)]
+    if not v:
+        return np.nan
+    x, w = np.concatenate(v), np.concatenate([np.full(len(a), 1 / len(a)) for a in v])
+    o = np.argsort(x, kind="stable")
+    c = np.cumsum(w[o]) / w.sum()
+    return float(x[o][min(np.searchsorted(c, q), len(x) - 1)])
+
+
+def healthy_tail(vals, u_q=0.95):
+    """Tail of the healthy raw scores of one sensor (one array per world, every world the same weight): sorted values, share of healthy
+    windows at or above each, threshold u, share above u, mean excess above u."""
+    v = [np.asarray(a, float).ravel() for a in vals if len(a)]
+    if not v:
+        return np.array([0.0]), np.array([1.0]), 0.0, 1.0, G_MIN
+    x, w = np.concatenate(v), np.concatenate([np.full(len(a), 1 / len(a)) for a in v])
+    o = np.argsort(x, kind="stable")
+    x, w = x[o], w[o] / w.sum()
+    tail = np.cumsum(w[::-1])[::-1]
+    u = pooled_quantile(v, u_q)
+    above = x > u
+    pex = max(float(w[above].sum()), 1 / (len(x) + 1))
+    beta = float(np.average(x[above] - u, weights=w[above])) if above.any() else G_MIN
+    return x, tail, u, pex, max(beta, 1e-6)
+
+
 def learn(fd, model, E, opt):
-    """Scales, gate and channel scales from E = [{kind: errors of one world under a fit that never saw it}]. Symmetric in the worlds."""
+    """Scales, gate and channel scales from E = [{kind: errors of one world under a fit that never saw it}]. Symmetric in the worlds.
+    opt.shape "world": each from the worst window of each world, then the q-quantile over worlds (frozen method). "window": from all healthy
+    windows pooled at qw, every world the same weight, so one person's worst window no longer sets the shape of the score (round 2)."""
     S, parts = fd.patterns(model), []
+    win = opt.shape == "window"
     for kind, n in channels(fd, opt):
         X = [prepare(e[kind], n, kind in fd.onesided) for e in E]
+        ok = [np.isfinite(x).any(-1).ravel() for x in X]                    # windows that exist
         with np.errstate(all="ignore"):
             pk = np.array([np.nanmax(np.where(np.isfinite(x), np.abs(x), -np.inf), (0, 1)) for x in X])
         pk = np.where(np.isfinite(pk), pk, np.nan)
         seen = np.isfinite(pk).sum(0) >= max(2, len(X) // 4)                # a relation hardly any world can show has no say
-        s = np.where(seen, np.nanquantile(np.where(seen, pk, 0.0), opt.q, axis=0), np.inf) + fd.floor.get(kind, 1e-9)
-        if kind in getattr(fd, "common", ()):                               # one scale: the length of the whole error vector in the worst window
+        if win:
+            s = np.array([pooled_quantile([np.abs(x[..., j]) for x in X], opt.qw) if seen[j] else np.inf for j in range(len(seen))])
+            s = np.where(np.isfinite(s), s, np.inf) + fd.floor.get(kind, 1e-9)
+        else:
+            s = np.where(seen, np.nanquantile(np.where(seen, pk, 0.0), opt.q, axis=0), np.inf) + fd.floor.get(kind, 1e-9)
+        if kind in getattr(fd, "common", ()):                               # one scale: the length of the whole error vector
             with np.errstate(all="ignore"):
-                v = [np.nanmax(np.sqrt((x ** 2).sum(-1))) if np.isfinite(x).all(-1).any() else 0.0 for x in X]
-            s = np.full(len(s), float(np.quantile(v, opt.q)) + 1e-9)
+                if win:
+                    s = np.full(len(s), pooled_quantile([np.sqrt((x ** 2).sum(-1))[np.isfinite(x).all(-1)] for x in X], opt.qw) + 1e-9)
+                else:                                                       # in the worst window
+                    v = [np.nanmax(np.sqrt((x ** 2).sum(-1))) if np.isfinite(x).all(-1).any() else 0.0 for x in X]
+                    s = np.full(len(s), float(np.quantile(v, opt.q)) + 1e-9)
         pat = np.where(np.isfinite(s)[None, :, None], S[kind] / s[None, :, None], 0.0)
         sets = []
         for size in range(1, opt.smax + 1):
@@ -155,8 +216,18 @@ def learn(fd, model, E, opt):
         p = Part(kind, n, s, may, sets)
         Z = [scaled(x, s) for x in X]
         if opt.gate:
-            p.tau = float(np.quantile([best_set(z, sets[0][1], fd.M)[1].max() for z in Z], opt.q))
-        p.g = max(float(np.quantile([p.raw(z, opt)[0].max() for z in Z], opt.q)), G_MIN)
+            e1 = [best_set(z, sets[0][1], fd.M)[1] for z in Z]
+            p.tau = pooled_quantile([e[o] for e, o in zip(e1, ok)], opt.qw) if win else float(np.quantile([e.max() for e in e1], opt.q))
+            if opt.price and len(sets) > 1:                                 # how much a pair leaves less than a single sensor, in healthy windows
+                d = [(e - best_set(z, sets[1][1], len(sets[1][0]))[1])[o] for e, z, o in zip(e1, Z, ok)]
+                p.drop = max(pooled_quantile(d, opt.qw), 0.0)
+        R = [p.raw(z, opt)[0] for z in Z]
+        if win:
+            p.g = max(pooled_quantile([r.max(1)[o] for r, o in zip(R, ok)], opt.qw), G_MIN)
+        else:
+            p.g = max(float(np.quantile([r.max() for r in R], opt.q)), G_MIN)
+        if opt.combine == "fisher":
+            p.cal = [healthy_tail([r[o, m] for r, o in zip(R, ok)]) for m in range(fd.M)]
         parts.append(p)
     return parts
 
@@ -178,8 +249,13 @@ class Fit:
         for p in self.parts:
             x = prepare(R[p.kind], p.n, p.kind in self.fd.onesided)
             z = scaled(x, p.s)
-            b = (p.raw(z, self.opt)[0] / p.g).reshape(*x.shape[:2], -1)
-            B = b if B is None else np.maximum(B, b)
+            r = p.raw(z, self.opt)[0]
+            if self.opt.combine == "fisher":                                # evidence adds up over the parts (Fisher 1932)
+                b = p.evidence(r).reshape(*x.shape[:2], -1)
+                B = b if B is None else B + b
+            else:
+                b = (r / p.g).reshape(*x.shape[:2], -1)
+                B = b if B is None else np.maximum(B, b)
             if detail:
                 m = np.abs(z).max(1).reshape(x.shape[:2])
                 big = m if big is None else np.maximum(big, m)

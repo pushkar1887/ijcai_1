@@ -326,6 +326,7 @@ class HugadbBench:
         fd = Linear(data, self.M, [idx], [idx], (), 4, ("between", "inside", "joint"), floor={"between": 1e-6, "inside": 0.02}, center=True)
         k = max(1, self.L // 32)
         fd.spw, fd.skip, fd.raw_owner = self.L // k, 0, np.repeat(np.arange(self.M), 6)
+        fd.res = self.imu.resolution(self.L)
         return fd
 
     def tests(self, k):

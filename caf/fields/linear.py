@@ -10,6 +10,28 @@ from __future__ import annotations
 import numpy as np
 
 
+def witnesses(G, target, ban, npart, nrel, owner_of=None):
+    """nrel relations per target, each from partners that the earlier ones did not use (round 2, I5): a broken sensor breaks all of its
+    relations, a real change usually only some (structured residuals, Gertler & Singer 1990). A relation that finds no partner is left out.
+    owner_of (c,): sensor of every input; with it, a used partner's whole sensor is banned from the later relations."""
+    out, ban, J = [], ban.copy(), len(target)
+    for r in range(nrel):
+        D = few(G, target, ban, npart)
+        used = D[:, :-1] != 0
+        used[np.arange(J), target] = False                                  # the target itself is no partner
+        if r:
+            if not used.any():
+                break
+            out.append(D[used.any(1)])
+        else:
+            out.append(D)
+        if owner_of is not None:                                            # a used partner's whole sensor is out of the later relations;
+            S = owner_of[:, None] == np.arange(max(owner_of.max(), 0) + 1)[None]    # inputs of no sensor (-1: commands) can always serve
+            used = (used.astype(float) @ S.astype(float) > 0) @ S.T.astype(float) > 0
+        ban = ban | used
+    return np.concatenate(out)
+
+
 def few(G, target, ban, npart, ridge=1e-6):
     """Each target column predicted from at most npart other inputs, greedy on the pooled second moments G (C, C), constant last.
     Returns D (targets, C): error = row @ D.T."""
@@ -33,6 +55,25 @@ def few(G, target, ban, npart, ridge=1e-6):
         D[a, S] = -np.linalg.solve(G[np.ix_(S, S)] + ridge * np.eye(len(S)), G[S, target[a]])
         D[a, target[a]] += 1.0
     return D
+
+
+def floored(sd, types, res=None, rel=1e-3):
+    """Smallest allowed SD per feature, for every method that divides by one (found after E1: a feature that never moved in the training
+    worlds got SD 1e-9, so one healthy reading became 1e8 SDs and set the limit). Floor = the feature's resolution where it is known (a share
+    of samples moves in steps of one sample), else rel times the median SD of its type (the same reading or check on the other sensors), else
+    of all features. A feature that moves more than its floor keeps its SD exactly."""
+    sd = np.nan_to_num(np.asarray(sd, float))
+    types = np.asarray(types)
+    pos = sd[sd > 0]
+    fl = np.full(sd.shape, rel * np.median(pos) if len(pos) else 1.0)
+    for t in np.unique(types):
+        i = types == t
+        p = sd[i][sd[i] > 0]
+        if len(p):
+            fl[i] = rel * np.median(p)
+    if res is not None:
+        fl = np.maximum(fl, res)
+    return np.maximum(sd, fl)
 
 
 def root_inverse(S, ridge=1e-3):
@@ -82,14 +123,22 @@ class Linear:
             ban = self.own[b]
             if self.copy:
                 ban = ban | np.min([self.copy[w][b] for w in W], 0)
-            D.append(few(sum(self.G[w][b] for w in W) / len(W), self.target[b].ravel(), ban, self.npart))
+            G = sum(self.G[w][b] for w in W) / len(W)
+            nrel = getattr(self, "nrel", 1)                                 # round 2 (I5); 1 = the frozen method
+            if nrel == 1:
+                D.append(few(G, self.target[b].ravel(), ban, self.npart))
+            else:
+                own = np.full(G.shape[0] - 1, -1)
+                for m, c in enumerate(self.cols[b]):
+                    own[c] = m
+                D.append(witnesses(G, self.target[b].ravel(), ban, self.npart, nrel, own))
         mid = None if self.center is None else {k: np.median([self.center[w][k] for w in W], 0) for k in self.center[W[0]]}
         joint = None
         if self.J:
             G = sum(self.J[w] for w in W) / len(W)
             mu = G[-1, :-1]
             S = G[:-1, :-1] - np.outer(mu, mu)
-            sd = np.sqrt(np.diag(S)) + 1e-9
+            sd = floored(np.sqrt(np.maximum(np.diag(S), 0)), self.col_types, self.col_res)
             joint = mu, sd, root_inverse(S / np.outer(sd, sd))
         return D, mid, joint
 
@@ -142,3 +191,24 @@ class Linear:
     def flat(self, d):
         x = [a[..., t.ravel()] for a, t in zip(d["A"], self.target)] + [d["own"][k].reshape(*d["ok"].shape, -1) for k in self.flat_kinds]
         return np.where(d["ok"][..., None], np.concatenate(x, -1), np.nan)
+
+    @property
+    def col_types(self):
+        """Type of every flat feature: the same reading or check on every sensor shares one type (columns are sensor after sensor)."""
+        d, out, at = next(iter(self.data.values())), [], 0
+        for t in self.target:
+            out.append(at + np.tile(np.arange(t.shape[1]), self.M))
+            at += t.shape[1]
+        for k in self.flat_kinds:
+            q = d["own"][k].shape[-1]
+            out.append(at + np.tile(np.arange(q), self.M))
+            at += q
+        return np.concatenate(out)
+
+    @property
+    def col_res(self):
+        """Resolution of every flat feature where the field states one (self.res = {kind: (q,)}), else 0."""
+        d, res = next(iter(self.data.values())), getattr(self, "res", {}) or {}
+        out = [np.zeros(t.size) for t in self.target]
+        out += [np.tile(np.asarray(res.get(k, np.zeros(d["own"][k].shape[-1])), float), self.M) for k in self.flat_kinds]
+        return np.concatenate(out)

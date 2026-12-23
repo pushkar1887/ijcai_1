@@ -88,7 +88,11 @@ def checks(d, win, c):
     if np.isnan(v).all():
         return np.r_[v, np.nan, np.nan, np.full(len(QUALITY), np.nan)]
     r = d["x"][int(s.CALM[0] * FS): int(s.CALM[1] * FS)]
-    x, mid, sd = d["x"][int(win[0] * FS): int(win[1] * FS)], np.median(r), max(float(np.std(r)), 1e-9)
+    if not sized(d["x"]) or d["nan"][int(s.CALM[0] * FS): int(s.CALM[1] * FS)].mean() > 0.2:
+        # found after E1: a calm stretch of gaps (filled with the median, so flat) gave SD 1e-9 and levels up to 8e10. Now missing, by the
+        # 20% rule that every other inside number already follows.
+        return np.r_[v, np.nan, np.nan, quality(d, win, c)]
+    x, mid, sd = d["x"][int(win[0] * FS): int(win[1] * FS)], np.median(r), float(np.std(r))       # a gap in the calm stretch: missing, as before
     return np.r_[v, (np.median(x) - mid) / sd, np.log(np.abs(x - np.median(x)).max() / sd + 1e-6), quality(d, win, c)]
 
 

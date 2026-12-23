@@ -90,6 +90,7 @@ class Icu:
     # ---- what the baselines and the joint relation see: beat rate and inside checks, signed, against the patient's calm stretch.
     # The quality indices stay out: in E0 they helped no method (caf/results/e0/icu_u1.txt), and only their own kind uses them.
     owner = np.repeat(np.arange(4), 1 + NIN)
+    col_types, col_res = np.tile(np.arange(1 + NIN), 4), None                # the same number on every channel shares one type (linear.floored)
 
     @staticmethod
     def flat(b):
