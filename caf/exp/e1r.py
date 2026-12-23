@@ -43,7 +43,8 @@ def get(data, raw):
             _B[key] = fold_imu_bench(imu.fresh("luo", raw), FOLDS["luo"], reps=8)
         elif data == "vitaldb":
             from caf.bench_fresh import VtacBench
-            _B[key] = VtacBench(R=pickle.loads((ROOT / "data" / "proc" / "vitaldb" / "e1r_cases.pkl").read_bytes()))     # our own cache
+            R = pickle.loads((ROOT / "data" / "proc" / "vitaldb" / "e1r_cases.pkl").read_bytes())                        # our own cache
+            _B[key] = VtacBench(R=[r for r in R if r["have"]])              # plan 7.5: the one event that could not be fetched is left out
         else:
             from caf.bench_hyd import HydBench
             _B[key] = HydBench()
