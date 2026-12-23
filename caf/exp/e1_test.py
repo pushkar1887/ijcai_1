@@ -20,6 +20,7 @@ from caf import bench  # noqa: E402
 KEEP, OUT, B = ROOT / "data" / "proc" / "e1", ROOT / "caf" / "results" / "e1" / "e1.txt", 10000
 ALPHA = {"plant": 0.10, "dsads": 0.125, "realdisp": 0.10, "vtac": 0.10}
 FIELD = {"plant": ("plant",), "wearables": ("dsads", "realdisp"), "icu": ("vtac",)}
+SPLIT = {"vtac"}                                                            # ICU sets: the split version of VOUCH
 
 
 def load(data, what):
@@ -48,7 +49,7 @@ def at_equal(F, N, i, at):
 def methods(data):
     """{name: [(stacked outcomes, key), ...]} for VOUCH (exact; VTaC split) and every baseline; learned ones as a list of their seeds."""
     v, c, l = load(data, "vouch"), load(data, "classic"), load(data, "learned")
-    out = {"VOUCH": [(v, ("VOUCH", "one" if data == "vtac" else "all"))]}
+    out = {"VOUCH": [(v, ("VOUCH", "one" if data in SPLIT else "all"))]}
     for o in (c, l):
         if o is None:
             continue

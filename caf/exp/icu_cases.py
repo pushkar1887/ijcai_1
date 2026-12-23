@@ -110,6 +110,16 @@ def vtac_record(job):
     return out
 
 
+def vitaldb_record(job):
+    """One VitalDB rhythm onset (round 2, plan 7.5; after freeze-2): the same steps as for VTaC; the onset sits at 290 s, so the window before
+    300 s holds 6 s before it and 10 s after it. Every event is a real change of the patient."""
+    from caf.data import vitaldb
+    rec, event, split = job
+    out = build(vitaldb.vitaldb(rec, event), event, True, "e1r" + event, whens=("alarm",))
+    out.update(record=rec, event=event, split=split, true=True)
+    return out
+
+
 def build(X, name, true, key, whens=("alarm", "calm")):
     """X: the four raw channels (None where missing), 250 Hz, the alarm at 300 s."""
     g = np.random.default_rng(zlib.crc32(key.encode()))
@@ -152,7 +162,22 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--vtac", action="store_true", help="fresh data, after the freeze -> data/proc/vtac/e1_cases.pkl")
     ap.add_argument("--all", action="store_true", help="with --vtac: faults on false alarms too, for E8 -> data/proc/vtac/e8_cases.pkl")
+    ap.add_argument("--vitaldb", action="store_true", help="round-2 test set, after freeze-2 -> data/proc/vitaldb/e1r_cases.pkl")
     ar = ap.parse_args()
+    if ar.vitaldb:
+        from caf.data import fresh, vitaldb
+        if not fresh.frozen("freeze-2"):
+            raise SystemExit("no tag freeze-2")
+        J = [(r["record"], r["event"], r["split"]) for r in vitaldb.vitaldb_index()]
+        J = J[: ar.limit] if ar.limit else J
+        t0 = time.time()
+        with ProcessPoolExecutor(ar.workers, initializer=_init) as ex:
+            R = list(ex.map(vitaldb_record, J, chunksize=4))
+        p = ROOT / "data" / "proc" / "vitaldb" / ("e1r_cases_smoke.pkl" if ar.limit else "e1r_cases.pkl")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(pickle.dumps(R))
+        print(f"{len(R)} events, {sum(len(r['cases']) for r in R)} cases, {time.time() - t0:.0f} s -> {p}")
+        raise SystemExit
     if ar.vtac:
         from caf.data import fresh
         if not fresh.frozen():

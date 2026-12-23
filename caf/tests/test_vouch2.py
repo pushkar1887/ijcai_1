@@ -94,3 +94,49 @@ def test_three_witnesses_still_name_the_broken_sensor():
     assert fd.patterns(v.one.model)["between"].shape[1] > 8                 # more than one relation per sensor
     i_, nm = core.first_blame(v.score(broken(data[11], 5, 6.0), "all"), v.cut(.2, "all"), np.zeros(4, int), 12)
     assert (i_ >= 0).all() and nm[:, 5].all() and nm.sum() == 4
+
+
+def test_fold_imu_bench_stacks_test_people_and_points_cases_at_their_runs():
+    from caf.bench_fresh import fold_imu_bench
+    from caf.fields.imu import BLOCK, Imu
+    g = np.random.default_rng(7)
+    L = 256
+    X = {}
+    for p in range(1, 7):
+        t = np.arange((2 + p % 2) * BLOCK * L) / 100
+        a = np.stack([9.81 + 0 * t, np.sin(t), np.cos(t)], 1)[:, None] + .05 * g.standard_normal((len(t), 3, 3)).transpose(0, 2, 1)[:, :, :3]
+        w = .1 * g.standard_normal((len(t), 3, 3))
+        X[p] = np.concatenate([a, w], -1).astype(float)                    # (T, 3 IMUs, 6)
+    B = fold_imu_bench(Imu(X, 100), 3, reps=1)
+    tr, te = B.worlds(1)
+    assert te == [2, 5] and sorted(tr) == [1, 3, 4, 6]
+    b, world = B.clean(1)
+    assert b["ok"].shape[0] == len(world) == B.I.runs(2) + B.I.runs(5) and (world[: B.I.runs(2)] == 2).all()
+    for c in B.cases(1):
+        r = np.asarray(c["run"])
+        assert r.max() < len(world) and set(world[r]) <= {2, 5}
+
+
+def test_evidence_stays_finite_far_outside_the_healthy_range():
+    """Found in the first development sweep: exp() of a large excess underflowed to 0, so the evidence was infinite (log of 0)."""
+    import warnings
+    cal = core.healthy_tail([np.r_[np.zeros(50), np.linspace(0, 1, 50)]])
+    p = core.Part("x", 1, np.ones(1), np.ones(1, bool), [], cal=[cal])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        e = p.evidence(np.array([[1e3], [1e6]]))[:, 0]
+    assert np.isfinite(e).all() and e[1] > e[0]
+
+
+def test_witnesses_give_the_same_relations_for_every_set_of_worlds():
+    """Found in the first I5 sweep: a later relation without a partner was dropped, so fits on different worlds had different numbers of
+    relations and the left-out errors could not be stacked. Now always nrel rows per target."""
+    g = np.random.default_rng(8)
+    data = toy(g, 6, M=3)
+    i = np.arange(3)[:, None]
+    fd = Linear(data, 3, [i], [i], npart=2)
+    fd.nrel = 3
+    shapes = {fd.fit(W)[0][0].shape for W in ([0, 1, 2], [3, 4, 5], [0, 5])}
+    assert shapes == {(9, 4)}
+    v = core.Vouch(fd, range(6), V2)
+    assert np.isfinite(v.limit(.2))

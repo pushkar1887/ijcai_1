@@ -17,7 +17,7 @@ import e1_test as t  # noqa: E402
 
 DEV, E1, OUT = ROOT / "data" / "proc" / "dev2", ROOT / "data" / "proc" / "e1", ROOT / "caf" / "results" / "dev2" / "dev2.txt"
 ALPHA = {"pamap2": .125, "tep": .125, "cinc": .125, "dsads": .125, "realdisp": .10, "vtac": .10, "plant": .10}
-SETS, NB = ("s1", "s2", "s3", "joint"), 2000
+SETS, NB = ("s1", "s2", "s3", "joint", "s4"), 2000
 
 
 def stack(folder, data, what):
@@ -28,7 +28,10 @@ def stack(folder, data, what):
 def methods(data):
     """{name: [(outcomes, key)]}: VOUCH variants first, then baselines (learned ones as a list of seeds)."""
     out, ref = {}, None
+    n = {s: len(list(DEV.glob(f"{data}_{s}_*_*.pkl"))) for s in SETS}
     for s in SETS:
+        if n[s] < max(n.values()):                                          # a set still running is not scored
+            continue
         o = stack(DEV, data, s)
         if o is None:
             continue

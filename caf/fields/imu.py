@@ -128,4 +128,7 @@ def fresh(name, raw=False):
         return Imu({p: f.dsads(p)[0] for p in f.DSADS["people"]}, f.DSADS["fs"], [(g * G0, np.deg2rad(1200)) for g in f.DSADS["acc_range_g"]], raw=raw)
     if name == "realdisp":
         return Imu({p: f.realdisp(f"subject{p}_ideal.log")[0] for p in range(1, 18)}, f.REALDISP["fs"], (16 * G0, np.deg2rad(1200)), raw=raw)
+    if name == "luo":                                                       # round 2 (plan 7.5); closed until the tag freeze-2
+        from caf.data import luo
+        return Imu({p: luo.person(p)[0] for p in luo.LUO["people"]}, luo.LUO["fs"], (luo.LUO["acc_range"], luo.LUO["gyro_range"]), raw=raw)
     raise ValueError(name)

@@ -398,3 +398,43 @@ class LbnlBench:
             i = np.sort(g.choice(a, min(per, len(a)), replace=False))
             for c in plant_cases(self.P, i, g.integers(3, 13, len(i)), np.arange(len(i)), [("large", 1)], [j], g, names, self.J, self.H):
                 yield self.world[i[c["run"]]], c
+
+
+# ------------------------------------------------------------------------------------------------ round 2 (plan 7.5)
+def _cat(bs):
+    """Stack the batches of several people along the runs."""
+    out = dict(A=np.concatenate([b["A"] for b in bs], 1), own={k: np.concatenate([b["own"][k] for b in bs]) for k in bs[0]["own"]},
+               ok=np.concatenate([b["ok"] for b in bs]), raw=None if bs[0]["raw"] is None else np.concatenate([b["raw"] for b in bs]))
+    return out
+
+
+def fold_imu_bench(imu, nfold, reps=8, seed=0):
+    """caf.bench.ImuBench with several test people per fold (Luo 2020: 10 folds of 3 people, person i of the id order in fold i mod 10).
+    Same faults, starts and horizon; the test people's runs are stacked and every case's runs point into the stack (placebo pairs stay)."""
+    from caf import bench
+
+    class FoldImuBench(bench.ImuBench):
+        def __init__(self):
+            super().__init__(imu, reps, seed)
+            self.folds = range(nfold)
+            self.test = [self.people[k::nfold] for k in range(nfold)]
+
+        def worlds(self, k):
+            return [p for p in self.people if p not in self.test[k]], list(self.test[k])
+
+        def clean(self, k):
+            self.I.reference(self.worlds(k)[0])
+            bs = [self.I.batch(p) for p in self.test[k]]
+            return _cat(bs), np.concatenate([np.full(self.I.runs(p), p) for p in self.test[k]])
+
+        def cases(self, k):
+            g = np.random.default_rng([self.seed, 12, k])
+            self.I.reference(self.worlds(k)[0])
+            at = 0
+            for p in self.test[k]:
+                for c in self._make(p, g, [("large", 1)] * self.reps + [("small", 1), ("large", 2)], faults.IMU):
+                    c["run"] = c["run"] + at
+                    yield c
+                at += self.I.runs(p)
+
+    return FoldImuBench()

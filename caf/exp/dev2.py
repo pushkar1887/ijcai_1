@@ -42,6 +42,9 @@ def VARIANTS(name, data):
         "s3": {"I5": (b, 3), "I2+I3+I5": (R(b, shape="window", combine="fisher"), 3)} if f != "icu" else {},
         "joint": ({"joint only": (R(b, kinds=("joint",)), 1), "joint only, I2": (R(b, kinds=("joint",), shape="window"), 1)}
                   if f != "plant" else {}),
+        "s4": ({"I3+I6": (R(b, combine="fisher", price=True), 1)} if f != "plant" else {})              # built on I3, the first clear gain
+              | ({"I3+I5": (R(b, combine="fisher"), 3)} if f != "icu" else {})
+              | ({"I3+I5+I6": (R(b, combine="fisher", price=True), 3)} if f == "wearables" else {}),
     }
     return sets[name]
 

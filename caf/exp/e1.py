@@ -60,6 +60,8 @@ def job(a):
     p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
+    if what == "b7" and (KEEP / "bad_sd_floor" / f"{data}_b7done_{part}_{k}").exists():
+        return f"{data} {part} {k}: B7 already redone"
     t0, B = time.time(), get(data, part, what == "learned")
     tr, _ = B.worlds(k)
     fd = B.field(tr)
@@ -96,6 +98,7 @@ def merge_b7(data, part, k, r, t0):
     for key in ("code", "null", "delay", "cuts", "false"):
         o[key] = {q: v for q, v in o[key].items() if not q[0].startswith("B7")} | r[key]
     p.write_bytes(pickle.dumps(o))
+    (old.parent / f"{data}_b7done_{part}_{k}").write_text("merged\n")
     return f"{p.name}: B7 redone and merged, {len(r['meta'])} cases, {time.time() - t0:.0f} s"
 
 

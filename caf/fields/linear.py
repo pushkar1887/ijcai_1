@@ -12,19 +12,14 @@ import numpy as np
 
 def witnesses(G, target, ban, npart, nrel, owner_of=None):
     """nrel relations per target, each from partners that the earlier ones did not use (round 2, I5): a broken sensor breaks all of its
-    relations, a real change usually only some (structured residuals, Gertler & Singer 1990). A relation that finds no partner is left out.
+    relations, a real change usually only some (structured residuals, Gertler & Singer 1990). Always nrel rows per target.
     owner_of (c,): sensor of every input; with it, a used partner's whole sensor is banned from the later relations."""
     out, ban, J = [], ban.copy(), len(target)
-    for r in range(nrel):
-        D = few(G, target, ban, npart)
+    for r in range(nrel):                                                   # always nrel x J rows: every fit (any set of worlds) has the same
+        D = few(G, target, ban, npart)                                      # relations; one without a partner checks the sensor against its mean
         used = D[:, :-1] != 0
         used[np.arange(J), target] = False                                  # the target itself is no partner
-        if r:
-            if not used.any():
-                break
-            out.append(D[used.any(1)])
-        else:
-            out.append(D)
+        out.append(D)
         if owner_of is not None:                                            # a used partner's whole sensor is out of the later relations;
             S = owner_of[:, None] == np.arange(max(owner_of.max(), 0) + 1)[None]    # inputs of no sensor (-1: commands) can always serve
             used = (used.astype(float) @ S.astype(float) > 0) @ S.T.astype(float) > 0

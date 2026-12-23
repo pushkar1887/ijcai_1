@@ -90,8 +90,8 @@ class Part:
         for m, (v, tail, u, pex, beta) in enumerate(self.cal):
             x = b[:, m]
             emp = tail[np.minimum(np.searchsorted(v, x, side="left"), len(v) - 1)]
-            far = pex * np.exp(-np.maximum(x - u, 0.0) / beta)
-            out[:, m] = np.where(x <= 0, 0.0, -np.log(np.where(x > u, far, np.maximum(emp, pex))))
+            far = -np.log(pex) + np.maximum(x - u, 0.0) / beta              # in logs: exp() would underflow to 0 and give infinite evidence
+            out[:, m] = np.where(x <= 0, 0.0, np.where(x > u, far, -np.log(np.maximum(emp, pex))))
         return out
 
     def raw(self, q, opt):
