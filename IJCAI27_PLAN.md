@@ -72,7 +72,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E1, fresh data (22 Dec) | **No pass: one field of three.** Plant +0.189 [+0.039, +0.267] against B1; wearables -0.069 [-0.090, -0.055] against B4; ICU +0.020 [-0.126, +0.176] against B4. C1 cannot be claimed as written (§10, E1) |
 | E1 bug-fix rerun (23–24 Dec) | Two number bugs found after E1 (§15 rows 22, 23), fixed for every method; E1 redone with the frozen method: **still no pass**, plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
 | Round 2 (23–24 Dec, Pushkar's go) | VOUCH-2 built on development data only (§5.10): window-pooled scales and added evidence, in every field. Three new untouched test sets defined and downloaded (§7.5). Tag `freeze-2` before any of them is opened; then E1R (§10) |
-| Next | E1R on the three new sets. E2 waits for Pushkar's go; E8 must move to the new sets (the E1 sets are now development data) and is to be discussed first |
+| E1R, round-2 test sets (24 Dec) | **No pass: no field of three.** Plant -0.084 [-0.113, -0.041] against B4; wearables +0.087 [-0.078, +0.168] against B4; ICU +0.002 [-0.090, +0.084] against B3 (§10, E1R) |
+| Next | Joint re-analysis with Pushkar. E2 waits for his go; E8 must move to the new sets (the E1 sets are now development data) |
 
 ---
 
@@ -1057,6 +1058,49 @@ At the promised limit after the fix, VOUCH false blame / net right without stuck
 - **Forecast (Claude, written before the run):** a pass on the plant (the hydraulic rig is real and its relations are strong) and on wearables (VOUCH-2 led B4 by 0.01 to 0.02 on DSADS and REALDISP in development, but 27 people give a tighter limit and B4 gains too); the ICU a tie (development intervals were ±0.15). So a pass in two fields is possible but not likely to be clear.
 - **What follows from each outcome:** pass → VOUCH-2 is the method of the paper, E1 and its rerun are reported as the first, failed test; no pass → the paper reports both failures and the plant result, and claims only what passed.
 
+**Run card E1R** (2026-12-24)
+
+- **Commits and commands:** method, test and runners at `freeze-2` = dc6678e (pushed with its tag before any of these data were opened); VitalDB runner 98aab70 (leaves out the one event without data, as §7.5 said, before VitalDB was run). `icu_cases.py --vitaldb`; `e1r.py <hydraulic|luo|vitaldb>` with vouch and classic here and vitaldb learned here (GPU); hydraulic and Luo learned on GitHub runs 51442497789 (6 jobs, 24 min) and 51442518100 (10 jobs, 21 to 37 min each), CPU, data fetched from UCI and figshare and checked against their checksums; then `e1r_test.py` (→ `caf/results/e1r/e1r.txt`). Written after the test, description only: `e1r_outcomes.py` (→ `caf/results/e1r/outcomes.txt`).
+- **Seeds:** learned baselines 0, 1, 2; VitalDB split 0; resamples 0. **Time:** about two hours in all. The fault cases built on GitHub and here are the same (case counts per fold agree; the test checks them).
+- **Warnings (rule 20):** none in the hydraulic and Luo logs; in VitalDB only the three known ones of missing channels (`caf/fields/icu.py`, B2), as in VTaC.
+
+Net right at equal measured false blame = the promise 0.10 (one broken sensor, medium and large faults, stuck left out; learned baselines: mean of 3 seeds):
+
+| Data | Unseen worlds | VOUCH-2 | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
+|---|---|---|---|---|---|---|---|---|---|
+| Hydraulic rig | 36 | 0.708 | 0.628 | 0.016 | 0.679 | **0.792** | 0.478 | 0.243 | 0.581 |
+| Luo 2020 | 30 | **0.658** | 0.412 | 0.367 | 0.457 | 0.571 | 0.286 | 0.194 | 0.523 |
+| VitalDB | 101 | **0.472** | 0.408 | 0.084 | 0.470 | 0.421 | – | – | 0.288 |
+
+| Field | VOUCH-2 minus best baseline, 95% interval | One-sided p | Field passes? |
+|---|---|---|---|
+| Plant | -0.084 [-0.113, -0.041] against B4 | 0.9997 | no: B4 is better |
+| Wearables | +0.087 [-0.078, +0.168] against B4 | 0.2632 | no |
+| ICU | +0.002 [-0.090, +0.084] against B3 | 0.4090 | no: a tie |
+
+At the promised limit, VOUCH-2 false blame / net right without stuck: hydraulic 0.000 / 0.684, Luo 0.070 / 0.386, VitalDB 0.109 / 0.485.
+
+**Pass line met? No: no field of three.** One-sided p of E1R = 0.409 (the second smallest of the three). **The forecast was wrong** (it expected a pass on the plant and on wearables). By the rules of §7.4 nothing is changed and run again on these data.
+
+How the cases end at the promised limit (exactly right / nobody named / a healthy sensor named; `caf/results/e1r/outcomes.txt`):
+
+| Data | Faults | VOUCH-2 | Best baseline |
+|---|---|---|---|
+| Hydraulic | one broken, all kinds | 0.70 / 0.30 / 0.00 | B4 0.79 / 0.20 / 0.01 |
+| Hydraulic | two broken, all kinds | 0.04 / 0.23 / 0.00 | B4 0.00 / 0.60 / 0.00 |
+| Luo | one broken, all kinds | 0.45 / 0.50 / 0.04 | B4 0.46 / 0.52 / 0.02 |
+| Luo | two broken, all kinds | 0.09 / 0.28 / 0.03 | B4 0.00 / 0.50 / 0.01 |
+| VitalDB | one broken, all kinds | 0.57 / 0.38 / 0.05 | B3 0.41 / 0.57 / 0.02 |
+| VitalDB | two broken, all kinds | 0.24 / 0.23 / 0.02 | B3 0.00 / 0.37 / 0.02 |
+
+- **[FLAG] Plant.** On the real rig B4 is ahead by a clear margin. VOUCH-2's limit there is far too careful: false blame 0.000 at a promise of 0.10, and it names nobody in 30% of faults against B4's 20%. This is the cost of added evidence on the plant that development already showed (§5.10, [FLAG]).
+- **[FLAG] Wearables.** The point lead is large (+0.087 on 30 new people) but the interval reaches -0.078: the gain depends on the person. At the promised limit VOUCH-2 and B4 are the same (0.45 and 0.46 exactly right).
+- **What holds on all three new sets:** VOUCH-2 names two broken sensors exactly where the best baseline never does (0.04, 0.09, 0.24 against 0.00), and its false blame stays within the promise up to sampling (VitalDB 0.109, interval 0.054 to 0.173).
+
+**Errors found:** none in the run.
+
+**Next:** stop for the joint re-analysis with Pushkar. E2 waits for his go; E8 has to move to the new sets first.
+
 ### E2. Faults we did not make
 
 | Data | Task | What counts as right | What counts as false blame |
@@ -1412,6 +1456,7 @@ D:\ijcai\
 | 2026-12-22 | E1 | `e1.py` (all data and methods), `e1_test.py`, `main_tests.py`; `e1_outcomes.py` after the test | this commit | multi-mode TEP modes 2 to 6, DSADS, REALDISP, VTaC, fresh | **No pass**: plant +0.189 [+0.039, +0.267], wearables -0.069 [-0.090, -0.055], ICU +0.020 [-0.126, +0.176]; p(E1) 0.426 |
 | 2026-12-23 | E1 bug-fix rerun, frozen method | `icu_cases.py --vtac`; `e1.py` with vouch, classic and b7, `e1.py vtac learned`; `e1_fixed_test.py` | 3dcab29 | DSADS, REALDISP, VTaC, multi-mode TEP | **No pass**, as before: plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
 | 2026-12-24 | Round 2 development sweeps | `dev2.py <data> <s1, s2, s3, s4, s5, joint or classic>`, `dev2_test.py` | ef67c39, d5bfc18 | PAMAP2, TEP, CinC, DSADS, REALDISP, VTaC, multi-mode TEP (all development) | VOUCH-2 = I2 + I3 in every field; I4, I5, I6 left out (§5.10). Not results |
+| 2026-12-24 | E1R | `icu_cases.py --vitaldb`; `e1r.py` (here and on GitHub runs 51442497789, 51442518100); `e1r_test.py`; `e1r_outcomes.py` after the test | dc6678e (freeze-2), 98aab70 | Luo 2020, VitalDB, hydraulic rig (round-2 test sets) | **No pass** (0 of 3): plant -0.084 [-0.113, -0.041], wearables +0.087 [-0.078, +0.168], ICU +0.002 [-0.090, +0.084]; p(E1R) 0.409 |
 
 **Template for a run card** (goes under its experiment in §10):
 

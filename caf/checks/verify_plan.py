@@ -142,6 +142,24 @@ for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limi
     has(f"E1 promised limit, {d}", f"{ {'plant': 'plant', 'dsads': 'DSADS', 'realdisp': 'REALDISP', 'vtac': 'VTaC'}[d]} {fb} / {nr}")
 has("E1 p", f"One-sided p of E1 = {float(re.search(r'E1: p ([0-9.]+)', (R / 'main_tests.txt').read_text(encoding='utf-8'))[1]):.3f}")
 
+# E1R (round-2 test sets): rebuilt from caf/results/e1r/e1r.txt
+er = (R / "e1r" / "e1r.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+NRr = {d: dict(re.findall(r"(VOUCH|B\d) (\d\.\d+)", b)) for d, b in re.findall(r"^  (\w+): \d+ unseen worlds, promise \S+\. Net right.*?\n    (.*?)\s+best baseline", er, re.M)}
+WNr = {d: n for d, n in re.findall(r"^  (\w+): (\d+) unseen worlds", er, re.M)}
+check("E1R three datasets", set(NRr) == {"hydraulic", "luo", "vitaldb"}, str(set(NRr)))
+for d, lab in (("hydraulic", "Hydraulic rig"), ("luo", "Luo 2020"), ("vitaldb", "VitalDB")):
+    hasn(f"E1R net right, {d}", f"| {lab} | {WNr[d]} | " + " | ".join(NRr[d].get(k, "–") for k in ["VOUCH"] + [f"B{i}" for i in range(1, 8)]) + " |")
+FDr = {f: m for f, *m in re.findall(r"FIELD (\w+): VOUCH minus best baseline (\S+) \[(\S+), (\S+)\], one-sided p (\S+) -> (PASS|no pass)", er)}
+for f, lab, b in (("plant", "Plant", "B4"), ("wearables", "Wearables", "B4"), ("icu", "ICU", "B3")):
+    m = FDr[f]
+    hasn(f"E1R field {f}", f"| {lab} | {m[0]} [{m[1]}, {m[2]}] against {b} | {m[3]} | " + ("yes" if m[4] == "PASS" else "no"))
+    has(f"E1R field {f} in 0.3 and 17", f"{ {'plant': 'Plant', 'wearables': 'wearables', 'icu': 'ICU'}[f]} {m[0]} [{m[1]}, {m[2]}]")
+check("E1R verdict", "passes in 0 of 3" in er and "**Pass line met? No: no field of three.**" in plan)
+ps = sorted(float(m[3]) for m in FDr.values())
+has("E1R p", f"One-sided p of E1R = {ps[1]:.3f}")
+for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", er, re.M):
+    has(f"E1R promised limit, {d}", f"{ {'hydraulic': 'hydraulic', 'luo': 'Luo', 'vitaldb': 'VitalDB'}[d]} {fb} / {nr}")
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}
