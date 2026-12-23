@@ -14,5 +14,14 @@ HUGADB = replace(WEARABLES, smax=3)                                         # 6 
 ICU = Options(kinds=("timing", "inside", "joint"), windows=(1,), wait=0, smax=2, **_SAME)
 PLANT = Options(kinds=("between", "floor", "shape"), windows=(1, 4, 8), wait=2, smax=1, **_SAME)       # 41 sensors: single sensors only
 USE = {"wearables": "all", "plant": "all", "icu": "one"}                    # exact promise: every left-out fit agrees; ICU: split
+
+# VOUCH-2 (round 2, plan 5.10; frozen at the tag freeze-2). Chosen on development data only (caf/results/dev2/dev2.txt): the same two changes
+# in every field, as the score settings of freeze-1 were the same in every field. I2: scales, gate and channel scales from all healthy windows
+# of the left-out worlds pooled at 0.99, every world the same weight. I3: the parts add their evidence (-log of the healthy tail) instead of
+# taking the largest. Tried and left out: disjoint witnesses (I5), a price for a second sensor (I6). The limit is unchanged, so T1 holds.
+# Value: (Options, relations per target).
+_V2 = dict(shape="window", qw=0.99, combine="fisher")
+V2 = {"wearables": (replace(WEARABLES, **_V2), 1), "icu": (replace(ICU, **_V2), 1), "plant": (replace(PLANT, **_V2), 1),
+      "hugadb": (replace(HUGADB, **_V2), 1)}
 TRUST = dict(kappa=0.5, down=0.8, up=0.2)                                   # scores without waiting (wait=0)
 W_MIN = 0.1

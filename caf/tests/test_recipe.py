@@ -35,3 +35,14 @@ def test_three_broken_sensors_out_of_six_are_named_and_only_they():
         p = core.Part("inside", 1, np.ones(12), np.ones(6, bool), sets[:smax], tau=1.2)
         B = p.raw(q, recipe.HUGADB)[0]
         assert ((B > 1) == np.array([1, 0, 1, 1, 0, 0], bool)).all(1).mean() == exact
+
+
+@pytest.mark.parametrize("field,data", [("wearables", "dsads"), ("icu", "vtac"), ("plant", "plant")])
+def test_vouch2_is_the_development_variant_that_was_chosen(field, data):
+    """VOUCH-2 (freeze-2) = the frozen recipe with exactly the changes of the development variant "I2+I3" (caf/exp/dev2.py), in every field."""
+    import dev2
+    opt, nrel = recipe.V2[field]
+    assert (opt, nrel) == dev2.VARIANTS("s1", data)["I2+I3"]
+    frozen = getattr(recipe, field.upper())
+    assert {k for k in frozen.__dataclass_fields__ if getattr(frozen, k) != getattr(opt, k)} == {"shape", "combine"}
+    assert recipe.V2["hugadb"][0].smax == 3 and recipe.V2["hugadb"][0].combine == "fisher"

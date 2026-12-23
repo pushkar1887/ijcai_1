@@ -70,7 +70,9 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | [FLAG] | Every number above comes from data we already tuned on. None may appear in the paper as a result |
 | Round 2 (2026-12-21) | A review of the code found five bugs, now fixed (§15, rows 15 to 19). One change kept: the recheck for a second broken sensor. Two tried and dropped: a jump check for the plant, published quality indices for the ICU (§10, E0) |
 | E1, fresh data (22 Dec) | **No pass: one field of three.** Plant +0.189 [+0.039, +0.267] against B1; wearables -0.069 [-0.090, -0.055] against B4; ICU +0.020 [-0.126, +0.176] against B4. C1 cannot be claimed as written (§10, E1) |
-| Next | Review of E1 with Pushkar. E2 and E8 wait for his go |
+| E1 bug-fix rerun (23–24 Dec) | Two number bugs found after E1 (§15 rows 22, 23), fixed for every method; E1 redone with the frozen method: **still no pass**, plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
+| Round 2 (23–24 Dec, Pushkar's go) | VOUCH-2 built on development data only (§5.10): window-pooled scales and added evidence, in every field. Three new untouched test sets defined and downloaded (§7.5). Tag `freeze-2` before any of them is opened; then E1R (§10) |
+| Next | E1R on the three new sets. E2 waits for Pushkar's go; E8 must move to the new sets (the E1 sets are now development data) and is to be discussed first |
 
 ---
 
@@ -405,6 +407,17 @@ run:    for every window t:
 
 Cost: K linear fits once, then a few matrix products per window. The TEP study (15 variants, 5 folds) took 44 s on this computer.
 
+### 5.10 VOUCH-2 (round 2, frozen at the tag `freeze-2`)
+
+> **In plain words.** Two changes, the same in every field. (1) Scales, gate and part scales come from all healthy windows of the left-out worlds, not from each world's single worst window. (2) The parts (each kind of relation at each window length) add their evidence instead of the largest one deciding. The limit is learned exactly as before, so the promise (T1) is untouched.
+
+- **Why** (the E1 study, §15 rows 22 to 24 and §10 E1): every scale was the 95% quantile, over 7 to 16 training worlds, of each world's worst window, so one person's worst moment shaped the whole score; and the score was the largest of up to nine parts, each normalised by its own worst case, which raises the healthy peak. B4 adds its evidence over all features and won on wearables.
+- **Step 2, new:** for relation *j*, *s_j* = the 0.99 quantile of |error_j| over all healthy windows of the left-out worlds pooled, every world with the same total weight; the gate *τ* and the part scale *g* the same way (`core.pooled_quantile`). In the ICU, one window per patient, this is the 0.99 quantile over patients.
+- **Step 5, new:** for part *p* and sensor *m*, evidence = −log of the share of healthy windows (same weights) whose raw score reaches the window's score, with an exponential tail beyond the healthy 95% point (peaks over a threshold, Balkema & de Haan 1974), so a fault far outside the healthy range keeps adding; computed in logs (§15 row 24). The sensor's score is the sum over parts (Fisher 1932), then the wait, then the limit of §5.4.
+- **Kept:** relations, sets, gate rule, recheck, wait, the limit from left-out worlds, trust. **Left out after testing** (development data, `caf/results/dev2/dev2.txt`): three disjoint witnesses per sensor (I5: −0.031 on multi-mode TEP, +0.020 on TEP, nothing on wearables), a price for a second sensor (I6: no gain), a separate per-window joint gate (I4: the joint relation alone already ties B4 on DSADS, −0.024 [−0.050, +0.009]).
+- **Development numbers** (net right at equal false blame = the promise; frozen → VOUCH-2, best baseline): DSADS 0.556 → 0.644 (B4 0.636), REALDISP 0.681 → 0.761 (B4 0.741), PAMAP2 0.647 → 0.625 (B4 0.639), VTaC 0.503 → 0.533 (B7 0.517), CinC 0.396 → 0.419 (B4 0.397), multi-mode TEP 0.333 → 0.394 (B1 0.144), TEP 0.417 → 0.453 (B1 0.188). [FLAG] These are development numbers: the E1 sets were studied case by case before VOUCH-2 was built. None may appear in the paper as a result; E1R decides.
+- **[FLAG] One recipe, not the best per field.** Per field, I3 alone was best on wearables (PAMAP2 0.660) and I2 alone on the plant at the limit; one choice for all fields was taken on purpose, as for the frozen recipe. On the plant VOUCH-2's limit is conservative: net right at the promised limit 0.203 against 0.241 frozen (multi-mode TEP).
+
 ---
 
 ## 6. Theory
@@ -674,6 +687,10 @@ Facts were read at the source on 2026-12-19/20. "Check" = open question, to sett
 - **Why these three** (search of 2026-12-23): the most independent worlds among the open candidates that have at least three related sensors. RealWorld HAR, UP-Fall and DAMADICS state no licence; MGH/MF has no finger pulse; VitalDB has exactly the four VTaC channels; the hydraulic rig is real equipment.
 - **[FLAG] Limits to say in the paper.** VitalDB patients are under anaesthesia, not in intensive care: the field is bedside monitoring. The hydraulic rig is one machine whose conditions follow a fixed order (cooler outermost), so its worlds are less exchangeable than people, and slow warm-up is mixed with condition; its promise is checked, not assumed (E4).
 - **Development data from now on:** PAMAP2, CinC 2015, TEP, and the four E1 sets (DSADS, REALDISP, VTaC, multi-mode TEP).
+- **Settled from labels, file names and the one example each, before opening (2026-12-23):**
+  - *VitalDB:* 490 kept onsets from 401 cases (89 with two); 296 / 74 / 120 events in training / validation / test (240 / 60 / 101 cases). Rhythm strings in the files: `AFIB/AFL`, `VT`, `SVTA`, `Patterned Ventricular Ectopy`, `Patterned Atrial Ectopy`, `SND`, `WAP/MAT`, `AVB`. Channels: ECG II in all events, finger pulse 426, arterial pressure 360, ECG V5 242; a missing channel is never blamed. Time = the case's start in the API plus the annotation time (checked on the example: R-peaks within 4 ms). One event (4649_1) could not be fetched (HTTP 500 on every try) and is left out.
+  - *Hydraulic rig:* all 144 condition combinations occur, in one fixed nested order (cooler, then accumulator, then pump, then valve; one component changes at a time). 36 worlds, 48 runs (35 of 41 cycles, 12 of 50, 1 of 60). Two rules above were changed before any signal was opened, because the labels showed them to be wrong: folds are `(w + w div 12) mod 6` (every sixth world put all three long warm-up worlds in fold 0), and fault starts rotate over cycles 2, 12, 22 (calm) and 8, 18, 28 (a valve step inside the horizon), since starts at 10, 20, 30 always sat one cycle before a valve step (rule 3 of §7.3). 65 replay cases cannot be placed at start 2 (the lag needs 4 cycles before the fault) and are dropped, as in multi-mode TEP.
+  - *Luo:* 30 people × 57 trials × 6 sensors, no gaps; the files are already in m/s² and rad/s; the six sensors of a trial are aligned on their packet counter. Device range ±160 m/s² and ±2000°/s (Xsens product sheet; the files have no header).
 
 ---
 
@@ -1031,6 +1048,15 @@ At the promised limit after the fix, VOUCH false blame / net right without stuck
 
 **Improve → round 2:** VOUCH-2 is built on development data only (§7.5) and tested once as E1R on three new sets.
 
+### E1R. Who names the broken sensor best, with VOUCH-2, on data nobody has looked at?
+
+- **Why.** E1 failed and was then studied case by case; VOUCH-2 was built from what that showed (§5.10). Its claim has to be tested on data that played no part: the three sets of §7.5.
+- **Exact test, written down on 2026-12-24 before the tag `freeze-2` and before any of these data were opened** (`caf/exp/e1r.py`, `caf/exp/e1r_test.py`): the E1 test unchanged (`caf/exp/e1_test.py` is imported, only the data names change). Per dataset, net right on one broken sensor, medium and large faults, stuck faults left out, at equal measured false blame equal to the promise, 0.10 on all three sets. VOUCH-2 (`caf/recipe.py`, `V2`): exact version (every fit agrees) on Luo and the hydraulic rig, the split version on VitalDB. Against the best of B1 to B7 at that point (learned ones averaged over 3 seeds), chosen on the same data. Paired, 95% interval from 10,000 resamples of worlds (Luo: people; VitalDB: cases; hydraulic: the 36 worlds). A field passes if the interval is above 0; **E1R passes in at least two of three fields.** One-sided p of E1R = the second smallest of the three field p-values. Shown next to it, and leading the text: net right and false blame at the promised limit.
+- **Settings:** as §7.5. Learned baselines: seeds 0, 1, 2. VitalDB: the training and validation cases give the fit and the limit, split in half in a fixed random order (seed 0); test cases are the unseen worlds.
+- **Where it runs:** VitalDB entirely on this machine (its 1,515 waveform slices are kept here; fetching them again would load the VitalDB server); Luo and the hydraulic rig: VOUCH and B1 to B4 here, the learned baselines on GitHub runners (CPU, `.github/workflows/e1r.yml`, at the `freeze-2` commit only, data downloaded from the source and checked against its checksum, outcome files only as artifacts). Same code and package versions on both.
+- **Forecast (Claude, written before the run):** a pass on the plant (the hydraulic rig is real and its relations are strong) and on wearables (VOUCH-2 led B4 by 0.01 to 0.02 on DSADS and REALDISP in development, but 27 people give a tighter limit and B4 gains too); the ICU a tie (development intervals were ±0.15). So a pass in two fields is possible but not likely to be clear.
+- **What follows from each outcome:** pass → VOUCH-2 is the method of the paper, E1 and its rerun are reported as the first, failed test; no pass → the paper reports both failures and the plant result, and claims only what passed.
+
 ### E2. Faults we did not make
 
 | Data | Task | What counts as right | What counts as false blame |
@@ -1385,6 +1411,7 @@ D:\ijcai\
 | 2026-12-22 | E1, second bug found and fixed during the run | warnings of `e1_rest2.log` read under rule 20; `icu_cases.py --vtac`, then `e1.py vtac vouch, classic, learned` | this commit | VTaC | 12 of 2,465 test cases had a fault of size NaN or about 0 on a channel without calm data. Fixed (§7.4, §15 mistake 21); VTaC cases and its E1 runs redone |
 | 2026-12-22 | E1 | `e1.py` (all data and methods), `e1_test.py`, `main_tests.py`; `e1_outcomes.py` after the test | this commit | multi-mode TEP modes 2 to 6, DSADS, REALDISP, VTaC, fresh | **No pass**: plant +0.189 [+0.039, +0.267], wearables -0.069 [-0.090, -0.055], ICU +0.020 [-0.126, +0.176]; p(E1) 0.426 |
 | 2026-12-23 | E1 bug-fix rerun, frozen method | `icu_cases.py --vtac`; `e1.py` with vouch, classic and b7, `e1.py vtac learned`; `e1_fixed_test.py` | 3dcab29 | DSADS, REALDISP, VTaC, multi-mode TEP | **No pass**, as before: plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
+| 2026-12-24 | Round 2 development sweeps | `dev2.py <data> <s1, s2, s3, s4, s5, joint or classic>`, `dev2_test.py` | ef67c39, d5bfc18 | PAMAP2, TEP, CinC, DSADS, REALDISP, VTaC, multi-mode TEP (all development) | VOUCH-2 = I2 + I3 in every field; I4, I5, I6 left out (§5.10). Not results |
 
 **Template for a run card** (goes under its experiment in §10):
 

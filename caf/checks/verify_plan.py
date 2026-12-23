@@ -142,6 +142,18 @@ for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limi
     has(f"E1 promised limit, {d}", f"{ {'plant': 'plant', 'dsads': 'DSADS', 'realdisp': 'REALDISP', 'vtac': 'VTaC'}[d]} {fb} / {nr}")
 has("E1 p", f"One-sided p of E1 = {float(re.search(r'E1: p ([0-9.]+)', (R / 'main_tests.txt').read_text(encoding='utf-8'))[1]):.3f}")
 
+# Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
+dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
+DV = {}
+for blk in dv.split("== ")[1:]:
+    d = blk.split(":")[0]
+    b = re.search(r"best baseline (B\d)\S* .*? (\d\.\d+) at equal", blk.splitlines()[0])
+    v = dict(re.findall(r"^   (frozen|I2\+I3)\s+(\d\.\d+)", blk, re.M))
+    DV[d] = (v.get("frozen"), v.get("I2+I3"), b[1], b[2])
+for d, lab in (("dsads", "DSADS"), ("realdisp", "REALDISP"), ("pamap2", "PAMAP2"), ("vtac", "VTaC"), ("cinc", "CinC"), ("plant", "multi-mode TEP"), ("tep", "TEP")):
+    f, v2, b, bv = DV[d]
+    has(f"5.10 development, {d}", f"{lab} {f} → {v2} ({b} {bv})")
+
 # E1 bug-fix rerun (frozen method after the SD-floor and ICU-level fixes): rebuilt from caf/results/e1/e1_fixed.txt
 e1f = (R / "e1" / "e1_fixed.txt").read_text(encoding="utf-8").replace("\u2212", "-")
 NRf = {d: dict(re.findall(r"(VOUCH|B\d) (\d\.\d+)", b)) for d, b in re.findall(r"^  (\w+): \d+ unseen worlds, promise \S+\. Net right.*?\n    (.*?)\s+best baseline", e1f, re.M)}

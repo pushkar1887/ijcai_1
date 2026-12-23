@@ -1,0 +1,92 @@
+name: e1r
+# E1R (plan 7.5, 10): VOUCH-2 and the baselines on the round-2 test sets, on GitHub CPU. Runs only at a commit that carries the tag
+# freeze-2, so nothing is opened before the freeze. Data come from their original sources and are checked against published checksums;
+# no data are stored in the repository, in a cache or in an artifact. Artifacts hold per-fold outcome files only (method scores turned into
+# outcome codes, cuts and false-blame tables), kept for 7 days and merged locally with the GPU runs.
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: "hydraulic or luo"
+        required: true
+        default: "hydraulic"
+      what:
+        description: "vouch, classic or learned"
+        required: true
+        default: "vouch"
+      folds:
+        description: 'JSON list of folds, one job each, e.g. [0,1,2,3,4,5]'
+        required: true
+        default: "[0,1,2,3,4,5]"
+jobs:
+  run:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        fold: ${{ fromJSON(github.event.inputs.folds) }}
+    env:                                                     # learned baselines train with torch on all 4 runner cores
+      OMP_NUM_THREADS: ${{ github.event.inputs.what == 'learned' && '4' || '1' }}
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The commit must carry the tag freeze-2
+        run: |
+          set -e
+          git fetch -q --tags --force
+          test "$(git tag --list freeze-2)" = "freeze-2" || { echo "no tag freeze-2"; exit 1; }
+          git tag --points-at HEAD | grep -qx freeze-2 || { echo "HEAD is not the freeze-2 commit"; git log --oneline -1; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install the same versions as the local machine (torch on CPU)
+        run: |
+          set -e
+          python -m pip install -q --upgrade pip
+          pip install -q "numpy==2.2.6" "scipy==1.15.3" "pandas==2.3.3" "wfdb==4.3.1" pytest
+          pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
+          python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
+      - name: Code tests that need no data
+        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py caf/tests/test_luo.py caf/tests/test_hydraulic.py caf/tests/test_recipe.py
+      - name: Download the dataset from its source and check it
+        run: |
+          set -e
+          if [ "${{ github.event.inputs.data }}" = "hydraulic" ]; then
+            mkdir -p data/raw/hydraulic
+            curl -fsSL --retry 5 --retry-delay 20 -o data/raw/hydraulic/hydraulic.zip \
+              "https://archive.ics.uci.edu/static/public/447/condition+monitoring+of+hydraulic+systems.zip"
+            echo "24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2  data/raw/hydraulic/hydraulic.zip" | sha256sum -c -
+          elif [ "${{ github.event.inputs.data }}" = "luo" ]; then
+            mkdir -p data/raw/luo2020
+            curl -fsSL --retry 5 --retry-delay 30 -o data/raw/luo2020/input_data_SD.zip "https://ndownloader.figshare.com/files/21998373"
+            echo "f96a7d079ed9d5517dcf86a701eff54a  data/raw/luo2020/input_data_SD.zip" | md5sum -c -
+          else
+            echo "unknown data ${{ github.event.inputs.data }}"; exit 1
+          fi
+      - name: Bench tests on the real labels (hydraulic only)
+        if: github.event.inputs.data == 'hydraulic'
+        run: python -m pytest -q caf/tests/test_bench_hyd.py
+      - name: Run fold ${{ matrix.fold }}
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          python -I caf/exp/e1r.py "${{ github.event.inputs.data }}" "${{ github.event.inputs.what }}" --folds "${{ matrix.fold }}" --procs 1 \
+            2>&1 | tee "logs/e1r_${{ github.event.inputs.data }}_${{ github.event.inputs.what }}_${{ matrix.fold }}.log"
+          ls -la data/proc/e1r/
+      - name: Every warning in the log is listed (rule 20 of plan 15)
+        if: always()
+        run: grep -h "Warning" logs/*.log | sort | uniq -c | sort -rn | head -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1r-${{ github.event.inputs.data }}-${{ github.event.inputs.what }}-${{ matrix.fold }}
+          path: |
+            data/proc/e1r/*.pkl
+            logs/*.log
+          retention-days: 7
+          if-no-files-found: warn
