@@ -141,6 +141,20 @@ check("E1 verdict", ("NO PASS" in e1) == ("**Pass line met? No.**" in plan) and 
 for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", e1, re.M):
     has(f"E1 promised limit, {d}", f"{ {'plant': 'plant', 'dsads': 'DSADS', 'realdisp': 'REALDISP', 'vtac': 'VTaC'}[d]} {fb} / {nr}")
 has("E1 p", f"One-sided p of E1 = {float(re.search(r'E1: p ([0-9.]+)', (R / 'main_tests.txt').read_text(encoding='utf-8'))[1]):.3f}")
+
+# E1 bug-fix rerun (frozen method after the SD-floor and ICU-level fixes): rebuilt from caf/results/e1/e1_fixed.txt
+e1f = (R / "e1" / "e1_fixed.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+NRf = {d: dict(re.findall(r"(VOUCH|B\d) (\d\.\d+)", b)) for d, b in re.findall(r"^  (\w+): \d+ unseen worlds, promise \S+\. Net right.*?\n    (.*?)\s+best baseline", e1f, re.M)}
+check("E1 rerun four datasets", set(NRf) == {"plant", "dsads", "realdisp", "vtac"}, str(set(NRf)))
+for d, lab in (("plant", "Multi-mode TEP (0.10)"), ("dsads", "DSADS (0.125)"), ("realdisp", "REALDISP (0.10)"), ("vtac", "VTaC (0.10)")):
+    hasn(f"E1 rerun net right, {d}", f"| {lab} | {WN[d]} | " + " | ".join(NRf[d].get(k, "–") for k in ["VOUCH"] + [f"B{i}" for i in range(1, 8)]) + " |")
+FDf = {f: m for f, *m in re.findall(r"FIELD (\w+): VOUCH minus best baseline (\S+) \[(\S+), (\S+)\], one-sided p (\S+) -> (PASS|no pass)", e1f)}
+for f, lab, b in (("plant", "Plant", "B1"), ("wearables", "Wearables", "B4"), ("icu", "ICU", "B7")):
+    m = FDf[f]
+    hasn(f"E1 rerun field {f}", f"| {lab} | {m[0]} [{m[1]}, {m[2]}] against {b} | {m[3]} | " + ("yes" if m[4] == "PASS" else "no"))
+check("E1 rerun verdict", "E1 main test: passes in 1 of 3" in e1f and "after the fix, VOUCH false blame / net right" in plan)
+for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", e1f, re.M):
+    has(f"E1 rerun promised limit, {d}", f"{ {'plant': 'plant', 'dsads': 'DSADS', 'realdisp': 'REALDISP', 'vtac': 'VTaC'}[d]} {fb} / {nr}")
 OC, dd, mm = {}, None, None
 for ln in (R / "e1" / "outcomes.txt").read_text(encoding="utf-8").splitlines():
     if re.match(r"^\w+: \d+ unseen worlds", ln):

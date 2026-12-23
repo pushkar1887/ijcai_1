@@ -1003,6 +1003,34 @@ How the cases end at the promised limit (shares exactly right / nobody named / a
 
 **Next:** stop for review with Pushkar (one stage per go). E2 and E8 wait for his go.
 
+**Bug-fix rerun of E1, frozen method** (2026-12-23 and 24; §15 rows 22 and 23)
+
+- **Why.** Two number bugs found after E1 change results, so by the stop rule of §13 everything that used them is redone with the frozen method: VOUCH and B1 to B4 on DSADS, REALDISP and VTaC; B1 to B4 on the plant (VOUCH there has no joint relation, so the fix cannot touch it: one stored plant fold was reproduced exactly, 3,280 cases); B7 on all four sets (it reads the shared scaler); the VTaC cases rebuilt. B5 and B6 read neither and stay as run (B5's error SD on the plant: smallest 0.30, median 4.0, never near the floor).
+- **Commands:** `e1.py <data> <vouch|classic>`, `e1.py <data> b7` (B7 alone, merged into the learned files), `e1.py vtac learned`, `icu_cases.py --vtac`, then `e1_fixed_test.py` (→ `caf/results/e1/e1_fixed.txt`, `outcomes_fixed.txt`). The first files stay in `data/proc/e1/bad_sd_floor/`, the first tables in `e1.txt` and `outcomes.txt`. Commit 3dcab29.
+
+Net right at equal measured false blame = the promise, after the fix:
+
+| Data (promise) | Unseen worlds | VOUCH | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
+|---|---|---|---|---|---|---|---|---|---|
+| Multi-mode TEP (0.10) | 28 | **0.333** | 0.144 | 0.011 | 0.094 | 0.052 | 0.010 | 0.000 | 0.043 |
+| DSADS (0.125) | 8 | 0.556 | 0.384 | 0.424 | 0.517 | **0.636** | 0.245 | 0.128 | 0.578 |
+| REALDISP (0.10) | 17 | 0.681 | 0.417 | 0.420 | 0.519 | **0.741** | 0.190 | 0.153 | 0.663 |
+| VTaC (0.10) | 71 | 0.503 | 0.448 | 0.087 | 0.497 | 0.510 | – | – | **0.517** |
+
+| Field | VOUCH minus best baseline, 95% interval | One-sided p | Field passes? |
+|---|---|---|---|
+| Plant | +0.189 [+0.039, +0.267] against B1 | 0.0035 | yes |
+| Wearables | -0.067 [-0.087, -0.054] against B4 | 1.0000 | no |
+| ICU | -0.013 [-0.119, +0.098] against B7 | 0.5702 | no |
+
+At the promised limit after the fix, VOUCH false blame / net right without stuck: plant 0.057 / 0.241, DSADS 0.003 / 0.309, REALDISP 0.022 / 0.625, VTaC 0.115 / 0.506.
+
+**Pass line met? No**, one field of three, as before. The plant row is unchanged; DSADS VOUCH at its promised limit rises from 0.236 to 0.309 (the blown-up limits of folds 0 and 5 are gone) and REALDISP B1 from a blown-up limit to 0.414; in the ICU the best baseline is now B7 and VOUCH falls from +0.020 to -0.013. **The paper reports E1 as it ran and this rerun next to it, and names both bugs.**
+
+**Errors found:** §15 rows 22 and 23 (fixed before this rerun).
+
+**Improve → round 2:** VOUCH-2 is built on development data only (§7.5) and tested once as E1R on three new sets.
+
 ### E2. Faults we did not make
 
 | Data | Task | What counts as right | What counts as false blame |
@@ -1306,6 +1334,9 @@ D:\ijcai\
 | 19 | Windows with a missing IMU were dropped in learning but judged in new runs | One rule for learning, limits and new runs |
 | 20 | A plant world with no usable window (mode 4, fault 7: every run trips within an hour) entered the pooled fit and made it NaN in four folds, silently; found only when a learned baseline crashed on it (E1, after the freeze) | An empty world stops the run; every RuntimeWarning in a run log is read before its results |
 | 21 | ICU faults sized on a calm stretch with no data or a flat line: 12 test cases carried no real fault (VTaC, E1, after the freeze; found by rule 20) | A fault needs a size reference that exists and moves; the builder stops otherwise |
+| 22 | A feature that never moved in the training worlds got SD 1e-9: VOUCH's joint relation (`caf/fields/linear.py`) and the shared scaler of B1 to B4 and B7 (`caf/baselines/classic.py`). One healthy reading then counted as 1e8 SDs and set the limit (DSADS VOUCH: limits 5.6e7 and 2.3e8 in folds 0 and 5; REALDISP B1: 3.9e8 in 16 of 17 folds). Found after E1, by reading the limits fold by fold | Every SD has a floor: the feature's resolution (a share of samples moves one sample at a time), else 1e-3 of the median SD of its type. Tests. E1 redone with the frozen method wherever the fix changes a number (§10, E1, bug-fix rerun) |
+| 23 | ICU level and peak on a calm stretch made of gaps: the gaps are filled with the median, so the stretch is flat and its SD 1e-9; levels up to 8e10 in 61 VTaC windows (57 false alarms, which E8 uses, and 4 true alarms), and in CinC 2015 | Level and peak are missing where more than 20% of the calm stretch is missing, the rule every other inside number follows; VTaC and CinC cases rebuilt (2 windows above 1e3 remain, real offsets on a calm stretch that moves) |
+| 24 | First VOUCH-2 sweep: the evidence of a score far outside the healthy range underflowed (exp to 0, log of 0 = infinite). Found by a RuntimeWarning in the log (rule 20), before any number of that sweep was read | Evidence computed in logs; a test; the sweep deleted and redone |
 
 ---
 
@@ -1353,6 +1384,7 @@ D:\ijcai\
 | 2026-12-22 | E1, bug found and fixed during the run | `e1.py plant learned` crashed on mode 4; checks in this session | this commit | multi-mode TEP mode 4 | Fault 7 of mode 4 has no usable window; it made the mode-4 fits of VOUCH and B1 to B4 NaN in 4 of 5 folds. Fixed (§7.4, §15 mistake 20); mode 4 redone for every method |
 | 2026-12-22 | E1, second bug found and fixed during the run | warnings of `e1_rest2.log` read under rule 20; `icu_cases.py --vtac`, then `e1.py vtac vouch, classic, learned` | this commit | VTaC | 12 of 2,465 test cases had a fault of size NaN or about 0 on a channel without calm data. Fixed (§7.4, §15 mistake 21); VTaC cases and its E1 runs redone |
 | 2026-12-22 | E1 | `e1.py` (all data and methods), `e1_test.py`, `main_tests.py`; `e1_outcomes.py` after the test | this commit | multi-mode TEP modes 2 to 6, DSADS, REALDISP, VTaC, fresh | **No pass**: plant +0.189 [+0.039, +0.267], wearables -0.069 [-0.090, -0.055], ICU +0.020 [-0.126, +0.176]; p(E1) 0.426 |
+| 2026-12-23 | E1 bug-fix rerun, frozen method | `icu_cases.py --vtac`; `e1.py` with vouch, classic and b7, `e1.py vtac learned`; `e1_fixed_test.py` | 3dcab29 | DSADS, REALDISP, VTaC, multi-mode TEP | **No pass**, as before: plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
 
 **Template for a run card** (goes under its experiment in §10):
 

@@ -85,12 +85,16 @@ if __name__ == "__main__":
     ap.add_argument("data", choices=tuple(FOLDS))
     ap.add_argument("what", choices=("vouch", "classic", "learned"))
     ap.add_argument("--procs", type=int, default=2)
+    ap.add_argument("--folds", default="", help="comma-separated folds (default: all); one GitHub job can take one fold")
     ar = ap.parse_args()
     from caf.data import fresh
     if not fresh.frozen("freeze-2"):
         raise SystemExit("no tag freeze-2: the round-2 test sets stay closed")
     KEEP.mkdir(parents=True, exist_ok=True)
-    J = [(ar.data, ar.what, k) for k in range(FOLDS[ar.data])]
+    ks = [int(x) for x in ar.folds.split(",") if x.strip()] or list(range(FOLDS[ar.data]))
+    if not set(ks) <= set(range(FOLDS[ar.data])):
+        raise SystemExit(f"{ar.data} has folds 0 to {FOLDS[ar.data] - 1}, not {ks}")
+    J = [(ar.data, ar.what, k) for k in ks]
     if ar.procs == 1:
         for j in J:
             print(job(j), flush=True)
