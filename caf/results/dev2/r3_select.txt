@@ -1,0 +1,37 @@
+Round 3 (plan 5.11): applies the selection rule written down before the sweeps to the development results. Development data only.
+
+Delta per set (config minus best baseline at equal false blame = the promise):
+  config                pamap2     dsads  realdisp       tep     plant      cinc      vtac
+  I2+I3                 -0.014    +0.008    +0.020    +0.266    +0.251    +0.022    +0.016
+  I2 window             -0.024    -0.064    -0.031    +0.292    +0.239    -0.003    -0.017
+  I2+I3+I5                        +0.001                                                  
+  I2+I3+I6                        +0.014                                            +0.003
+  I2+I5                                               +0.312    +0.208                    
+  I3 fisher             +0.021    +0.012    +0.019    +0.239    +0.239    +0.002    -0.051
+  I3+I5                           +0.009                        +0.203                    
+  I3+I5+I6                        +0.007                                                  
+  I3+I6                           +0.013                                            -0.028
+  I5                              -0.076                                                  
+  M1 hmp                -0.039    -0.028    +0.003    +0.257    +0.242    +0.002    +0.028
+  M1 kind               -0.011    -0.023    -0.008    +0.166    +0.204    +0.022    +0.016
+  M2 reliab             -0.024    -0.004    -0.001    +0.200    +0.169    +0.022    +0.016
+  M3 quality                                                              +0.025    +0.019
+  M4 cusum              -0.006    -0.022    -0.002    +0.219    +0.233                    
+  M5 I5+reliab          -0.039    +0.010    -0.010    +0.183    +0.188                    
+  frozen                +0.009    -0.081    -0.060    +0.229    +0.189    -0.001    -0.013
+  joint only                      -0.035                                            -0.038
+  joint only, I2                  -0.024                                            -0.035
+  best baseline     B4 0.639  B4 0.636  B4 0.741  B1 0.188  B1 0.144  B4 0.397  B7 0.517
+
+Rule 1 and 2, single changes against VOUCH-2:
+  M1 kind          vs I2+I3      on 7 sets: gain -0.0289 (needs >= +0.010), worst field -0.0733 (>= -0.020), false blame minus promise -0.0771 (<= 0) -> no   [pamap2 +0.003, dsads -0.031, realdisp -0.027, tep -0.100, plant -0.046, cinc +0.000, vtac +0.000]
+  M1 hmp           vs I2+I3      on 7 sets: gain -0.0147 (needs >= +0.010), worst field -0.0257 (>= -0.020), false blame minus promise -0.0754 (<= 0) -> no   [pamap2 -0.025, dsads -0.036, realdisp -0.017, tep -0.009, plant -0.009, cinc -0.020, vtac +0.012]
+  M2 reliab        vs I2+I3      on 7 sets: gain -0.0272 (needs >= +0.010), worst field -0.0739 (>= -0.020), false blame minus promise -0.0755 (<= 0) -> no   [pamap2 -0.011, dsads -0.012, realdisp -0.020, tep -0.066, plant -0.082, cinc +0.000, vtac +0.000]
+  M3 quality       vs I2+I3      on 2 sets: gain +0.0026 (needs >= +0.010), worst field +0.0026 (>= -0.020), false blame minus promise -0.0124 (<= 0) -> no   [cinc +0.003, vtac +0.003]
+  M4 cusum         vs I2+I3      on 5 sets: gain -0.0216 (needs >= +0.010), worst field -0.0322 (>= -0.020), false blame minus promise -0.1025 (<= 0) -> no   [pamap2 +0.008, dsads -0.030, realdisp -0.022, tep -0.047, plant -0.017]
+
+Rule 2, M5 (I5 + reliab) against M2 reliab and against VOUCH-2:
+  M5 I5+reliab     vs M2 reliab  on 5 sets: gain -0.0016 (needs >= +0.010), worst field -0.0036 (>= -0.020), false blame minus promise -0.0969 (<= 0) -> no   [pamap2 -0.015, dsads +0.013, realdisp -0.009, tep -0.017, plant +0.020]
+  M5 I5+reliab     vs I2+I3      on 5 sets: gain -0.0397 (needs >= +0.010), worst field -0.0725 (>= -0.020), false blame minus promise -0.0969 (<= 0) -> no   [pamap2 -0.026, dsads +0.002, realdisp -0.029, tep -0.083, plant -0.062]
+
+Kept single changes: none

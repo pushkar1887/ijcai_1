@@ -74,7 +74,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 2 (23–24 Dec, Pushkar's go) | VOUCH-2 built on development data only (§5.10): window-pooled scales and added evidence, in every field. Three new untouched test sets defined and downloaded (§7.5). Tag `freeze-2` before any of them is opened; then E1R (§10) |
 | E1R, round-2 test sets (24 Dec) | **No pass: no field of three.** Plant -0.084 [-0.113, -0.041] against B4; wearables +0.087 [-0.078, +0.168] against B4; ICU +0.002 [-0.090, +0.084] against B3 (§10, E1R) |
 | Round 3 (24 Dec, Pushkar's go) | Improve on the seven development sets only, by the rule of §5.11 written before any sweep; then E1R-2 once on the locked sets. No new datasets |
-| Next | Round 3 sweeps, then freeze-3 and E1R-2. E2 waits for Pushkar's go; E8 must move to the new sets |
+| Round 3 result (24 Dec) | **No candidate passes the rule** (§5.11): all six lower net right against VOUCH-2 or add less than +0.010. VOUCH-2 stays; no freeze-3, no E1R-2 |
+| Next | Pushkar's decision: E2 with VOUCH-2, or another round. E8 must move to the new sets |
 
 ---
 
@@ -457,6 +458,22 @@ Cost: K linear fits once, then a few matrix products per window. The TEP study (
 7. Every candidate appears as an ablation row in the paper, kept or not.
 
 **Not tried:** per-field hand choices; weights trained on our own fault menu (an ablation at most); anything taken from the E1R numbers.
+
+**Result of round 3** (2026-12-24; `caf/exp/r3_select.py` → `caf/results/dev2/r3_select.txt`; sweeps r3a, r3b on all seven development sets, DSADS, REALDISP and three modes of multi-mode TEP on GitHub runs 51539332444, 51539347908, 51542741665, 51542759392, 51549989268, the rest here; a GitHub fold gave exactly the outcomes of this machine):
+
+| Candidate | Mean change of Δ against VOUCH-2 | Worst field | Kept? |
+|---|---|---|---|
+| M1 kind | -0.029 on 7 sets | plant -0.073 | no |
+| M1 hmp | -0.015 on 7 sets | wearables -0.026 | no |
+| M2 reliab | -0.027 on 7 sets | plant -0.074 | no |
+| M3 quality | +0.003 on 2 sets | ICU +0.003 | no |
+| M4 cusum | -0.022 on 5 sets | plant -0.032 | no |
+| M5 I5 + reliab | -0.040 on 5 sets | plant -0.073 | no |
+
+- **Nothing is kept, so VOUCH-2 stays the method (rule 6): no freeze-3, no E1R-2.** E1R-2 would score exactly the E1R numbers again. The locked sets were not opened in round 3.
+- **What the hypotheses got wrong** (development data): counting a relation once over window lengths (M1 kind) loses most on TEP (-0.100), so the three lengths carry different evidence, not copies. Down-weighting checks whose healthy tail shifts between worlds (M2) loses on both plants (-0.066, -0.082): the checks that vary most from one process fault to another are also the ones that see sensor faults. The running sum (M4) and disjoint witnesses (M5) lose on the plants too; the ICU quality indices (M3) add +0.003.
+- **The plant's careful limit** comes mostly from "every fit agrees" (minimum over the left-out fits), not from the way parts are added: on TEP one left-out fit gives false blame 0.088 at the promise 0.125, the minimum over 16 fits 0.000. It is the price of the exact promise (T1) and is reported, not changed.
+- All six candidates are ablation rows of the paper.
 
 ---
 
@@ -1145,6 +1162,7 @@ How the cases end at the promised limit (exactly right / nobody named / a health
 - **Why.** E1R failed; round 3 changes the method on development data only (§5.11). The three sets of §7.5 stay locked: nothing of them is opened, plotted or analysed between E1R and this run.
 - **Exact test:** the E1R test unchanged (`caf/exp/e1r_test.py` and through it `caf/exp/e1_test.py`; promise 0.10; a field passes if the 95% interval of VOUCH minus the best of B1 to B7 at equal measured false blame is above 0; E1R-2 passes in at least two of three fields; one-sided p = the second smallest field p).
 - **Only VOUCH runs again.** The baselines' E1R outcome files are reused unchanged: the cases are drawn from fixed seeds, and the test stops if any case differs. VOUCH-3 from `recipe.V3`, frozen at the tag `freeze-3`; the runner refuses to start without it.
+- **Not run (2026-12-24):** round 3 kept no change, so VOUCH-3 would be VOUCH-2 and E1R-2 would repeat E1R exactly (§5.11, rule 6).
 - **[FLAG] Second use of these sets.** Their E1R numbers are known. The paper reports E1 (first sets), E1R and E1R-2 side by side and names E1R-2 as a second use of the E1R sets; the choice of VOUCH-3 rests only on the rule of §5.11.
 
 ### E2. Faults we did not make
@@ -1503,6 +1521,7 @@ D:\ijcai\
 | 2026-12-23 | E1 bug-fix rerun, frozen method | `icu_cases.py --vtac`; `e1.py` with vouch, classic and b7, `e1.py vtac learned`; `e1_fixed_test.py` | 3dcab29 | DSADS, REALDISP, VTaC, multi-mode TEP | **No pass**, as before: plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
 | 2026-12-24 | Round 2 development sweeps | `dev2.py <data> <s1, s2, s3, s4, s5, joint or classic>`, `dev2_test.py` | ef67c39, d5bfc18 | PAMAP2, TEP, CinC, DSADS, REALDISP, VTaC, multi-mode TEP (all development) | VOUCH-2 = I2 + I3 in every field; I4, I5, I6 left out (§5.10). Not results |
 | 2026-12-24 | E1R | `icu_cases.py --vitaldb`; `e1r.py` (here and on GitHub runs 51442497789, 51442518100); `e1r_test.py`; `e1r_outcomes.py` after the test | dc6678e (freeze-2), 98aab70 | Luo 2020, VitalDB, hydraulic rig (round-2 test sets) | **No pass** (0 of 3): plant -0.084 [-0.113, -0.041], wearables +0.087 [-0.078, +0.168], ICU +0.002 [-0.090, +0.084]; p(E1R) 0.409 |
+| 2026-12-24 | Round 3 development sweeps | `dev2.py <data> r3a`, `r3b` (here and on GitHub, `dev2.yml`); `r3_select.py` | 2502a7d (rule written before), this commit | the seven development sets | No candidate kept: M1 kind -0.029, M1 hmp -0.015, M2 reliab -0.027, M3 quality +0.003, M4 cusum -0.022, M5 -0.040; VOUCH-2 stays (§5.11) |
 
 **Template for a run card** (goes under its experiment in §10):
 

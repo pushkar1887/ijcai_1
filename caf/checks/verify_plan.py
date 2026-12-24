@@ -160,6 +160,12 @@ has("E1R p", f"One-sided p of E1R = {ps[1]:.3f}")
 for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", er, re.M):
     has(f"E1R promised limit, {d}", f"{ {'hydraulic': 'hydraulic', 'luo': 'Luo', 'vitaldb': 'VitalDB'}[d]} {fb} / {nr}")
 
+# Round 3 (5.11): every candidate's line rebuilt from caf/results/dev2/r3_select.txt
+rs = (R / "dev2" / "r3_select.txt").read_text(encoding="utf-8")
+for c, ref, n, g, w in re.findall(r"^  (M\d \S+(?: \S+)?)\s+vs (I2\+I3)\s+on (\d) sets: gain (\S+) .*?worst field (\S+) ", rs, re.M):
+    has(f"5.11 round 3, {c}", f"| {c.replace('I5+reliab', 'I5 + reliab')} | {float(g):+.3f} on {n} sets |")
+check("5.11 round 3 kept nothing", "Kept single changes: none" in rs and "**Nothing is kept, so VOUCH-2 stays the method" in plan)
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}
