@@ -14,7 +14,7 @@ on:
         options: [dsads, realdisp, plant]
         default: dsads
       what:
-        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic"
+        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis)"
         required: true
       folds:
         description: 'JSON list, one GitHub job each; an entry is a job number of dev2.jobs() or several joined by commas, e.g. ["0,1,2,3"]'
@@ -64,7 +64,7 @@ jobs:
           pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
           python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
       - name: Code tests that need no data
-        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py
+        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py caf/tests/test_diag.py
       - name: The variant set and the job number exist (checked before the download)
         run: |
           python -I - "$data" "$what" "$fold" <<'EOF'
@@ -73,10 +73,10 @@ jobs:
           import dev2
           data, what = sys.argv[1], sys.argv[2]
           ks = [int(x) for x in str(sys.argv[3]).split(",") if x.strip()]
-          J = dev2.jobs(data, what)
+          J = dev2.jobs(data, "s1" if what == "diag4" else what)
           if not ks or not all(0 <= k < len(J) for k in ks):
               sys.exit(f"{data} has jobs 0 to {len(J) - 1}, not {ks}")
-          if what != "classic":
+          if what not in ("classic", "diag4"):
               try:
                   v = dev2.VARIANTS(what, data)
               except KeyError:
@@ -113,8 +113,13 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p logs
-          python -I caf/exp/dev2.py "$data" "$what" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/dev2_${data}_${what}_${fold//,/-}.log"
-          ls -la data/proc/dev2/
+          if [ "$what" = "diag4" ]; then
+            python -I caf/exp/diag4.py "$data" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/diag4_${data}_${fold//,/-}.log"
+            ls -la data/proc/diag4/
+          else
+            python -I caf/exp/dev2.py "$data" "$what" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/dev2_${data}_${what}_${fold//,/-}.log"
+            ls -la data/proc/dev2/
+          fi
       - name: Every distinct warning in the log, with counts (RuntimeWarning and any other)
         if: always()
         run: grep -h "Warning" logs/*.log | sort | uniq -c | sort -rn || true
@@ -124,6 +129,7 @@ jobs:
           name: dev2-${{ github.event.inputs.data }}-${{ github.event.inputs.what }}-${{ strategy.job-index }}
           path: |
             data/proc/dev2/*.pkl
+            data/proc/diag4/*.pkl
             logs/*.log
           retention-days: 7
           if-no-files-found: warn

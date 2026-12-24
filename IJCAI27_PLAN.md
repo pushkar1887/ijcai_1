@@ -475,6 +475,30 @@ Cost: K linear fits once, then a few matrix products per window. The TEP study (
 - **The plant's careful limit** comes mostly from "every fit agrees" (minimum over the left-out fits), not from the way parts are added: on TEP one left-out fit gives false blame 0.088 at the promise 0.125, the minimum over 16 fits 0.000. It is the price of the exact promise (T1) and is reported, not changed.
 - All six candidates are ablation rows of the paper.
 
+### 5.12 Round 4, step 1: where VOUCH-2 loses its faults (a diagnosis on development data only; written down on 2026-12-24 before the run)
+
+> **In plain words.** Pushkar's go of 2026-12-24: before any round-4 change, follow every development fault through VOUCH-2's stages and count how many are lost at each, then compare other ways for the left-out fits to agree. The seven development sets only; the locked sets of §7.5 are not read. Nothing here changes the method or chooses a variant; round-4 changes are put to Pushkar in chat first.
+
+**Stages** (per fault case of the E1 selection: one broken sensor, large, stuck left out; each stage needs the ones before it in the same window of the fault's horizon; shares per world, then the mean over worlds, as in E1):
+
+| Stage | Passed when | A loss here means |
+|---|---|---|
+| Detection | An alarm that names no sensor passes its cut at equal measured false alarm = the promise. The alarm: each part's scaled errors taken as one length, as evidence against its healthy tail (as the parts' evidence in VOUCH-2), added over parts, held like the score | The fault does not move the relations beyond healthy variation |
+| Ranking | The abnormal parts point at the broken sensor: each part votes, with its alarm evidence, for the single sensor that leaves the least | Another sensor explains the errors better: the patterns overlap (it fits, another fits better) or its pattern is wrong (it does not fit, leftover above τ) |
+| Selection | The gate lets the broken sensor score in at least one part | The gate closed |
+| Strength | Its score under one fit on all worlds passes that score's cut at equal measured false blame | The evidence is too weak against healthy variation |
+| Agreement | Its score under the method's rule (smallest over the left-out fits) passes that rule's cut at equal measured false blame | Requiring every fit to agree |
+| Calibration | It passes the promised limit c instead; a signed change, since c can be looser than the equal-false-blame cut | A careful limit |
+| Attribution | The first blame names only broken sensors | A healthy sensor is named first |
+
+The ICU uses the split version (one fit), so agreement does not apply there. Cases that end right although an earlier stage failed are counted and reported ("bypass").
+
+**Agreement rules**, scored on the same fits (diagnostic only): every fit at the same moment (VOUCH; T1, proved at α); every fit at some moment of the last H windows (T1 still holds, since a healthy run blamed this way has every fit's peak above c); all fits but one, half of the fits (no proof); one fit on all worlds with the left-out limit (no proof, Barber et al. 2021 show it can fail); jackknife+ (proved at 2α, at α/2 it keeps α); split (proved at α).
+
+**Missing information or missing relations:** for the cases lost at each stage, the share that the best baseline of the set names correctly at its own equal-false-blame cut.
+
+Code: `caf/diag.py` (tests `caf/tests/test_diag.py`: the same scores as `core.Vouch`, bit for bit), `caf/exp/diag4.py`; its outcomes equal those of sweep s1 bit for bit (checked on a CinC and a DSADS fold before the run, and on every fold by the table script). Tables: `caf/exp/diag4_test.py` → `caf/results/diag4/diag4.txt`. DSADS and REALDISP on GitHub (`dev2.yml`, what = diag4), the rest here.
+
 ---
 
 ## 6. Theory

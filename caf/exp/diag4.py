@@ -1,0 +1,116 @@
+"""Round 4, step 1 (plan 5.12): stage-by-stage failure diagnosis of VOUCH-2 on the seven DEVELOPMENT sets of plan 5.11 only. The locked
+sets of plan 7.5 (Hydraulic, Luo 2020, VitalDB) are not read. Nothing here changes the method; see caf/diag.py for every stage and rule.
+
+Per fold: VOUCH-2 (recipe.V2) rebuilt with every left-out fit kept apart, and a split version (half fits, half sets the limit). Its outcomes
+under rule "all" (ICU: "split") must equal those of dev2 sweep s1 ("I2+I3"); caf/exp/diag4_test.py checks that.
+
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\diag4.py <data> [--procs 2] [--folds 0,1]   -> data/proc/diag4/ (not in git)
+"""
+from __future__ import annotations
+
+import os
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+import argparse
+import pickle
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "caf" / "exp")]
+import numpy as np  # noqa: E402
+
+from caf import diag, recipe  # noqa: E402
+import dev2  # noqa: E402
+
+KEEP = ROOT / "data" / "proc" / "diag4"
+SETS = ("pamap2", "dsads", "realdisp", "tep", "plant", "cinc", "vtac")
+
+
+def jobs(data):
+    return [(data, p, k) for _, _, p, k in dev2.jobs(data, "s1")]
+
+
+def score_all(v, h, icu, batch, H, truth=None):
+    det = h.one if icu else v.one                                           # the fit the method scores with
+    r = diag.look(det, batch, truth)
+    S = diag.rules(v, batch, H, one=None if icu else r[0])
+    S["split"] = r[0] if icu else h.one.score(batch)
+    return S, r
+
+
+def job(a):
+    data, part, k = a
+    p = KEEP / f"{data}_{part}_{k}.pkl"
+    if p.exists():
+        return f"{p.name} exists"
+    t0, B = time.time(), dev2.get(data, part)
+    tr, _ = B.worlds(k)
+    fd = B.field(tr)
+    icu, H = dev2.FIELD[data] == "icu", B.horizon
+    opt = recipe.V2[dev2.FIELD[data]][0]
+    v = diag.Diag(fd, tr, opt)
+    h = diag.Diag(fd, tr, opt, split=True)
+    if icu:                                                                 # alarm peaks of healthy worlds the alarm's fit never saw
+        apk = [diag.look(h.one, fd.data[w])[1].max(1) for w in h.worlds[len(h.worlds) // 2:]]
+    else:
+        apk = [diag.look(f, fd.data[w])[1].max(1) for f, w in zip(v.fits, v.worlds)]
+    cuts = {r: diag.grid(v.peaks) for r in diag.RULES if r != "plus"} | {"plus": diag.plus_grid(), "split": diag.grid(h.peaks),
+                                                                        "alarm": diag.grid(apk)}
+    names = [r for r in cuts if r != "alarm"]
+    cb, world = B.clean(k)
+    clean, cr = score_all(v, h, icu, cb, H)
+    out = dict(world=world, meta=[], fam=[], cuts=cuts, K=len(v.fits), Ksplit=len(h.peaks), code={r: [] for r in names},
+               null={r: [] for r in names}, delay={r: [] for r in names}, hz={})
+    out["false"] = {r: clean[r].max((1, 2))[None] > cuts[r][:, None] for r in names} | {"alarm": cr[1].max(1)[None] > cuts["alarm"][:, None]}
+    hz = {x: [] for x in ("alarm", "point", "gate", "why", "ok", "det")} | {f"s_{r}": [] for r in names}
+    for c in B.cases(k):
+        br, st, N = c["broken"], c["start"], len(c["broken"])
+        truth = np.where(br.sum(1) == 1, br.argmax(1), -1)
+        S, (Sd, A, point, gate, why) = score_all(v, h, icu, c["batch"], H, truth)
+        out["meta"].append(np.stack([world[c["run"]], c["run"], np.full(N, c["size"] == "large"), br.sum(1), np.asarray(c.get("when", np.zeros(N)))], 1).astype(np.int32))
+        out["fam"] += list(c["names"])
+        for r in names:
+            code, delay = diag.outcomes(S[r], cuts[r], br, st, H)
+            out["code"][r].append(code), out["delay"][r].append(delay)
+            out["null"][r].append(diag.outcomes(clean[r][c["run"]], cuts[r], br, st, H)[0])
+        tc, n = np.where(truth >= 0, truth, 0), np.arange(N)
+        g, ok = diag.gather(A, st, H)
+        hz["alarm"].append(g.astype(np.float32)), hz["ok"].append(ok)
+        for x, y in (("point", point), ("gate", gate), ("why", why)):
+            hz[x].append(diag.gather(y, st, H)[0])
+        hz["det"].append(diag.gather(Sd[n, :, tc], st, H)[0].astype(np.float32))
+        for r in names:
+            hz[f"s_{r}"].append(diag.gather(S[r][n, :, tc], st, H)[0].astype(np.float32))
+    out["meta"], out["fam"] = np.concatenate(out["meta"]), np.array(out["fam"])
+    for x in ("code", "null", "delay"):
+        out[x] = {r: np.concatenate(v_, 1) for r, v_ in out[x].items()}
+    out["hz"] = {x: np.concatenate(v_) for x, v_ in hz.items()}
+    p.write_bytes(pickle.dumps(out))
+    return f"{p.name}: {len(out['meta'])} cases, K {out['K']}, {time.time() - t0:.0f} s"
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("data", choices=SETS)
+    ap.add_argument("--procs", type=int, default=2)
+    ap.add_argument("--folds", default="", help="comma-separated job numbers in the order of jobs() (default: all)")
+    ar = ap.parse_args()
+    KEEP.mkdir(parents=True, exist_ok=True)
+    J = jobs(ar.data)
+    if ar.folds.strip():
+        ks = [int(x) for x in ar.folds.split(",") if x.strip()]
+        if not set(ks) <= set(range(len(J))):
+            raise SystemExit(f"{ar.data} has jobs 0 to {len(J) - 1}, not {ks}")
+        J = [J[k] for k in ks]
+    print(f"== {ar.data} diag4 {time.strftime('%H:%M:%S')}", flush=True)
+    if ar.procs == 1:
+        for j in J:
+            print(job(j), flush=True)
+    else:
+        with ProcessPoolExecutor(ar.procs) as ex:
+            for x in ex.map(job, J):
+                print(x, flush=True)
