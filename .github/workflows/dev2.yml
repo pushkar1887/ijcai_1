@@ -1,0 +1,114 @@
+name: dev2
+# Round 2 development sweeps (plan 7.5, 15): caf/exp/dev2.py on the wearable development sets DSADS and REALDISP, on GitHub CPU, one job per
+# fold, while the local machine runs the plant sweeps. Development data only; no test set is opened. caf/data/fresh.py opens DSADS and
+# REALDISP only once the tag freeze-1 exists, so the checkout carries the tags. The data come from the UCI Machine Learning Repository and are
+# checked against the sha256 of the local copies (UCI's own listing gives the same archive size, member names and member sizes); no data are
+# stored in the repository, in a cache or in an artifact. Artifacts hold the per-fold outcome files of data/proc/dev2 and the logs, 7 days.
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: "dsads or realdisp"
+        required: true
+        type: choice
+        options: [dsads, realdisp]
+        default: dsads
+      what:
+        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic"
+        required: true
+      folds:
+        description: 'JSON list of job numbers of dev2.jobs(), one GitHub job each: dsads [0,1,2,3,4,5,6,7], realdisp 0 to 16'
+        required: true
+        default: "[0,1,2,3,4,5,6,7]"
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        fold: ${{ fromJSON(github.event.inputs.folds) }}
+    env:                                                     # inputs reach the shell as variables, never pasted into the script
+      data: ${{ github.event.inputs.data }}
+      what: ${{ github.event.inputs.what }}
+      fold: ${{ matrix.fold }}
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag freeze-1 must exist (fresh.py opens DSADS and REALDISP only after it)
+        run: |
+          set -e
+          git fetch -q --tags --force
+          test "$(git tag --list freeze-1)" = "freeze-1" || { echo "no tag freeze-1"; exit 1; }
+          git log --oneline -1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install the same versions as the local machine (torch on CPU)
+        run: |
+          set -e
+          python -m pip install -q --upgrade pip
+          pip install -q "numpy==2.2.6" "scipy==1.15.3" "pandas==2.3.3" "wfdb==4.3.1" pytest
+          pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
+          python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
+      - name: Code tests that need no data
+        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py
+      - name: The variant set and the job number exist (checked before the download)
+        run: |
+          python -I - "$data" "$what" "$fold" <<'EOF'
+          import os, sys
+          sys.path[:0] = [os.path.abspath("caf/exp")]
+          import dev2
+          data, what, k = sys.argv[1], sys.argv[2], int(sys.argv[3])
+          J = dev2.jobs(data, what)
+          if not 0 <= k < len(J):
+              sys.exit(f"{data} has jobs 0 to {len(J) - 1}, not {k}")
+          if what != "classic":
+              try:
+                  v = dev2.VARIANTS(what, data)
+              except KeyError:
+                  sys.exit(f"no variant set {what!r} in caf/exp/dev2.py")
+              if not v:
+                  sys.exit(f"variant set {what!r} has no variant for {data}")
+              print("variants:", ", ".join(v))
+          print(f"{data} {what}: job {k} of {len(J)} =", J[k])
+          EOF
+      - name: Download the dataset from UCI and check it
+        run: |
+          set -euo pipefail
+          case "$data" in
+            dsads)    url="https://archive.ics.uci.edu/static/public/256/daily+and+sports+activities.zip"
+                      sum="f42ad7744ecf14151c9fa3a86dfb5b24de9d7cb7ffe956ef5de242983459c77e" ;;
+            realdisp) url="https://archive.ics.uci.edu/static/public/305/realdisp+activity+recognition+dataset.zip"
+                      sum="41a8f5ee472058f8a469de53e8307e21ae92eda7604a1b04b3fc085a59ba5530" ;;
+            *)        echo "unknown data $data"; exit 1 ;;
+          esac
+          mkdir -p "data/raw/$data"
+          curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors --connect-timeout 60 --speed-limit 100000 --speed-time 120 \
+            -w "%{size_download} bytes in %{time_total} s\n" -o "data/raw/$data/$data.zip" "$url"
+          echo "$sum  data/raw/$data/$data.zip" | sha256sum -c -
+      - name: Run job ${{ matrix.fold }}
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          python -I caf/exp/dev2.py "$data" "$what" --folds "$fold" --procs 1 2>&1 | tee "logs/dev2_${data}_${what}_${fold}.log"
+          ls -la data/proc/dev2/
+      - name: Every distinct warning in the log, with counts (RuntimeWarning and any other)
+        if: always()
+        run: grep -h "Warning" logs/*.log | sort | uniq -c | sort -rn || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dev2-${{ github.event.inputs.data }}-${{ github.event.inputs.what }}-${{ matrix.fold }}
+          path: |
+            data/proc/dev2/*.pkl
+            logs/*.log
+          retention-days: 7
+          if-no-files-found: warn
