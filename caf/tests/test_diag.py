@@ -1,4 +1,6 @@
 """The round-4 diagnosis (caf/diag.py) must not change VOUCH: same scores as core.Vouch, same outcomes as bench.outcome."""
+import dataclasses
+
 import numpy as np
 
 from caf import bench, core, diag
@@ -21,10 +23,11 @@ def test_diag_gives_vouch_scores_bit_for_bit():
     data, fd, v, d = _setup()
     b = broken(data[11], 2, 4.0)
     r = diag.rules(d, b, 3)
+    r2 = diag.rules(d, b, 3, S=[diag.look(f, b)[0] for f in d.fits])                        # scores taken from look() instead
     for use in ("all", "plus", "one"):
-        assert np.array_equal(r[use], v.score(b, use))
+        assert np.array_equal(r[use], v.score(b, use)) and np.array_equal(r2[use], r[use])
     assert all(np.array_equal(a, b) for a, b in zip(d.peaks, v.peaks))
-    S, A, point, gate, why = diag.look(d.one, b, np.full(len(b["A"][0]), 2))
+    S, A, Ac, An, point, gate, why = diag.look(d.one, b, np.full(len(b["A"][0]), 2))
     assert np.array_equal(S, v.score(b, "one")) and np.array_equal(diag.look(d.one, b)[0], S)
 
 
@@ -72,8 +75,20 @@ def test_look_points_at_the_broken_sensor_and_the_alarm_rises():
     data, fd, v, d = _setup()
     b = broken(data[11], 3, 6.0)
     N = len(b["A"][0])
-    S, A, point, gate, why = diag.look(d.one, b, np.full(N, 3))
-    _, A0 = diag.look(d.one, data[11])
+    S, A, Ac, An, point, gate, why = diag.look(d.one, b, np.full(N, 3))
+    _, A0, Ac0, An0 = diag.look(d.one, data[11])
     assert point[:, 2:].mean() > .9 and gate[:, 2:].mean() > .9 and (why[:, 2:] == 0).mean() > .9
-    assert A[:, 2:].min() > A0.max()
-    assert not diag.look(d.one, b, np.full(N, -1))[2].any()                 # no broken sensor: nothing to point at
+    assert A.max(-1)[:, 2:].min() > A0.max() and Ac.max(-1)[:, 2:].min() > Ac0.max() and An[:, 2:].min() > An0.max()
+    assert (Ac.argmax(-1)[:, 2:] == 3).all()                                                 # it stands out on the broken sensor
+    assert not diag.look(d.one, b, np.full(N, -1))[4].any()                 # no broken sensor: nothing to point at
+
+
+def test_alarm_inputs_explained_length_and_open_gate_score():
+    data, fd, v, d = _setup()
+    p = d.one.parts[0]
+    z = np.random.default_rng(2).normal(size=(50, p.sets[0][1].shape[0]))
+    n, ex, u, e = diag.alarm_inputs(p, z, V2)
+    assert np.allclose(n, np.linalg.norm(z, axis=1)) and np.allclose(ex ** 2 + e ** 2, n[:, None] ** 2)
+    assert ((u > 0).sum(1) == 1).all() and (u.argmax(1) == e.argmin(1)).all()          # the gate is open: the best sensor always scores
+    p1 = dataclasses.replace(p, sets=p.sets[:1])
+    assert (p1.raw(z, V2)[0] <= u + 1e-12).all()                                      # singles only: the gate can only remove

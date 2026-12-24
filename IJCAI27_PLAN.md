@@ -479,25 +479,26 @@ Cost: K linear fits once, then a few matrix products per window. The TEP study (
 
 > **In plain words.** Pushkar's go of 2026-12-24: before any round-4 change, follow every development fault through VOUCH-2's stages and count how many are lost at each, then compare other ways for the left-out fits to agree. The seven development sets only; the locked sets of §7.5 are not read. Nothing here changes the method or chooses a variant; round-4 changes are put to Pushkar in chat first.
 
-**Stages** (per fault case of the E1 selection: one broken sensor, large, stuck left out; each stage needs the ones before it in the same window of the fault's horizon; shares per world, then the mean over worlds, as in E1):
+**Stages** (per fault case of the E1 selection: one broken sensor, large, stuck left out; each stage needs the ones before it in the same window of the fault's horizon; shares per world, then the mean over worlds, as in E1). Every quantity is taken under the method's own rule: the smallest over the left-out fits, per sensor (ICU: the split fit). The alarms name no sensor: per sensor, −log of its healthy tail as in VOUCH-2's evidence, added over parts, held like the score, then the largest over sensors.
 
 | Stage | Passed when | A loss here means |
 |---|---|---|
-| Detection | An alarm that names no sensor passes its cut at equal measured false alarm = the promise. The alarm: each part's scaled errors taken as one length, as evidence against its healthy tail (as the parts' evidence in VOUCH-2), added over parts, held like the score | The fault does not move the relations beyond healthy variation |
-| Ranking | The abnormal parts point at the broken sensor: each part votes, with its alarm evidence, for the single sensor that leaves the least | Another sensor explains the errors better: the patterns overlap (it fits, another fits better) or its pattern is wrong (it does not fit, leftover above τ) |
-| Selection | The gate lets the broken sensor score in at least one part | The gate closed |
-| Strength | Its score under one fit on all worlds passes that score's cut at equal measured false blame | The evidence is too weak against healthy variation |
-| Agreement | Its score under the method's rule (smallest over the left-out fits) passes that rule's cut at equal measured false blame | Requiring every fit to agree |
-| Calibration | It passes the promised limit c instead; a signed change, since c can be looser than the equal-false-blame cut | A careful limit |
+| Detection | One of two alarms passes the cut (one cut for both) at equal measured false alarm = the promise. Explained length: the length of a part's scaled errors that one sensor's pattern explains (the matched-subspace statistic, Scharf & Friedlander 1994). Stands out: VOUCH-2's own score with the gate open everywhere | The fault does not move the relations beyond healthy variation |
+| Ranking | The sensor that stands out most is the broken one | Another sensor explains the errors better: the patterns overlap (it fits, another fits better) or its pattern is wrong (it does not fit, leftover above τ) |
+| Selection | The gate lets the broken sensor score | The gate closed |
+| Strength | Its score passes the method's cut at equal measured false blame | The evidence is too weak against healthy variation |
 | Attribution | The first blame names only broken sensors | A healthy sensor is named first |
+| Calibration | It passes the promised limit c instead (signed: c can be looser than the equal-false-blame cut) | A careful limit |
 
-The ICU uses the split version (one fit), so agreement does not apply there. Cases that end right although an earlier stage failed are counted and reported ("bypass").
+**Agreement** is not a nested stage: requiring every left-out fit to agree can make the score better or worse, so it is reported as a signed comparison, right with every fit against right with one fit on all worlds, each at its own cut (equal false blame, and the promised limit). The ICU uses the split version, so it has none. Cases that end right although an earlier stage failed are counted and reported ("bypass").
+
+**Two alarms tried first and replaced on 2026-12-24, before these tables** (development data, a diagnosis instrument, not the method): (1) the whole length of each part's scaled errors, one tail for all sensors: blind to a fault that moves only the few relations of one sensor among 41 to 52 (multi-mode TEP: it saw 0.3% of the faults while VOUCH-2 named 55% of them right); (2) the two alarms above with one tail for all sensors and under one fit on all worlds: on multi-mode TEP, 32% of the faults VOUCH-2 names right were still unseen, because one fit names far less than every left-out fit there (0.229 against 0.550 on one fold). Per sensor and under the method's rule, faults named right but not detected are 0.3% (TEP), 5.5% (multi-mode TEP), 1.8% (CinC), 2.6% (DSADS) on one fold each. The whole-length alarm stays in the tables for comparison.
 
 **Agreement rules**, scored on the same fits (diagnostic only): every fit at the same moment (VOUCH; T1, proved at α); every fit at some moment of the last H windows (T1 still holds, since a healthy run blamed this way has every fit's peak above c); all fits but one, half of the fits (no proof); one fit on all worlds with the left-out limit (no proof, Barber et al. 2021 show it can fail); jackknife+ (proved at 2α, at α/2 it keeps α); split (proved at α).
 
 **Missing information or missing relations:** for the cases lost at each stage, the share that the best baseline of the set names correctly at its own equal-false-blame cut.
 
-Code: `caf/diag.py` (tests `caf/tests/test_diag.py`: the same scores as `core.Vouch`, bit for bit), `caf/exp/diag4.py`; its outcomes equal those of sweep s1 bit for bit (checked on a CinC and a DSADS fold before the run, and on every fold by the table script). Tables: `caf/exp/diag4_test.py` → `caf/results/diag4/diag4.txt`. DSADS and REALDISP on GitHub (`dev2.yml`, what = diag4), the rest here.
+Code: `caf/diag.py` (tests `caf/tests/test_diag.py`: the same scores as `core.Vouch`, bit for bit), `caf/exp/diag4.py`; its outcomes equal those of sweep s1 bit for bit (checked on a CinC and a DSADS fold before the run, and on every fold by the table script; folds run on GitHub differ only in the last bits of the cuts). Tables: `caf/exp/diag4_test.py` → `caf/results/diag4/diag4.txt`. DSADS and REALDISP on GitHub (`dev2.yml`, what = diag4), the rest here.
 
 ---
 

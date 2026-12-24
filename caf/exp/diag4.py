@@ -34,11 +34,27 @@ def jobs(data):
 
 
 def score_all(v, h, icu, batch, H, truth=None):
-    det = h.one if icu else v.one                                           # the fit the method scores with
-    r = diag.look(det, batch, truth)
-    S = diag.rules(v, batch, H, one=None if icu else r[0])
-    S["split"] = r[0] if icu else h.one.score(batch)
-    return S, r
+    """Every rule's score, and the alarms, point, gate and why under the method's own rule: the smallest over the left-out fits, per sensor
+    (ICU: the split fit). Returns S, (score of the method's single fit, alarm, alarm_contrast, alarm_norm[, point, gate, why])."""
+    if icu:
+        r = diag.look(h.one, batch, truth)
+        S = diag.rules(v, batch, H)
+        S["split"] = r[0]
+        meth, A, Ac, An = r[0], r[1], r[2], r[3]
+    else:
+        r = diag.look(v.one, batch, truth)
+        per = [diag.look(f, batch) for f in v.fits]
+        S = diag.rules(v, batch, H, one=r[0], S=[x[0] for x in per])
+        S["split"] = h.one.score(batch)
+        meth = S["all"]
+        A, Ac, An = (np.min([x[i] for x in per], 0) for i in (1, 2, 3))
+    out = (r[0], A.max(-1), Ac.max(-1), An)
+    if truth is None:
+        return S, out
+    tc, n = np.where(truth >= 0, truth, 0), np.arange(len(truth))
+    point = (Ac.argmax(-1) == tc[:, None]) & (Ac.max(-1) > 0) & (truth >= 0)[:, None]
+    gate = meth[n, :, tc] > 0
+    return S, out + (point, gate, r[6])
 
 
 def job(a):
@@ -54,22 +70,26 @@ def job(a):
     v = diag.Diag(fd, tr, opt)
     h = diag.Diag(fd, tr, opt, split=True)
     if icu:                                                                 # alarm peaks of healthy worlds the alarm's fit never saw
-        apk = [diag.look(h.one, fd.data[w])[1].max(1) for w in h.worlds[len(h.worlds) // 2:]]
+        L = [diag.look(h.one, fd.data[w]) for w in h.worlds[len(h.worlds) // 2:]]
     else:
-        apk = [diag.look(f, fd.data[w])[1].max(1) for f, w in zip(v.fits, v.worlds)]
+        L = [diag.look(f, fd.data[w]) for f, w in zip(v.fits, v.worlds)]
+    L = [(x[0], x[1].max(-1), x[2].max(-1), x[3]) for x in L]
     cuts = {r: diag.grid(v.peaks) for r in diag.RULES if r != "plus"} | {"plus": diag.plus_grid(), "split": diag.grid(h.peaks),
-                                                                        "alarm": diag.grid(apk)}
-    names = [r for r in cuts if r != "alarm"]
+                                                                        "alarm": diag.grid([x[1].max(1) for x in L]),
+                                                                        "alarm_contrast": diag.grid([x[2].max(1) for x in L]),
+                                                                        "alarm_norm": diag.grid([x[3].max(1) for x in L])}
+    names = [r for r in cuts if not r.startswith("alarm")]
     cb, world = B.clean(k)
     clean, cr = score_all(v, h, icu, cb, H)
     out = dict(world=world, meta=[], fam=[], cuts=cuts, K=len(v.fits), Ksplit=len(h.peaks), code={r: [] for r in names},
                null={r: [] for r in names}, delay={r: [] for r in names}, hz={})
-    out["false"] = {r: clean[r].max((1, 2))[None] > cuts[r][:, None] for r in names} | {"alarm": cr[1].max(1)[None] > cuts["alarm"][:, None]}
-    hz = {x: [] for x in ("alarm", "point", "gate", "why", "ok", "det")} | {f"s_{r}": [] for r in names}
+    out["false"] = {r: clean[r].max((1, 2))[None] > cuts[r][:, None] for r in names} | {
+        a: x.max(1)[None] > cuts[a][:, None] for a, x in (("alarm", cr[1]), ("alarm_contrast", cr[2]), ("alarm_norm", cr[3]))}
+    hz = {x: [] for x in ("alarm", "alarm_contrast", "alarm_norm", "point", "gate", "why", "ok", "det")} | {f"s_{r}": [] for r in names}
     for c in B.cases(k):
         br, st, N = c["broken"], c["start"], len(c["broken"])
         truth = np.where(br.sum(1) == 1, br.argmax(1), -1)
-        S, (Sd, A, point, gate, why) = score_all(v, h, icu, c["batch"], H, truth)
+        S, (Sd, A, Ac, An, point, gate, why) = score_all(v, h, icu, c["batch"], H, truth)
         out["meta"].append(np.stack([world[c["run"]], c["run"], np.full(N, c["size"] == "large"), br.sum(1), np.asarray(c.get("when", np.zeros(N)))], 1).astype(np.int32))
         out["fam"] += list(c["names"])
         for r in names:
@@ -79,6 +99,8 @@ def job(a):
         tc, n = np.where(truth >= 0, truth, 0), np.arange(N)
         g, ok = diag.gather(A, st, H)
         hz["alarm"].append(g.astype(np.float32)), hz["ok"].append(ok)
+        hz["alarm_contrast"].append(diag.gather(Ac, st, H)[0].astype(np.float32))
+        hz["alarm_norm"].append(diag.gather(An, st, H)[0].astype(np.float32))
         for x, y in (("point", point), ("gate", gate), ("why", why)):
             hz[x].append(diag.gather(y, st, H)[0])
         hz["det"].append(diag.gather(Sd[n, :, tc], st, H)[0].astype(np.float32))
