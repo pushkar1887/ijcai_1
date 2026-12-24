@@ -17,9 +17,13 @@ on:
         description: "variant set of VARIANTS in caf/exp/dev2.py, or classic"
         required: true
       folds:
-        description: 'JSON list of job numbers of dev2.jobs(), one GitHub job each: dsads [0,1,2,3,4,5,6,7], realdisp 0 to 16'
+        description: 'JSON list, one GitHub job each; an entry is a job number of dev2.jobs() or several joined by commas, e.g. ["0,1,2,3"]'
         required: true
         default: "[0,1,2,3,4,5,6,7]"
+      procs:
+        description: "worker processes per GitHub job (a runner has 4 cores)"
+        required: false
+        default: "1"
 permissions:
   contents: read
 jobs:
@@ -34,6 +38,7 @@ jobs:
       data: ${{ github.event.inputs.data }}
       what: ${{ github.event.inputs.what }}
       fold: ${{ matrix.fold }}
+      procs: ${{ github.event.inputs.procs || '1' }}
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
@@ -66,10 +71,11 @@ jobs:
           import os, sys
           sys.path[:0] = [os.path.abspath("caf/exp")]
           import dev2
-          data, what, k = sys.argv[1], sys.argv[2], int(sys.argv[3])
+          data, what = sys.argv[1], sys.argv[2]
+          ks = [int(x) for x in str(sys.argv[3]).split(",") if x.strip()]
           J = dev2.jobs(data, what)
-          if not 0 <= k < len(J):
-              sys.exit(f"{data} has jobs 0 to {len(J) - 1}, not {k}")
+          if not ks or not all(0 <= k < len(J) for k in ks):
+              sys.exit(f"{data} has jobs 0 to {len(J) - 1}, not {ks}")
           if what != "classic":
               try:
                   v = dev2.VARIANTS(what, data)
@@ -78,7 +84,7 @@ jobs:
               if not v:
                   sys.exit(f"variant set {what!r} has no variant for {data}")
               print("variants:", ", ".join(v))
-          print(f"{data} {what}: job {k} of {len(J)} =", J[k])
+          print(f"{data} {what}: jobs {ks} of {len(J)} =", [J[k] for k in ks])
           EOF
       - name: Download the dataset from UCI and check it
         run: |
@@ -98,7 +104,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p logs
-          python -I caf/exp/dev2.py "$data" "$what" --folds "$fold" --procs 1 2>&1 | tee "logs/dev2_${data}_${what}_${fold}.log"
+          python -I caf/exp/dev2.py "$data" "$what" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/dev2_${data}_${what}_${fold//,/-}.log"
           ls -la data/proc/dev2/
       - name: Every distinct warning in the log, with counts (RuntimeWarning and any other)
         if: always()
@@ -106,7 +112,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dev2-${{ github.event.inputs.data }}-${{ github.event.inputs.what }}-${{ matrix.fold }}
+          name: dev2-${{ github.event.inputs.data }}-${{ github.event.inputs.what }}-${{ strategy.job-index }}
           path: |
             data/proc/dev2/*.pkl
             logs/*.log
