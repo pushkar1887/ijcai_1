@@ -1,5 +1,5 @@
 name: dev2
-# Round 2 development sweeps (plan 7.5, 15): caf/exp/dev2.py on the wearable development sets DSADS and REALDISP, on GitHub CPU, one job per
+# Development sweeps (plan 7.5, 5.11): caf/exp/dev2.py on the development sets DSADS, REALDISP and multi-mode TEP (plant), on GitHub CPU, one job per
 # fold, while the local machine runs the plant sweeps. Development data only; no test set is opened. caf/data/fresh.py opens DSADS and
 # REALDISP only once the tag freeze-1 exists, so the checkout carries the tags. The data come from the UCI Machine Learning Repository and are
 # checked against the sha256 of the local copies (UCI's own listing gives the same archive size, member names and member sizes); no data are
@@ -11,7 +11,7 @@ on:
         description: "dsads or realdisp"
         required: true
         type: choice
-        options: [dsads, realdisp]
+        options: [dsads, realdisp, plant]
         default: dsads
       what:
         description: "variant set of VARIANTS in caf/exp/dev2.py, or classic"
@@ -60,7 +60,7 @@ jobs:
         run: |
           set -e
           python -m pip install -q --upgrade pip
-          pip install -q "numpy==2.2.6" "scipy==1.15.3" "pandas==2.3.3" "wfdb==4.3.1" pytest
+          pip install -q "numpy==2.2.6" "scipy==1.15.3" "pandas==2.3.3" "wfdb==4.3.1" "h5py==3.16.0" pytest
           pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
           python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
       - name: Code tests that need no data
@@ -86,9 +86,18 @@ jobs:
               print("variants:", ", ".join(v))
           print(f"{data} {what}: jobs {ks} of {len(J)} =", [J[k] for k in ks])
           EOF
-      - name: Download the dataset from UCI and check it
+      - name: Download the dataset from its source and check it
         run: |
           set -euo pipefail
+          if [ "$data" = "plant" ]; then
+            # multi-mode TEP (Reinartz et al. 2021, CC0): only the operating modes of this job's folds, read in pieces from the source by
+            # the project's own downloader; then every file must hold the same numbers as on the local machine (content sha256).
+            modes=$(python -I -c "import sys; M=(2,3,4,5,6); print(' '.join(sorted({str(M[int(j)//5]) for j in sys.argv[1].split(',')})))" "$fold")
+            echo "modes: $modes"
+            python -I caf/data/get_mmtep.py data/raw/mmtep --modes $modes --runs 16
+            python -I caf/checks/mmtep_content.py check data/raw/mmtep caf/checks/mmtep_content_sha256.txt --modes $modes
+            exit 0
+          fi
           case "$data" in
             dsads)    url="https://archive.ics.uci.edu/static/public/256/daily+and+sports+activities.zip"
                       sum="f42ad7744ecf14151c9fa3a86dfb5b24de9d7cb7ffe956ef5de242983459c77e" ;;
