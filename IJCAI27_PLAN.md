@@ -73,7 +73,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E1 bug-fix rerun (23–24 Dec) | Two number bugs found after E1 (§15 rows 22, 23), fixed for every method; E1 redone with the frozen method: **still no pass**, plant +0.189 [+0.039, +0.267], wearables -0.067 [-0.087, -0.054], ICU -0.013 [-0.119, +0.098] (§10, E1) |
 | Round 2 (23–24 Dec, Pushkar's go) | VOUCH-2 built on development data only (§5.10): window-pooled scales and added evidence, in every field. Three new untouched test sets defined and downloaded (§7.5). Tag `freeze-2` before any of them is opened; then E1R (§10) |
 | E1R, round-2 test sets (24 Dec) | **No pass: no field of three.** Plant -0.084 [-0.113, -0.041] against B4; wearables +0.087 [-0.078, +0.168] against B4; ICU +0.002 [-0.090, +0.084] against B3 (§10, E1R) |
-| Next | Joint re-analysis with Pushkar. E2 waits for his go; E8 must move to the new sets (the E1 sets are now development data) |
+| Round 3 (24 Dec, Pushkar's go) | Improve on the seven development sets only, by the rule of §5.11 written before any sweep; then E1R-2 once on the locked sets. No new datasets |
+| Next | Round 3 sweeps, then freeze-3 and E1R-2. E2 waits for Pushkar's go; E8 must move to the new sets |
 
 ---
 
@@ -418,6 +419,44 @@ Cost: K linear fits once, then a few matrix products per window. The TEP study (
 - **Kept:** relations, sets, gate rule, recheck, wait, the limit from left-out worlds, trust. **Left out after testing** (development data, `caf/results/dev2/dev2.txt`): three disjoint witnesses per sensor (I5: −0.031 on multi-mode TEP, +0.020 on TEP, nothing on wearables), a price for a second sensor (I6: no gain), a separate per-window joint gate (I4: the joint relation alone already ties B4 on DSADS, −0.024 [−0.050, +0.009]).
 - **Development numbers** (net right at equal false blame = the promise; frozen → VOUCH-2, best baseline): DSADS 0.556 → 0.644 (B4 0.636), REALDISP 0.681 → 0.761 (B4 0.741), PAMAP2 0.647 → 0.625 (B4 0.639), VTaC 0.503 → 0.533 (B7 0.517), CinC 0.396 → 0.419 (B4 0.397), multi-mode TEP 0.333 → 0.394 (B1 0.144), TEP 0.417 → 0.453 (B1 0.188). [FLAG] These are development numbers: the E1 sets were studied case by case before VOUCH-2 was built. None may appear in the paper as a result; E1R decides.
 - **[FLAG] One recipe, not the best per field.** Per field, I3 alone was best on wearables (PAMAP2 0.660) and I2 alone on the plant at the limit; one choice for all fields was taken on purpose, as for the frozen recipe. On the plant VOUCH-2's limit is conservative: net right at the promised limit 0.203 against 0.241 frozen (multi-mode TEP).
+
+### 5.11 Round 3: candidates and the rule that chooses among them (written down on 2026-12-24, before any round-3 sweep)
+
+> **In plain words.** Pushkar's go of 2026-12-24: improve VOUCH on the seven development sets only, choose by a rule fixed in advance, freeze, then test once more on the three locked sets of §7.5 (Hydraulic, Luo 2020, VitalDB), which are not looked at or analysed in any other way. No new datasets.
+
+**Development sets:** PAMAP2, DSADS, REALDISP (wearables); TEP, multi-mode TEP (plant); CinC 2015, VTaC (ICU). **Reference:** VOUCH-2 (`recipe.V2`).
+
+**What development data show** (per fault kind, net right at equal false blame; `caf/results/dev2/dev2.txt` and a per-kind table computed from the same files):
+
+| Gap | Numbers (VOUCH-2 against the best baseline) |
+|---|---|
+| Noise-type ICU faults | VTaC: baseline wander 0.19 vs 0.49, electrode motion 0.21 vs 0.45, muscle 0.34 vs 0.69, white noise 0.76 vs 0.92 (B7) |
+| Noise and clipping on wearables | PAMAP2 noise 0.67 vs 0.85; DSADS clipping 0.41 vs 0.49 (B4) |
+| Small plant bias and drift | bias 0.13 to 0.20, drift 0.07 to 0.12; the best baseline is no better |
+| Combination depends on the field | I3 helps wearables (DSADS 0.572 → 0.648) and lowers the plant's net right at the limit (multi-mode TEP 0.276 → 0.191) |
+| The plant's careful limit (diagnosed on TEP) | With one left-out fit VOUCH-2's false blame is 0.088 at the promise 0.125; the minimum over the 16 left-out fits ("every fit agrees") makes it 0.000. Adding the same relation over window lengths 1, 4, 8 is a smaller cause (0.088 → 0.11 when removed) |
+
+**Candidates, each one change on top of VOUCH-2** (`caf/exp/dev2.py`, sets `r3a`, `r3b`; code `caf/core.py`, defaults keep VOUCH-1 and VOUCH-2 bit for bit, checked on a DSADS fold):
+
+| # | Candidate | Hypothesis | Where |
+|---|---|---|---|
+| M1 kind | Largest evidence over the window lengths of a kind, added over kinds | The same relation at three lengths is counted once | all |
+| M1 hmp | −log of the weighted harmonic mean of the parts' tail shares (Wilson 2019) | A combination that stays valid under dependence, between "largest" and "sum" | all |
+| M2 reliab | Each part weighted by how well its healthy tail carries over to a left-out world (no fault labels) | Parts whose healthy behaviour changes between worlds count less | all |
+| M3 quality | Adds the published signal-quality indices (kurtosis, skewness, QRS and baseline band shares, beat template) as a kind | ICU noise-type faults | ICU |
+| M4 cusum | Evidence builds up over windows, S_t = max(0, S_(t−1) + B_t − k), k = the healthy 95% point of the most suspect sensor (Page 1954), instead of having to hold for 2 windows | Small lasting faults (plant bias and drift) | plant, wearables |
+| M5 I5 + reliab | Three disjoint witness relations per sensor, weighted by M2 | Tests the earlier suggestion that I5 helps the plant | plant, wearables |
+
+**Rule** (Δ = net right at equal false blame = the promise, minus the best baseline of that set, as in the E1 test; D̄ = mean of Δ over the development sets where the candidate changes anything, every set the same weight):
+1. A single change is kept if D̄ rises by at least +0.010 over VOUCH-2; no field loses more than 0.020 on the mean of its sets; and the mean, over its sets, of (false blame at the promised limit − promise) is not above 0.
+2. Of the two M1 forms at most one is kept, the one with the larger D̄. M5 is judged against what it is added to.
+3. All kept single changes are combined (set `r3c`); the combination replaces the best single change only if its D̄ is at least as high.
+4. **Leave one dataset out:** the final choice must have the largest D̄ among VOUCH-2, the kept single changes and their combination in at least 6 of the 7 pools that leave one development set out; else the next simpler choice that does.
+5. One recipe in every field; a change that exists only in some fields (M3, M4, M5) is judged on those fields.
+6. If nothing is kept, VOUCH-2 stays; then there is no freeze-3 and no E1R-2.
+7. Every candidate appears as an ablation row in the paper, kept or not.
+
+**Not tried:** per-field hand choices; weights trained on our own fault menu (an ablation at most); anything taken from the E1R numbers.
 
 ---
 
@@ -1100,6 +1139,13 @@ How the cases end at the promised limit (exactly right / nobody named / a health
 **Errors found:** none in the run.
 
 **Next:** stop for the joint re-analysis with Pushkar. E2 waits for his go; E8 has to move to the new sets first.
+
+### E1R-2. VOUCH-3 on the same locked test sets (written down on 2026-12-24, before any round-3 sweep)
+
+- **Why.** E1R failed; round 3 changes the method on development data only (§5.11). The three sets of §7.5 stay locked: nothing of them is opened, plotted or analysed between E1R and this run.
+- **Exact test:** the E1R test unchanged (`caf/exp/e1r_test.py` and through it `caf/exp/e1_test.py`; promise 0.10; a field passes if the 95% interval of VOUCH minus the best of B1 to B7 at equal measured false blame is above 0; E1R-2 passes in at least two of three fields; one-sided p = the second smallest field p).
+- **Only VOUCH runs again.** The baselines' E1R outcome files are reused unchanged: the cases are drawn from fixed seeds, and the test stops if any case differs. VOUCH-3 from `recipe.V3`, frozen at the tag `freeze-3`; the runner refuses to start without it.
+- **[FLAG] Second use of these sets.** Their E1R numbers are known. The paper reports E1 (first sets), E1R and E1R-2 side by side and names E1R-2 as a second use of the E1R sets; the choice of VOUCH-3 rests only on the rule of §5.11.
 
 ### E2. Faults we did not make
 

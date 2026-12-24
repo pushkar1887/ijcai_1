@@ -35,6 +35,7 @@ BASE = {"pamap2": recipe.WEARABLES, "dsads": recipe.WEARABLES, "realdisp": recip
 def VARIANTS(name, data):
     """{variant: (Options, relations per target)}. One change at a time from the frozen recipe, then the combinations that survive."""
     b, R, f = BASE[data], replace, FIELD[data]
+    v2 = recipe.V2[f][0]
     sets = {
         "s1": {"frozen": (b, 1), "I2 window": (R(b, shape="window"), 1), "I3 fisher": (R(b, combine="fisher"), 1),
                "I2+I3": (R(b, shape="window", combine="fisher"), 1)},
@@ -46,6 +47,10 @@ def VARIANTS(name, data):
               | ({"I3+I5": (R(b, combine="fisher"), 3)} if f != "icu" else {})
               | ({"I3+I5+I6": (R(b, combine="fisher", price=True), 3)} if f == "wearables" else {}),
         "s5": {"I2+I5": (R(b, shape="window"), 3)} if f == "plant" else {},                         # the plant's gain was I2 (TEP)
+        # Round 3 (plan 5.11): one change at a time on VOUCH-2 (recipe.V2), then the combination of the kept ones (r3c, written after r3a/r3b)
+        "r3a": {"M1 kind": (R(v2, combine="kind"), 1), "M1 hmp": (R(v2, combine="hmp"), 1), "M2 reliab": (R(v2, reliab=True), 1)}
+               | ({"M3 quality": (R(v2, kinds=v2.kinds + ("quality",)), 1)} if f == "icu" else {"M4 cusum": (R(v2, cusum=True), 1)}),
+        "r3b": {"M5 I5+reliab": (R(v2, reliab=True), 3)} if f != "icu" else {},
     }
     return sets[name]
 
@@ -100,9 +105,15 @@ if __name__ == "__main__":
     ap.add_argument("data", choices=tuple(FIELD))
     ap.add_argument("what")
     ap.add_argument("--procs", type=int, default=2)
+    ap.add_argument("--folds", default="", help="comma-separated job numbers in the order of jobs() (default: all); one GitHub job can take one")
     ar = ap.parse_args()
     KEEP.mkdir(parents=True, exist_ok=True)
     J = jobs(ar.data, ar.what)
+    if ar.folds.strip():
+        ks = [int(x) for x in ar.folds.split(",") if x.strip()]
+        if not set(ks) <= set(range(len(J))):
+            raise SystemExit(f"{ar.data} has jobs 0 to {len(J) - 1}, not {ks}")
+        J = [J[k] for k in ks]
     if ar.procs == 1:
         for j in J:
             print(job(j), flush=True)

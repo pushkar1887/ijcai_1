@@ -41,6 +41,11 @@ class Options:
     qw: float = 0.99                                                        #   windows of the left-out worlds pooled (every world the same weight), at qw
     combine: str = "max"                                                    # "fisher": parts add their evidence -log(tail) instead of the largest one
     price: bool = False                                                     # a set of two or more must leave clearly less than the best single sensor
+    # Round 3 (2026-12-24, plan 5.11). Defaults keep VOUCH-1 and VOUCH-2 exactly.
+    #   combine "kind": the largest evidence over the window lengths of one kind, added over kinds (the same relation at lengths 1, 4, 8 is
+    #   nearly the same evidence three times); "hmp": -log of the harmonic mean of the parts' tail shares (Wilson 2019), valid under dependence.
+    reliab: bool = False                                                    # weight each part by how well its healthy tail carries over to a left-out world
+    cusum: bool = False                                                     # evidence builds up over time (Page 1954) instead of having to hold for `wait`
 
 
 # ---------------------------------------------------------------------------------------------- step 3
@@ -81,7 +86,9 @@ class Part:
     tau: float = np.inf
     g: float = 1.0
     drop: float = 0.0                                                       # price of a bigger set (opt.price)
-    cal: list | None = None                                                 # healthy tail per sensor (opt.combine == "fisher")
+    cal: list | None = None                                                 # healthy tail per sensor (every combine but "max")
+    w: float = 1.0                                                          # reliability weight (opt.reliab)
+    k: float = 0.0                                                          # allowance of the running sum (opt.cusum); the same on every part
 
     def evidence(self, b):
         """-log of the share of healthy windows (every world the same weight) whose raw score reaches b, per sensor; exponential beyond the
@@ -186,7 +193,7 @@ def learn(fd, model, E, opt):
     """Scales, gate and channel scales from E = [{kind: errors of one world under a fit that never saw it}]. Symmetric in the worlds.
     opt.shape "world": each from the worst window of each world, then the q-quantile over worlds (frozen method). "window": from all healthy
     windows pooled at qw, every world the same weight, so one person's worst window no longer sets the shape of the score (round 2)."""
-    S, parts = fd.patterns(model), []
+    S, parts, RR, OK = fd.patterns(model), [], [], []
     win = opt.shape == "window"
     for kind, n in channels(fd, opt):
         X = [prepare(e[kind], n, kind in fd.onesided) for e in E]
@@ -226,10 +233,60 @@ def learn(fd, model, E, opt):
             p.g = max(pooled_quantile([r.max(1)[o] for r, o in zip(R, ok)], opt.qw), G_MIN)
         else:
             p.g = max(float(np.quantile([r.max() for r in R], opt.q)), G_MIN)
-        if opt.combine == "fisher":
+        if opt.combine != "max":
             p.cal = [healthy_tail([r[o, m] for r, o in zip(R, ok)]) for m in range(fd.M)]
+        if opt.reliab:
+            p.w = reliability([r.max(1)[o] for r, o in zip(R, ok)])
         parts.append(p)
+        RR.append(R), OK.append(ok)
+    if opt.cusum and parts:                                                 # allowance: what the most suspect sensor of a healthy window reaches
+        C = [combine(parts, [R[i] for R in RR], opt).max(1) for i in range(len(E))]
+        use = [np.any([o[i] for o in OK], 0) for i in range(len(E))]
+        k = pooled_quantile([c[u] for c, u in zip(C, use)], 0.95)
+        for p in parts:
+            p.k = 0.0 if not np.isfinite(k) else float(k)
     return parts
+
+
+def reliability(b, q=0.95):
+    """Weight of a part from its healthy raw scores b (one array per world, scored under fits that never saw that world). For each world, the
+    share of its windows above the q-quantile of the other worlds pooled; a part whose tail carries over has about 1 - q in every world, up to
+    sampling (binomial, two SDs for that world's number of windows). Excess = what is left above that; weight = (1 - q) / ((1 - q) + the 90%
+    quantile of the excess over worlds): 1 when the tail carries over, small when some worlds are far off."""
+    b = [x for x in b if len(x)]
+    if len(b) < 3:
+        return 1.0
+    a = 1 - q
+    ex = [max(0.0, float(np.mean(b[i] > pooled_quantile(b[:i] + b[i + 1:], q))) - a - 2 * np.sqrt(a * q / len(b[i]))) for i in range(len(b))]
+    return float(a / (a + np.quantile(ex, 0.9)))
+
+
+def combine(parts, raws, opt):
+    """Score per sensor (rows, M) from the raw scores (rows, M) of every part, before the wait."""
+    if opt.combine == "max":
+        return np.max([r / p.g for p, r in zip(parts, raws)], 0)
+    ev = [p.evidence(r) for p, r in zip(parts, raws)]
+    if opt.combine == "fisher":                                             # evidence adds up over the parts (Fisher 1932); added in part
+        out = ev[0] * parts[0].w if parts[0].w != 1.0 else ev[0]            # order, as in VOUCH-2, so its scores stay bit for bit the same
+        for p, e in zip(parts[1:], ev[1:]):
+            out = out + (e if p.w == 1.0 else p.w * e)
+        return out
+    if opt.combine == "kind":                                               # largest over the window lengths of a kind, added over kinds
+        kinds = list(dict.fromkeys(p.kind for p in parts))
+        return np.sum([np.max([p.w * e for p, e in zip(parts, ev) if p.kind == k], 0) for k in kinds], 0)
+    if opt.combine == "hmp":                                                # -log of the weighted harmonic mean of exp(-evidence)
+        w = np.array([p.w for p in parts], float)
+        return np.logaddexp.reduce(np.stack(ev) + np.log(w / w.sum())[:, None, None], axis=0)
+    raise ValueError(opt.combine)
+
+
+def cusum(B, k):
+    """Running sum over windows (N, T, M), reset at zero: S_t = max(0, S_(t-1) + B_t - k) (Page 1954)."""
+    out, S = np.empty_like(B), np.zeros((B.shape[0], B.shape[2]))
+    for t in range(B.shape[1]):
+        S = np.maximum(0.0, S + B[:, t] - k)
+        out[:, t] = S
+    return out
 
 
 def scaled(x, s):
@@ -245,21 +302,17 @@ class Fit:
 
     def score(self, batch, detail=False):
         """(N, T, M) score per sensor; detail: also the largest scaled error (N, T), for "can't tell"."""
-        R, B, big = self.fd.errors(self.model, batch), None, None
+        R, raws, big, shape = self.fd.errors(self.model, batch), [], None, None
         for p in self.parts:
             x = prepare(R[p.kind], p.n, p.kind in self.fd.onesided)
             z = scaled(x, p.s)
-            r = p.raw(z, self.opt)[0]
-            if self.opt.combine == "fisher":                                # evidence adds up over the parts (Fisher 1932)
-                b = p.evidence(r).reshape(*x.shape[:2], -1)
-                B = b if B is None else B + b
-            else:
-                b = (r / p.g).reshape(*x.shape[:2], -1)
-                B = b if B is None else np.maximum(B, b)
+            raws.append(p.raw(z, self.opt)[0])
+            shape = x.shape[:2]
             if detail:
                 m = np.abs(z).max(1).reshape(x.shape[:2])
                 big = m if big is None else np.maximum(big, m)
-        B = hold(B, self.opt.wait)
+        B = combine(self.parts, raws, self.opt).reshape(*shape, -1)
+        B = cusum(B, self.parts[0].k) if self.opt.cusum else hold(B, self.opt.wait)
         return (B, big) if detail else B
 
 

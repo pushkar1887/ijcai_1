@@ -17,7 +17,7 @@ import e1_test as t  # noqa: E402
 
 DEV, E1, OUT = ROOT / "data" / "proc" / "dev2", ROOT / "data" / "proc" / "e1", ROOT / "caf" / "results" / "dev2" / "dev2.txt"
 ALPHA = {"pamap2": .125, "tep": .125, "cinc": .125, "dsads": .125, "realdisp": .10, "vtac": .10, "plant": .10}
-SETS, NB = ("s1", "s2", "s3", "joint", "s4", "s5"), 2000
+SETS, NB = ("s1", "s2", "s3", "joint", "s4", "s5", "r3a", "r3b", "r3c"), 2000
 
 
 def stack(folder, data, what):
