@@ -166,6 +166,34 @@ for c, ref, n, g, w in re.findall(r"^  (M\d \S+(?: \S+)?)\s+vs (I2\+I3)\s+on (\d
     has(f"5.11 round 3, {c}", f"| {c.replace('I5+reliab', 'I5 + reliab')} | {float(g):+.3f} on {n} sets |")
 check("5.11 round 3 kept nothing", "Kept single changes: none" in rs and "**Nothing is kept, so VOUCH-2 stays the method" in plan)
 
+# Round 4, step 1 (5.12): the diagnosis tables rebuilt from caf/results/diag4/diag4.txt
+dg = (R / "diag4" / "diag4.txt").read_text(encoding="utf-8")
+check("5.12 every set checked against sweep s1", dg.count("all equal to sweep s1") == 7)
+for f, lab in (("wearables", "Wearables"), ("plant", "Plant"), ("icu", "ICU")):
+    m = re.search(rf"^   {f} .*\n +first cause, equal false blame: right (\S+), unseen (\S+), relations miss it (\S+), wrong pattern (\S+), ranking (\S+), "
+                  rf"gate (\S+), weak score (\S+), conservative \S+, healthy named (\S+)", dg, re.M)
+    has(f"5.12 field split, {f}", f"| {lab} | " + " | ".join(m.groups()) + " |")
+SETS12 = (("pamap2", "PAMAP2"), ("dsads", "DSADS"), ("realdisp", "REALDISP"), ("tep", "TEP"), ("plant", "Multi-mode TEP"), ("cinc", "CinC"), ("vtac", "VTaC"))
+for d, lab in SETS12:
+    blk = dg.split(f"== {d} (")[1].split("\n== ")[0]
+    st = re.search(r"detect \S+ \((\S+)\), rank \S+ \((\S+)\), gate \S+ \((\S+)\), strength \S+ \((\S+)\)", blk).groups()
+    eq = re.search(r"equal false blame: right \S+ \(attribution (\S+)\); actual right (\S+),", blk).groups()
+    lim = re.search(r"promised limit: passes \S+ \(calibration (\S+) against equal false blame\), right \S+; actual right (\S+);", blk).groups()
+    has(f"5.12 stages, {d}", f"| {lab} | " + " | ".join(st) + f" | {eq[0]} | {eq[1]} | {lim[0]} | {lim[1]} |")
+    rows = dict((r, (v, fb, nr)) for r, v, fb, nr in re.findall(r"^   (all|peak|split|plus|but1|med|one) +\S+(?: \S+)? +(\d\.\d+) \| +(\S+) +(\S+)$", blk, re.M))
+    for r, name in (("all", "Every fit at the same moment (VOUCH)"), ("peak", "Every fit within the last H windows"), ("split", "Split"),
+                    ("plus", "Jackknife+ at α"), ("but1", "All fits but one"), ("med", "Half of the fits"), ("one", "One fit on all worlds")):
+        v, fb, nr = rows[r]
+        i = [x[0] for x in SETS12].index(d)
+        line = next(x for x in plan.splitlines() if x.startswith(f"| {name} |"))
+        cell = line.split(" | ")[2 + i].rstrip(" |")
+        check(f"5.12 rule {r}, {d}", cell == f"{v}; {fb} / {nr}", f"{cell!r} vs {v}; {fb} / {nr}")
+    h = re.search(r"^   plus/2 +alpha +\| +(\S+) +(\S+)$", blk, re.M).groups()
+    line = next(x for x in plan.splitlines() if x.startswith("| Jackknife+ at α/2 |"))
+    check(f"5.12 rule plus/2, {d}", line.split(" | ")[2 + [x[0] for x in SETS12].index(d)].rstrip(" |") == f"; {h[0]} / {h[1]}")
+v1 = re.findall(r"== vtac \(.*?\n   VOUCH-2 net right at equal false blame \(E1's number, the sweeps' cuts\) (\d\.\d+); with the finer grid of cuts (\d\.\d+)", dg)[0]
+has("5.12 grid flag, VTaC", f"rises from {v1[0]} to {v1[1]}")
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}

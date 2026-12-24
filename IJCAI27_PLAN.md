@@ -75,7 +75,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E1R, round-2 test sets (24 Dec) | **No pass: no field of three.** Plant -0.084 [-0.113, -0.041] against B4; wearables +0.087 [-0.078, +0.168] against B4; ICU +0.002 [-0.090, +0.084] against B3 (§10, E1R) |
 | Round 3 (24 Dec, Pushkar's go) | Improve on the seven development sets only, by the rule of §5.11 written before any sweep; then E1R-2 once on the locked sets. No new datasets |
 | Round 3 result (24 Dec) | **No candidate passes the rule** (§5.11): all six lower net right against VOUCH-2 or add less than +0.010. VOUCH-2 stays; no freeze-3, no E1R-2 |
-| Next | Pushkar's decision: E2 with VOUCH-2, or another round. E8 must move to the new sets |
+| Round 4, step 1 (24 Dec, Pushkar's go) | Failure diagnosis on the seven development sets (§5.12): the main limit is faults no probe sees (0.20 / 0.43 / 0.34 of faults per field at E1's operating point); every decision step together loses 0.065 to 0.116; requiring every fit to agree costs nothing at equal false blame and is the best rule that keeps the proof at the limit |
+| Next | Pushkar's decision: E2 with VOUCH-2, or a round-4 change (to discuss in chat). E8 must move to the new sets |
 
 ---
 
@@ -499,6 +500,57 @@ Cost: K linear fits once, then a few matrix products per window. The TEP study (
 **Missing information or missing relations:** for the cases lost at each stage, the share that the best baseline of the set names correctly at its own equal-false-blame cut.
 
 Code: `caf/diag.py` (tests `caf/tests/test_diag.py`: the same scores as `core.Vouch`, bit for bit), `caf/exp/diag4.py`; its outcomes equal those of sweep s1 bit for bit (checked on a CinC and a DSADS fold before the run, and on every fold by the table script; folds run on GitHub differ only in the last bits of the cuts). Tables: `caf/exp/diag4_test.py` → `caf/results/diag4/diag4.txt`. DSADS and REALDISP on GitHub (`dev2.yml`, what = diag4), the rest here.
+
+**Result of the diagnosis** (2026-12-24; `caf/exp/diag4.py` on all 69 development folds, DSADS and REALDISP on GitHub runs 51610839636 and 51610855180, the rest here; `caf/exp/diag4_test.py` → `caf/results/diag4/diag4.txt`; every fold's outcomes equal sweep s1 bit for bit; faults named right but missed by an earlier stage: at most 0.002 per set). A fault counts as seen if one of the two alarms fires or VOUCH-2 blames any sensor in the fault's horizon; "unseen" also needs that no baseline sees it (names the broken sensor on the faulty run and not on the same run without the fault). Every probe works at the promised false-blame rate, so their union is generous and "unseen" is a lower bound on what these data hide from all our methods.
+
+*Where the faults go, per field* (first cause per fault, mean of the field's sets; at equal false blame = the promise, the point of E1's test):
+
+| Field | Right | Unseen | Relations miss it (a baseline sees it) | Wrong pattern | Ranking | Gate | Weak score | Healthy named first |
+|---|---|---|---|---|---|---|---|---|
+| Wearables | 0.691 | 0.203 | 0.040 | 0.012 | 0.004 | 0.000 | 0.034 | 0.015 |
+| Plant | 0.423 | 0.429 | 0.032 | 0.048 | 0.034 | 0.006 | 0.020 | 0.008 |
+| ICU | 0.513 | 0.344 | 0.066 | 0.040 | 0.008 | 0.000 | 0.016 | 0.011 |
+
+At the promised limit the same split adds "conservative" (passes at equal false blame, not at the limit): wearables right 0.428, conservative 0.275; plant 0.234 and 0.196; ICU 0.523 and 0.007.
+
+*Per development set* (share of faults lost at each stage; right at equal false blame; change from calibration; right at the promised limit):
+
+| Set | Detection | Ranking | Gate | Strength | Attribution | Right | Calibration | Right at the limit |
+|---|---|---|---|---|---|---|---|---|
+| PAMAP2 | -0.288 | -0.015 | -0.000 | -0.033 | -0.020 | 0.644 | -0.358 | 0.305 |
+| DSADS | -0.259 | -0.024 | -0.000 | -0.045 | -0.010 | 0.661 | -0.388 | 0.284 |
+| REALDISP | -0.183 | -0.010 | -0.000 | -0.025 | -0.013 | 0.768 | -0.078 | 0.696 |
+| TEP | -0.412 | -0.093 | -0.009 | -0.024 | -0.009 | 0.454 | -0.196 | 0.265 |
+| Multi-mode TEP | -0.509 | -0.073 | -0.003 | -0.017 | -0.007 | 0.393 | -0.196 | 0.203 |
+| CinC | -0.449 | -0.065 | -0.001 | -0.016 | -0.016 | 0.453 | -0.014 | 0.442 |
+| VTaC | -0.372 | -0.034 | -0.000 | -0.016 | -0.006 | 0.573 | +0.004 | 0.605 |
+
+*Fault kinds no probe sees* (share unseen at equal false blame; per kind and set in `diag4.txt`): misplacement on wearables 0.69 to 0.79 (some baseline sees 0.10 to 0.13); on the plant replay 0.82 / 0.87, drift 0.64 / 0.73, bias 0.47 / 0.59, gain 0.39 / 0.49; on CinC baseline wander 0.81, electrode motion 0.76, muscle noise 0.69, spikes 0.69, replay 0.72, gain 0.63, the four PPG artifacts 0.65 to 0.81; on VTaC spikes 0.77, gain 0.63, replay 0.54. Where information exists but VOUCH-2's relations miss it, B7 (trained on our added faults) is the one that sees it: VTaC baseline wander, electrode motion and muscle noise 0.25 / 0.25 / 0.31 of faults, wearable noise 0.04 to 0.15.
+
+*Ranking losses* (the part where a sensor stands out most): the broken sensor's pattern does not fit (leftover above τ) in 0.48 to 0.96 of them, the patterns overlap in 0.00 to 0.32, the boundary rule forbids it in 0.00 to 0.08.
+
+*Agreement rules on the same fits* (net right at equal false blame on the finer grid of cuts, the same for every rule; then false blame / net right at the promised limit):
+
+| Rule | Promise proved | PAMAP2 | DSADS | REALDISP | TEP | Multi-mode TEP | CinC | VTaC |
+|---|---|---|---|---|---|---|---|---|
+| Every fit at the same moment (VOUCH) | α (T1) | 0.624; 0.004 / 0.305 | 0.642; 0.000 / 0.284 | 0.761; 0.042 / 0.693 | 0.454; 0.000 / 0.265 | 0.393; 0.005 / 0.203 | 0.450; 0.099 / 0.418 | 0.530; 0.066 / 0.504 |
+| Every fit within the last H windows | α (T1) | 0.606; 0.004 / 0.305 | 0.622; 0.000 / 0.284 | 0.746; 0.042 / 0.686 | 0.452; 0.005 / 0.267 | 0.388; 0.009 / 0.204 | 0.450; 0.099 / 0.418 | 0.530; 0.066 / 0.504 |
+| Split | α | 0.593; 0.000 / 0.000 | 0.599; 0.000 / 0.000 | 0.722; 0.000 / 0.000 | 0.366; 0.055 / 0.258 | 0.247; 0.054 / 0.165 | 0.421; 0.105 / 0.413 | 0.561; 0.116 / 0.574 |
+| Jackknife+ at α/2 | α | ; 0.000 / 0.000 | ; 0.000 / 0.000 | ; 0.000 / 0.000 | ; 0.000 / 0.206 | ; 0.007 / 0.114 | ; 0.071 / 0.364 | ; 0.038 / 0.413 |
+| Jackknife+ at α | 2α | 0.640; 0.004 / 0.335 | 0.640; 0.003 / 0.296 | 0.751; 0.043 / 0.712 | 0.455; 0.030 / 0.335 | 0.326; 0.043 / 0.266 | 0.424; 0.126 / 0.424 | 0.538; 0.069 / 0.521 |
+| All fits but one | none | 0.625; 0.004 / 0.308 | 0.640; 0.000 / 0.291 | 0.757; 0.042 / 0.699 | 0.496; 0.015 / 0.306 | 0.349; 0.025 / 0.231 | 0.437; 0.109 / 0.420 | 0.533; 0.066 / 0.508 |
+| Half of the fits | none | 0.625; 0.004 / 0.315 | 0.645; 0.000 / 0.308 | 0.750; 0.050 / 0.710 | 0.413; 0.085 / 0.358 | 0.331; 0.066 / 0.281 | 0.424; 0.126 / 0.424 | 0.544; 0.069 / 0.521 |
+| One fit on all worlds | none (can fail) | 0.620; 0.004 / 0.315 | 0.646; 0.003 / 0.314 | 0.747; 0.051 / 0.712 | 0.414; 0.085 / 0.362 | 0.328; 0.066 / 0.284 | 0.424; 0.126 / 0.424 | 0.544; 0.069 / 0.521 |
+
+The ICU's method is the split version; its row "every fit" uses all 235 (CinC) or 706 (VTaC) left-out fits.
+
+**What the diagnosis says** (development data only):
+- **The main limit is information, not the decision steps.** At E1's operating point 0.20 (wearables), 0.43 (plant) and 0.34 (ICU) of all faults are seen by no probe at all, against 0.065, 0.116 and 0.075 lost in every later step together (wrong pattern, ranking, gate, weak score, healthy named first) and 0.040, 0.032 and 0.066 that a baseline sees but VOUCH-2's relations miss. Even a perfect ranking, gate and score would add at most those 0.065 to 0.116; round 3 (§5.11) tried to win there and lost.
+- **Requiring every left-out fit to agree costs nothing at equal false blame.** Against one fit on all worlds it changes right by -0.001 (PAMAP2), -0.006 (DSADS), +0.014 (REALDISP), +0.047 (TEP) and +0.063 (multi-mode TEP): on the plant, agreement is what removes the false blames of process faults. At the promised limit it costs 0.010 to 0.099 against one fit, which has no proof (its measured false blame stays below the promise on these sets: 0.003 to 0.085).
+- **No rule that keeps the proof does better at the limit.** "Within the last H windows" (proved by T1, one line) changes it by -0.007 to +0.002, split and jackknife+ at α/2 lose. On PAMAP2 and DSADS (8 people, promise 0.125 = 1/(K+1)) the limit is the largest healthy peak in every fold, so no world-wise conformal rule can do better there; the -0.36 / -0.39 at the limit is the price of the promise with 7 training people. Rules that gain at the limit (one fit, half of the fits, all but one) would need a new proof, for example under algorithmic stability; none is planned.
+- **Two refuted ideas, checked on development data before proposing them:** relation errors referred to the same run's first windows are not less spread than the raw errors (99% spread ratio 1.05 to 1.14 on TEP, 0.96 to 1.02 on DSADS), so most healthy variation is inside each run, not a per-world offset; and the plant relations already use the hour before (`caf/exp/study_tep.py`, `rows`), so plain lagged relations would repeat what exists.
+- **[FLAG] E1's statistic depends on the grid of cuts.** With a finer grid VOUCH-2's number on VTaC rises from 0.533 to 0.561 (+0.028); on the other sets it moves by at most 0.002. Baselines were scored on the coarse grid only, so the E1, E1R and development numbers stay as computed; the paper must say the grid is fixed in advance and the same for every method.
+- Round-4 changes, if any, are put to Pushkar in chat first; none is adopted here.
 
 ---
 
@@ -1547,6 +1599,7 @@ D:\ijcai\
 | 2026-12-24 | Round 2 development sweeps | `dev2.py <data> <s1, s2, s3, s4, s5, joint or classic>`, `dev2_test.py` | ef67c39, d5bfc18 | PAMAP2, TEP, CinC, DSADS, REALDISP, VTaC, multi-mode TEP (all development) | VOUCH-2 = I2 + I3 in every field; I4, I5, I6 left out (§5.10). Not results |
 | 2026-12-24 | E1R | `icu_cases.py --vitaldb`; `e1r.py` (here and on GitHub runs 51442497789, 51442518100); `e1r_test.py`; `e1r_outcomes.py` after the test | dc6678e (freeze-2), 98aab70 | Luo 2020, VitalDB, hydraulic rig (round-2 test sets) | **No pass** (0 of 3): plant -0.084 [-0.113, -0.041], wearables +0.087 [-0.078, +0.168], ICU +0.002 [-0.090, +0.084]; p(E1R) 0.409 |
 | 2026-12-24 | Round 3 development sweeps | `dev2.py <data> r3a`, `r3b` (here and on GitHub, `dev2.yml`); `r3_select.py` | 2502a7d (rule written before), this commit | the seven development sets | No candidate kept: M1 kind -0.029, M1 hmp -0.015, M2 reliab -0.027, M3 quality +0.003, M4 cusum -0.022, M5 -0.040; VOUCH-2 stays (§5.11) |
+| 2026-12-24 | Round 4, step 1: failure diagnosis | `diag4.py <data>` (here and on GitHub runs 51610839636, 51610855180, `dev2.yml` what = diag4); `diag4_test.py` | 12c2f3f (written before), 948852d | the seven development sets | Unseen by every probe 0.20 / 0.43 / 0.34 (wearables / plant / ICU); decision steps together 0.065 to 0.116; agreement -0.006 to +0.063 at equal false blame; no proved rule beats VOUCH at the limit (§5.12) |
 
 **Template for a run card** (goes under its experiment in §10):
 

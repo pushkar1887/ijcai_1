@@ -3,7 +3,9 @@ data only (the seven sets of plan 5.11); nothing here may enter the paper as a r
 
 Every fold is first checked against sweep s1 ("I2+I3" = VOUCH-2): outcomes, placebo outcomes, delays and false blames must be equal bit for
 bit, cuts to a relative 1e-9 (folds run on GitHub differ from this machine in the last bits of the cuts only).
-Cases: the E1 selection (one broken sensor, large, stuck left out). Shares per world, then the mean over worlds.
+Cases: the E1 selection (one broken sensor, large, stuck left out). Shares per world, then the mean over worlds. A fault is seen if one of
+the alarms of caf/diag.py fires or VOUCH-2 blames any sensor in the fault's horizon; "unseen" also needs that no baseline sees it. Every
+probe works at the promised false-blame rate, so their union is generous and "unseen" is a lower bound on what these data hide.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\diag4_test.py      -> caf/results/diag4/diag4.txt
 """
@@ -98,6 +100,14 @@ def op_union(o, al, a=("alarm", "alarm_contrast")):
     return int(c[np.argmax(fb[c])]), fb
 
 
+NCOARSE = len(bench.ALPHAS) + 18 + 6                                       # the cuts of bench.cut_grid, as in the sweeps and in E1
+
+
+def coarse(o, q):
+    """Outcomes of rule q on the cuts of bench.cut_grid only, so that E1's number is that of the sweeps (and of the baselines)."""
+    return dict(o, code={q: o["code"][q][:NCOARSE]}, null={q: o["null"][q][:NCOARSE]}, false={q: o["false"][q][:NCOARSE]})
+
+
 def thr(o, rule, i):
     return np.array([o["cutsf"][f][rule][i] for f in range(len(o["cutsf"]))])[o["fold"]]
 
@@ -113,7 +123,8 @@ def stages(o, al, s):
     ok = hz["ok"]
     De = ok & (hz["alarm"] > thr(o, "alarm", iA)[:, None])
     Dc = ok & (hz["alarm_contrast"] > thr(o, "alarm_contrast", iA)[:, None])
-    D = De | Dc
+    V = o["code"][meth][iM] != 0                                            # VOUCH-2 blames somebody in the horizon (any sensor)
+    D = De | Dc | V[:, None]
     iN, _ = op(o, "alarm_norm", al, s)
     Dn = (ok & (hz["alarm_norm"] > thr(o, "alarm_norm", iN)[:, None])).any(1)
     R = D & hz["point"]
@@ -126,6 +137,7 @@ def stages(o, al, s):
     st["one_eq"] = right(o["code"][one][i1])                                 # agreement: one fit instead, at its own equal-false-blame cut
     st["one_lim"] = right(o["code"][one][ia])
     st["limit_ok"], st["detect_norm"], st["detect_energy"], st["detect_contrast"] = Li.any(1), Dn, De.any(1), Dc.any(1)
+    st["detect_alarms"], st["detect_vouch"] = (De | Dc).any(1), V
     st["eq"], st["lim"] = eq, lim
     st["null_eq"], st["null_lim"] = right(o["null"][meth][iM]), right(o["null"][meth][ia])
     # why the ranking failed: the part with the largest alarm, at the most alarmed window of the horizon
@@ -180,6 +192,7 @@ def rule_table(o, s, al, L):
     n = W["all"][0].shape[1]
     ia = bench.ALPHAS.index(al)
     ih = len(bench.ALPHAS) + 24 + ia                                        # plus at alpha / 2 (diag.plus_grid)
+    L.append(f"   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):")
     L.append(f"   {'rule':8s} {'promise':>14s} {'net right, equal FB':>20s} | at the limit: {'false':>6s} {'net':>6s}")
     for r in W:
         v = t.at_equal(*W[r], np.arange(n), al)
@@ -208,21 +221,25 @@ def main():
         wd = o["meta"][s, 0]
         sh = {k: share(st, k, o, s) for k in STAGES + ("right_eq", "right_lim", "eq", "lim", "null_eq", "null_lim", "limit_ok", "detect_norm",
                                                        "one_eq", "one_lim",
-                                                       "detect_energy", "detect_contrast")}
+                                                       "detect_energy", "detect_contrast", "detect_alarms", "detect_vouch")}
         bb, br, sees = best_baseline(data, o, s, al)
         anyb = np.any(list(sees.values()), 0) if sees else None
-        Wm = t.per_world(o, o["meth"], s)
+        Wm = t.per_world(coarse(o, o["meth"]), o["meth"], s)
         e1v = t.at_equal(*Wm, np.arange(Wm[0].shape[1]), al)
+        Wf = t.per_world(o, o["meth"], s)
+        e1f = t.at_equal(*Wf, np.arange(Wf[0].shape[1]), al)
         L.append(f"== {data} ({dev2.FIELD[data]}): {s.sum()} fault cases, {len(np.unique(wd))} unseen worlds, {len(o['folds'])} folds, all equal "
                  f"to sweep s1; promise {al}; rule {o['meth']}")
-        L.append(f"   VOUCH-2 net right at equal false blame (E1's number) {e1v:.3f}"
+        L.append(f"   VOUCH-2 net right at equal false blame (E1's number, the sweeps' cuts) {e1v:.3f}; with the finer grid of cuts {e1f:.3f}"
                  + (f"; best baseline {bb[0]} {bb[1]:.3f}" if bb else ""))
         prev, row = 1.0, []
         for k in STAGES:
             row.append(f"{k} {sh[k]:.3f} (-{prev - sh[k] + 0.0:.3f})")
             prev = sh[k]
         L.append("   stages, share of faults still on track (lost at this stage): " + ", ".join(row))
-        L.append(f"   detection {sh['detect']:.3f} = explained length {sh['detect_energy']:.3f} or one sensor stands out {sh['detect_contrast']:.3f} "
+        L.append(f"   detection {sh['detect']:.3f} = the alarms {sh['detect_alarms']:.3f} (explained length {sh['detect_energy']:.3f}, one sensor stands "
+                 f"out {sh['detect_contrast']:.3f}) or VOUCH-2 blames any sensor {sh['detect_vouch']:.3f}")
+        L.append(f"   "
                  f"(whole length, not used: {sh['detect_norm']:.3f}); right but not detected: {wmean((st['eq'] & ~st['detect'])[s], wd):.3f} "
                  f"(whole length alone would miss {wmean((st['eq'] & ~st['detect_norm'])[s], wd):.3f})")
         L.append(f"   equal false blame: right {sh['right_eq']:.3f} (attribution -{sh['strength'] - sh['right_eq']:.3f}); actual right {sh['eq']:.3f}, "
