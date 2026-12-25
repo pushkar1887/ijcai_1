@@ -78,7 +78,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 4, step 1 (24 Dec, Pushkar's go) | Failure diagnosis on the seven development sets (§5.12): the main limit is faults no probe sees (0.20 / 0.43 / 0.34 of faults per field at E1's operating point); every decision step together loses 0.065 to 0.116; requiring every fit to agree costs nothing at equal false blame and is the best rule that keeps the proof at the limit |
 | Round 4, step 2 (25 Dec, Pushkar's go) | Two changes written down before any code or sweep (§5.13): R4-A, a check that a sensor plays back its own past; R4-B, scales by context. Judged by the rule of §5.11; E1R-2 only if one is kept |
 | Round 4 result (25 Dec) | **R4-A is kept** (§5.13): D̄ +0.037 over VOUCH-2, every field gains, all 7 leave-one-out pools; R4-B +0.003, not kept. VOUCH-3 = VOUCH-2 + the copy check (`recipe.V3`, tag `freeze-3`). [FLAG] Without replay faults R4-A loses 0.038 and loses on every set (plant -0.077 / -0.106): the copy kind raises the limit by up to 20% |
-| Next | E1R-2 once on the locked sets (§10); reports 3 and 4 of §5.13; stop before E2. E8 must move to the new sets |
+| E1R-2, round-2 test sets again (25 Dec) | **No pass: no field of three.** Plant +0.003 [-0.032, +0.049] against B4 (a tie; -0.084 at E1R); wearables +0.143 [-0.022, +0.232] against B4 (p 0.044); ICU +0.040 [-0.060, +0.106] against B3 (§10, E1R-2). VOUCH-3 is ahead of VOUCH-2 on all three sets |
+| Next | Stop before E2: joint re-analysis with Pushkar. Reports 3 and 4 of §5.13 on development data. E8 must move to the new sets |
 
 ---
 
@@ -1337,6 +1338,41 @@ How the cases end at the promised limit (exactly right / nobody named / a health
 - **Round 4 result (2026-12-25): R4-A is kept** (§5.13), so this run happens once: VOUCH-3 = `recipe.V3` at the tag `freeze-3`, the test unchanged. The copy numbers are computed inside the run: `caf/exp/icu_copy.py vitaldb` adds them to E1R's VitalDB case file and checks that nothing else in it changes; Luo and the hydraulic rig compute their own (`caf/exp/e1r2.py`, `get`). All three run here; only VOUCH runs, as in E1R.
 - **Forecast (Claude, written before the run):** no pass. On development data R4-A moved Δ by +0.015 to +0.055 per set; added to E1R's intervals, the plant stays below B4 (-0.084 [-0.113, -0.041] at E1R) and the intervals of wearables (+0.087 [-0.078, +0.168]) and the ICU (+0.002 [-0.090, +0.084]) still reach below 0. Wearables is the field most likely to pass. Expected change of VOUCH minus the best baseline against E1R: +0.02 to +0.05 per field.
 
+**Run card E1R-2** (2026-12-25)
+
+- **Commit and commands:** method, test and runners at `freeze-3` = f90afb5 (pushed with its tag before any locked set was opened). `icu_copy.py vitaldb` (490 records, 8,414 alarm cases, 169 s with 4 workers; its check that nothing else in the case file changes passed); `e1r2.py vitaldb` (1 fold, 4 s), `e1r2.py hydraulic` (6 folds, 45 to 156 s each), `e1r2.py luo` (10 folds, 146 to 702 s each), all here on the CPU; then `e1r2_test.py` (→ `caf/results/e1r2/e1r2.txt`). Only VOUCH-3 ran; the baselines are E1R's outcome files, and every fold's cases equal E1R's (the runner checks the cases, fault names and worlds against both baseline files). The copy kind was in use on all three sets: a part whose kind the field does not compute stops the run. Nothing else was computed on these sets.
+- **Seeds:** as E1R (the cases come from E1R's fixed seeds; resamples 0). **Time:** about half an hour in all.
+- **Warnings (rule 20):** none in the hydraulic and Luo logs; in VitalDB only the known one of missing channels (`caf/fields/icu.py`, the median of a calm stretch without data), as in E1R.
+
+Net right at equal measured false blame = the promise 0.10 (one broken sensor, medium and large faults, stuck left out; the baselines' numbers are E1R's):
+
+| Data | Unseen worlds | VOUCH-3 | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
+|---|---|---|---|---|---|---|---|---|---|
+| Hydraulic rig | 36 | **0.795** | 0.628 | 0.016 | 0.679 | 0.792 | 0.478 | 0.243 | 0.581 |
+| Luo 2020 | 30 | **0.714** | 0.412 | 0.367 | 0.457 | 0.571 | 0.286 | 0.194 | 0.523 |
+| VitalDB | 101 | **0.509** | 0.408 | 0.084 | 0.470 | 0.421 | – | – | 0.288 |
+
+VOUCH-2 at E1R: 0.708, 0.658 and 0.472.
+
+| Field | VOUCH-3 minus best baseline, 95% interval | One-sided p | Field passes? |
+|---|---|---|---|
+| Plant | +0.003 [-0.032, +0.049] against B4 | 0.4359 | no: a tie |
+| Wearables | +0.143 [-0.022, +0.232] against B4 | 0.0443 | no: the interval reaches below 0 |
+| ICU | +0.040 [-0.060, +0.106] against B3 | 0.2040 | no |
+
+At the promised limit, VOUCH-3 false blame / net right without stuck: hydraulic 0.028 / 0.773, Luo 0.070 / 0.473, VitalDB 0.089 / 0.496 (VOUCH-2 at E1R: hydraulic 0.000 / 0.684, Luo 0.070 / 0.386, VitalDB 0.109 / 0.485).
+
+**Pass line met? No: no field of three.** One-sided p of E1R-2 = 0.204 (the second smallest of the three). The forecast held for the verdict and for the field most likely to pass (wearables), but VOUCH minus the best baseline rose by more than it said on the plant (+0.087) and on wearables (+0.056), and as it said on the ICU (+0.038). By the rules of §7.4 nothing is changed and run again on these data.
+
+- [FLAG] **Wearables: no pass, by the rule.** The point lead is large (+0.143 on 30 new people) and p = 0.044, but the interval reaches -0.022. The paper reports a failed field, not a "nearly significant" one.
+- [FLAG] **Where the gain comes from on these sets is not known.** On development data all of R4-A's gain is replay, and it costs every other fault (§5.13, report 1). Splitting E1R-2 by fault kind would be an analysis of the locked sets, which Pushkar has ruled out; it is not done, and the paper can state the development split only.
+- [FLAG] **Second use of these sets**, as written before the run: E1, E1R and E1R-2 are reported side by side, and VOUCH-3 was chosen on development data only (§5.13). Any further use of these sets is Pushkar's call.
+- **What holds:** VOUCH-3 names more faults right than VOUCH-2 on all three sets, at equal false blame (above) and at the promised limit (+0.089, +0.087, +0.011 net right without stuck), and its false blame at the promised limit stays within the promise on all three (0.028, 0.070, 0.089). The plant moves from a clear loss against B4 to a tie.
+
+**Errors found:** none in the run; the one crash it could have hit was fixed before it (§15, row 25).
+
+**Next:** stop before E2, for the joint re-analysis with Pushkar. Reports 3 and 4 of §5.13 finish on development data.
+
 ### E2. Faults we did not make
 
 | Data | Task | What counts as right | What counts as false blame |
@@ -1698,6 +1734,7 @@ D:\ijcai\
 | 2026-12-24 | Round 4, step 1: failure diagnosis | `diag4.py <data>` (here and on GitHub runs 51610839636, 51610855180, `dev2.yml` what = diag4); `diag4_test.py` | 12c2f3f (written before), 948852d | the seven development sets | Unseen by every probe 0.20 / 0.43 / 0.34 (wearables / plant / ICU); decision steps together 0.065 to 0.116; agreement -0.006 to +0.063 at equal false blame; no proved rule beats VOUCH at the limit (§5.12) |
 | 2026-12-25 | Round 4, step 2: written down | none | this commit | none | R4-A (copy of own past) and R4-B (scales by context) defined with the rule of §5.11 before any code or sweep (§5.13) |
 | 2026-12-25 | Round 4, step 2: sweep and rule | `dev2.py <data> r4a` (here and on GitHub runs 51759033991, 51759043386, 51759053421, `dev2.yml`); `r4_select.py` | 1347eff (written before), 7068173, this commit | the seven development sets | R4-A kept: D̄ +0.037, worst field +0.0325; R4-B +0.003, not kept; without replay R4-A -0.038 (§5.13). VOUCH-3 = VOUCH-2 + copy, tag `freeze-3` |
+| 2026-12-25 | E1R-2 | `icu_copy.py vitaldb`; `e1r2.py <vitaldb, hydraulic, luo>`; `e1r2_test.py` | f90afb5 (freeze-3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, second use) | **No pass** (0 of 3): Plant +0.003 [-0.032, +0.049], wearables +0.143 [-0.022, +0.232], ICU +0.040 [-0.060, +0.106]; VOUCH-3 ahead of VOUCH-2 on all three |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1752,6 +1789,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-22 | Freeze at 56daa82 (tag `freeze-1`) | Pushkar |
 | 2026-12-25 | Round 4, step 2: R4-A (copy check) and R4-B (scales by context), judged by the rule of §5.11; Codex's U1, U4 and U5-A not taken | Claude proposed in chat, Pushkar approved |
 | 2026-12-25 | Round 4 result: R4-A kept by the rule of §5.11, so VOUCH-3 = VOUCH-2 + the copy check (tag `freeze-3`) and E1R-2 runs once; R4-B dropped | rule (§5.13) |
+| 2026-12-25 | E1R-2: no pass (0 of 3 fields), as forecast; nothing is changed and run again on these sets (§7.4) | result |
 
 ## Appendix C. Sources
 

@@ -162,6 +162,38 @@ has("E1R p", f"One-sided p of E1R = {ps[1]:.3f}")
 for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", er, re.M):
     has(f"E1R promised limit, {d}", f"{ {'hydraulic': 'hydraulic', 'luo': 'Luo', 'vitaldb': 'VitalDB'}[d]} {fb} / {nr}")
 
+# E1R-2 (the same sets, VOUCH-3): rebuilt from caf/results/e1r2/e1r2.txt, against E1R's numbers above
+e2 = (R / "e1r2" / "e1r2.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+NR2 = {d: dict(re.findall(r"(VOUCH|B\d) (\d\.\d+)", b)) for d, b in re.findall(r"^  (\w+): \d+ unseen worlds, promise \S+\. Net right.*?\n    (.*?)\s+best baseline", e2, re.M)}
+WN2 = {d: n for d, n in re.findall(r"^  (\w+): (\d+) unseen worlds", e2, re.M)}
+D3 = ("hydraulic", "luo", "vitaldb")
+check("E1R-2 three datasets, same worlds", set(NR2) == set(D3) and WN2 == WNr, str(set(NR2)))
+check("E1R-2 baselines are E1R's", all({k: v for k, v in NR2[d].items() if k != "VOUCH"} == {k: v for k, v in NRr[d].items() if k != "VOUCH"} for d in D3))
+for d, lab in (("hydraulic", "Hydraulic rig"), ("luo", "Luo 2020"), ("vitaldb", "VitalDB")):
+    hasn(f"E1R-2 net right, {d}", f"| {lab} | {WN2[d]} | " + " | ".join(NR2[d].get(k, "–") for k in ["VOUCH"] + [f"B{i}" for i in range(1, 8)]) + " |")
+has("E1R-2 VOUCH-2 at E1R", f"VOUCH-2 at E1R: {NRr['hydraulic']['VOUCH']}, {NRr['luo']['VOUCH']} and {NRr['vitaldb']['VOUCH']}.")
+FD2 = {f: m for f, *m in re.findall(r"FIELD (\w+): VOUCH minus best baseline (\S+) \[(\S+), (\S+)\], one-sided p (\S+) -> (PASS|no pass)", e2)}
+for f, lab, b, why in (("plant", "Plant", "B4", "no: a tie"), ("wearables", "Wearables", "B4", "no: the interval reaches below 0"), ("icu", "ICU", "B3", "no")):
+    m = FD2[f]
+    check(f"E1R-2 field {f} no pass", m[4] == "no pass")
+    hasn(f"E1R-2 field {f}", f"| {lab} | {m[0]} [{m[1]}, {m[2]}] against {b} | {m[3]} | {why} |")
+    has(f"E1R-2 field {f} in 0.3 and 17", f"{ {'plant': 'Plant', 'wearables': 'wearables', 'icu': 'ICU'}[f]} {m[0]} [{m[1]}, {m[2]}]")
+check("E1R-2 verdict", "passes in 0 of 3" in e2 and plan.count("**Pass line met? No: no field of three.**") == 2)
+p2 = sorted(float(m[3]) for m in FD2.values())
+has("E1R-2 p", f"One-sided p of E1R-2 = {p2[1]:.3f}")
+has("E1R-2 wearables p", f"p = {float(FD2['wearables'][3]):.3f}, but the interval reaches {FD2['wearables'][1]}")
+rise = {f: float(FD2[f][0]) - float(FDr[f][0]) for f in FD2}
+has("E1R-2 change against E1R", f"on the plant ({rise['plant']:+.3f}) and on wearables ({rise['wearables']:+.3f}), and as it said on the ICU ({rise['icu']:+.3f})")
+LIM = {e: dict((d, (fb, nr)) for d, fb, nr in re.findall(r"^  (\w+): .*?\n.*?\n    VOUCH at its promised limit: false blame (\S+) .*?net right without stuck (\S+),", x, re.M))
+       for e, x in (("e1r", er), ("e1r2", e2))}
+nm = {"hydraulic": "hydraulic", "luo": "Luo", "vitaldb": "VitalDB"}
+has("E1R-2 promised limit", "VOUCH-3 false blame / net right without stuck: " + ", ".join(f"{nm[d]} {LIM['e1r2'][d][0]} / {LIM['e1r2'][d][1]}" for d in D3)
+    + " (VOUCH-2 at E1R: " + ", ".join(f"{nm[d]} {LIM['e1r'][d][0]} / {LIM['e1r'][d][1]}" for d in D3) + ")")
+has("E1R-2 gain at the limit", "(" + ", ".join(f"{float(LIM['e1r2'][d][1]) - float(LIM['e1r'][d][1]):+.3f}" for d in D3) + " net right without stuck)")
+check("E1R-2 ahead of VOUCH-2 everywhere", all(float(NR2[d]["VOUCH"]) > float(NRr[d]["VOUCH"]) and float(LIM["e1r2"][d][1]) > float(LIM["e1r"][d][1]) for d in D3))
+has("E1R-2 false blame within the promise", "(" + ", ".join(LIM["e1r2"][d][0] for d in D3) + ")")
+check("E1R-2 false blame at the limit <= 0.10", all(float(LIM["e1r2"][d][0]) <= 0.10 for d in D3))
+
 # Round 3 (5.11): every candidate's line rebuilt from caf/results/dev2/r3_select.txt
 rs = (R / "dev2" / "r3_select.txt").read_text(encoding="utf-8")
 for c, ref, n, g, w in re.findall(r"^  (M\d \S+(?: \S+)?)\s+vs (I2\+I3)\s+on (\d) sets: gain (\S+) .*?worst field (\S+) ", rs, re.M):

@@ -1,0 +1,41 @@
+E1R-2 test (plan 10, written down before the run): the E1R test unchanged (caf/exp/e1r_test.py, through it caf/exp/e1_test.py) on
+data/proc/e1r2/, where VOUCH is VOUCH-3 and the baselines are E1R's own outcome files. Promise 0.10; a field passes if the 95% interval is above
+
+== plant ==
+  hydraulic: 36 unseen worlds, promise 0.1. Net right at 0.1 measured false blame (one broken, medium/large, no stuck):
+    VOUCH 0.795  B1 0.628  B2 0.016  B3 0.679  B4 0.792  B5 0.478  B6 0.243  B7 0.581   best baseline B4
+    VOUCH at its promised limit: false blame 0.028 (0.0, 0.08333333333333333), net right without stuck 0.773, with stuck 0.789
+      B1 simple checks                     at its promised limit: false blame 0.100, net right without stuck 0.557
+      B2 count rule                        at its promised limit: false blame 0.056, net right without stuck 0.016
+      B3 PCA + reconstruction              at its promised limit: false blame 0.106, net right without stuck 0.653
+      B4 regression, remove and re-test    at its promised limit: false blame 0.083, net right without stuck 0.785
+      B5 autoencoder per sensor            at its promised limit: false blame 0.083, net right without stuck 0.464
+      B6 GDN                               at its promised limit: false blame 0.111, net right without stuck 0.238
+      B7 estimators + classifier           at its promised limit: false blame 0.100, net right without stuck 0.582
+  FIELD plant: VOUCH minus best baseline +0.003 [-0.032, +0.049], one-sided p 0.4359 -> no pass
+
+== wearables ==
+  luo: 30 unseen worlds, promise 0.1. Net right at 0.1 measured false blame (one broken, medium/large, no stuck):
+    VOUCH 0.714  B1 0.412  B2 0.367  B3 0.457  B4 0.571  B5 0.286  B6 0.194  B7 0.523   best baseline B4
+    VOUCH at its promised limit: false blame 0.070 (0.0, 0.15873015873015872), net right without stuck 0.473, with stuck 0.522
+      B1 simple checks                     at its promised limit: false blame 0.070, net right without stuck 0.321
+      B2 count rule                        at its promised limit: false blame 0.086, net right without stuck 0.333
+      B3 PCA + reconstruction              at its promised limit: false blame 0.070, net right without stuck 0.331
+      B4 regression, remove and re-test    at its promised limit: false blame 0.070, net right without stuck 0.392
+      B5 autoencoder per sensor            at its promised limit: false blame 0.079, net right without stuck 0.223
+      B6 GDN                               at its promised limit: false blame 0.075, net right without stuck 0.176
+      B7 estimators + classifier           at its promised limit: false blame 0.058, net right without stuck 0.409
+  FIELD wearables: VOUCH minus best baseline +0.143 [-0.022, +0.232], one-sided p 0.0443 -> no pass
+
+== icu ==
+  vitaldb: 101 unseen worlds, promise 0.1. Net right at 0.1 measured false blame (one broken, medium/large, no stuck):
+    VOUCH 0.509  B1 0.408  B2 0.084  B3 0.470  B4 0.421  B7 0.288   best baseline B3
+    VOUCH at its promised limit: false blame 0.089 (0.039603960396039604, 0.1485148514851485), net right without stuck 0.496, with stuck 0.530
+      B1 simple checks                     at its promised limit: false blame 0.054, net right without stuck 0.407
+      B2 count rule                        at its promised limit: false blame 0.099, net right without stuck 0.073
+      B3 PCA + reconstruction              at its promised limit: false blame 0.025, net right without stuck 0.353
+      B4 regression, remove and re-test    at its promised limit: false blame 0.114, net right without stuck 0.432
+      B7 estimators + classifier           at its promised limit: false blame 0.144, net right without stuck 0.288
+  FIELD icu: VOUCH minus best baseline +0.040 [-0.060, +0.106], one-sided p 0.2040 -> no pass
+
+E1 main test: passes in 0 of 3 fields with runs (none) -> NO PASS
