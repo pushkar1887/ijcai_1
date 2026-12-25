@@ -1,0 +1,39 @@
+E2 test (plan 10, written down before the run). Reads data/proc/e2/ only.
+
+== HuGaDB: 11 people with mixed recordings ==
+  VOUCH                                promised limit: false blame 0.031, right 0.004, exact 0.000; per unit: corrupted named 0.002, listed-healthy named 0.034; six-of-six recordings with nobody named 0.986
+  VOUCH-2                              promised limit: false blame 0.031, right 0.004, exact 0.000; per unit: corrupted named 0.002, listed-healthy named 0.034; six-of-six recordings with nobody named 0.986
+  B1 simple checks                     promised limit: false blame 0.011, right 0.011, exact 0.000; per unit: corrupted named 0.006, listed-healthy named 0.004; six-of-six recordings with nobody named 0.986
+  B2 count rule                        promised limit: false blame 0.023, right 0.004, exact 0.000; per unit: corrupted named 0.002, listed-healthy named 0.002; six-of-six recordings with nobody named 0.973
+  B3 PCA + reconstruction              promised limit: false blame 0.040, right 0.007, exact 0.000; per unit: corrupted named 0.004, listed-healthy named 0.000; six-of-six recordings with nobody named 0.904
+  B4 regression, remove and re-test    promised limit: false blame 0.123, right 0.058, exact 0.000; per unit: corrupted named 0.031, listed-healthy named 0.022; six-of-six recordings with nobody named 0.904
+  B5 autoencoder per sensor            promised limit: false blame 0.041, right 0.030, exact 0.000; per unit: corrupted named 0.232, listed-healthy named 0.109; six-of-six recordings with nobody named 0.945
+  B6 GDN                               promised limit: false blame 0.007, right 0.009, exact 0.000; per unit: corrupted named 0.118, listed-healthy named 0.062; six-of-six recordings with nobody named 1.000
+  B7 estimators + classifier           promised limit: false blame 0.047, right 0.095, exact 0.000; per unit: corrupted named 0.077, listed-healthy named 0.025; six-of-six recordings with nobody named 0.932
+  right at 0.10 measured false blame: VOUCH 0.014  VOUCH-2 0.014  B1 0.019  B2 0.004  B3 0.079  B4 0.051  B5 0.039  B6 0.045  B7 0.183
+  VOUCH-3 minus VOUCH-2 (shown, not tested): -0.000
+  HuGaDB: VOUCH minus best baseline (B7) -0.170 [-0.334, +0.018], one-sided p 0.9454 -> no pass
+
+== LBNL: 12 equipment-fault cases, 4 supply-air bias cases ==
+  VOUCH                                promised limit: false blame 0.000, right 0.000
+  VOUCH-2                              promised limit: false blame 0.000, right 0.000
+  B1 simple checks                     promised limit: false blame 0.000, right 0.000
+  B2 count rule                        promised limit: false blame 0.000, right 0.000
+  B3 PCA + reconstruction              promised limit: false blame 0.000, right 0.000
+  B4 regression, remove and re-test    promised limit: false blame 0.000, right 0.000
+  B5 autoencoder per sensor            promised limit: false blame 0.000, right 0.000
+  B6 GDN                               promised limit: false blame 0.000, right 0.000
+  B7 estimators + classifier           promised limit: false blame 0.000, right 0.000
+  right at 0.10 measured false blame: VOUCH 0.004  VOUCH-2 0.004  B1 0.007  B2 0.000  B3 0.047  B4 0.038  B5 0.000  B6 0.000  B7 0.002
+  VOUCH-3 minus VOUCH-2 (shown, not tested): +0.000
+  LBNL: VOUCH minus best baseline (B3) -0.043 [-0.095, -0.010], one-sided p 0.9989 -> no pass
+
+== REALDISP: 17 people (no pass line) ==
+  VOUCH                                share of two-minute runs with a blame at the promised limit: ideal 0.038, self-placed 0.578, mutual 0.152
+  VOUCH-2                              share of two-minute runs with a blame at the promised limit: ideal 0.042, self-placed 0.570, mutual 0.148
+  B1 simple checks                     share of two-minute runs with a blame at the promised limit: ideal 0.037, self-placed 0.563, mutual 1.000
+  B2 count rule                        share of two-minute runs with a blame at the promised limit: ideal 0.046, self-placed 0.211, mutual 0.287
+  B3 PCA + reconstruction              share of two-minute runs with a blame at the promised limit: ideal 0.042, self-placed 0.499, mutual 0.504
+  B4 regression, remove and re-test    share of two-minute runs with a blame at the promised limit: ideal 0.044, self-placed 0.404, mutual 0.278
+
+E2 main test: NO PASS (HuGaDB no, LBNL no); one-sided p 0.9989

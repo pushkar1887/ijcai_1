@@ -379,6 +379,61 @@ for x in ("51783940964", "51783945892", "51783950552"):
 has("15 row 26", "| 26 | Two GitHub runs of the same code disagreed: the copy check's float32 search")
 has("E1R-2 card: the kernel", "- [FLAG] **These numbers are this machine's** (found after the run, on development data; §5.13, report 4)")
 
+# E2 (VOUCH-3 on faults we did not make): rebuilt from caf/results/e2/e2.txt
+e2t = (R / "e2" / "e2.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+E2S = {m[1]: m[2] for m in re.finditer(r"== (HuGaDB|LBNL|REALDISP)[^\n]*==\n(.*?)(?=\n\n)", e2t, re.S)}
+check("E2 three sets in the result file", set(E2S) == {"HuGaDB", "LBNL", "REALDISP"})
+E2N = ["VOUCH", "VOUCH-2"] + [f"B{i}" for i in range(1, 8)]
+E2EQ, E2T = {}, {}
+for d, lab in (("HuGaDB", "HuGaDB (11 people)"), ("LBNL", "LBNL (4 bias cases, 12 equipment cases)")):
+    w = re.search(r"right at 0.10 measured false blame: (.*)", E2S[d])[1].split()
+    E2EQ[d] = dict(zip(w[0::2], w[1::2]))
+    check(f"E2 {d}: VOUCH-3, VOUCH-2 and B1 to B7 at equal false blame", list(E2EQ[d]) == E2N, str(list(E2EQ[d])))
+    best = max((k for k in E2EQ[d] if k.startswith("B")), key=lambda k: float(E2EQ[d][k]))
+    has(f"E2 equal-false-blame row, {d} (bold: the best baseline)", f"| {lab} | " + " | ".join(f"**{E2EQ[d][k]}**" if k == best else E2EQ[d][k] for k in E2N) + " |")
+    m = re.search(rf"{d}: VOUCH minus best baseline \((B\d)\) (\S+) \[(\S+), (\S+)\], one-sided p (\S+) -> (no pass|PASS)", E2S[d])
+    E2T[d] = m.groups()
+    check(f"E2 {d}: the best baseline is the one tested", m[1] == best and abs(float(E2EQ[d]["VOUCH"]) - float(E2EQ[d][best]) - float(m[2])) <= 0.0015)
+    hasn(f"E2 test row, {d}", f"| {d} | {m[2]} [{m[3]}, {m[4]}] against {m[1]} | {m[5]} | no")
+    check(f"E2 {d} no pass", m[6] == "no pass" and float(m[4]) >= 0 if d == "HuGaDB" else m[6] == "no pass" and float(m[4]) < 0)
+    d32 = re.search(r"VOUCH-3 minus VOUCH-2 \(shown, not tested\): (\S+)", E2S[d])[1]
+    check(f"E2 {d}: VOUCH-3 minus VOUCH-2 is 0.000", abs(float(d32)) < 0.0005 and E2EQ[d]["VOUCH"] == E2EQ[d]["VOUCH-2"])
+E2main = re.search(r"E2 main test: (NO PASS|PASS) \(HuGaDB (\w+), LBNL (\w+)\); one-sided p (\S+)", e2t)
+check("E2 main test no pass", E2main and E2main[1] == "NO PASS" and float(E2main[4]) == max(float(E2T[d][4]) for d in E2T))
+has("E2 verdict and p", f"E2 main test: no pass (HuGaDB no, LBNL no); one-sided p of E2 = {E2main[4]} (the larger of the two)")
+E2H = {}
+for ln in E2S["HuGaDB"].splitlines():
+    m = re.match(r"  (VOUCH-2|VOUCH|B\d)[^\n]*?promised limit: false blame (\S+), right (\S+), exact (\S+); per unit: corrupted named (\S+), listed-healthy named (\S+); "
+                 r"six-of-six recordings with nobody named (\S+)", ln)
+    if m:
+        E2H[m[1]] = m.groups()[1:]
+check("E2 HuGaDB nine rows at the promised limit", list(E2H) == E2N)
+for k, v in E2H.items():
+    hasn(f"E2 HuGaDB promised limit, {k}", f"| {'VOUCH-3' if k == 'VOUCH' else k} | " + " | ".join(v) + " |")
+E2L = re.findall(r"  (VOUCH-2|VOUCH|B\d)[^\n]*?promised limit: false blame (\S+), right (\S+)", E2S["LBNL"])
+check("E2 LBNL: nobody named at the promised limit", len(E2L) == 9 and all(a == b == "0.000" for _, a, b in E2L))
+E2R = {m[0]: m[1:] for m in re.findall(r"  (VOUCH-2|VOUCH|B\d)[^\n]*?ideal (\S+), self-placed (\S+), mutual (\S+)", E2S["REALDISP"])}
+check("E2 REALDISP six rows", list(E2R) == ["VOUCH", "VOUCH-2", "B1", "B2", "B3", "B4"])
+for k, v in E2R.items():
+    hasn(f"E2 REALDISP row, {k}", f"| {'VOUCH-3' if k == 'VOUCH' else k} | " + " | ".join(v) + " |")
+check("E2 REALDISP: VOUCH-3 and VOUCH-2 within 0.008", max(abs(float(a) - float(b)) for a, b in zip(E2R["VOUCH"], E2R["VOUCH-2"])) <= 0.008 + 1e-9)
+has("E2 card: the corrupted gyroscopes", f"it names {E2H['VOUCH'][3]} of the listed-corrupted gyroscopes and {E2H['VOUCH'][4]} of the listed-healthy ones")
+check("E2 card: a named gyroscope is more often healthy", float(E2H["VOUCH"][3]) < float(E2H["VOUCH"][4]))
+has("E2 card: B5", f"B5 (an autoencoder per sensor) names {E2H['B5'][3]} of the corrupted ones ({E2H['B5'][4]} of the healthy)")
+has("E2 card: B7", f"best at equal false blame ({E2EQ['HuGaDB']['B7']})")
+has("E2 card: LBNL best", f"do best ({E2EQ['LBNL']['B3']}, {E2EQ['LBNL']['B4']})")
+check("E2 card: none reaches 0.05 on LBNL", max(float(v) for v in E2EQ["LBNL"].values()) < 0.05)
+has("E2 card: within the promise", f"(HuGaDB {E2H['VOUCH'][0]}, LBNL 0.000, REALDISP's ideal recordings {E2R['VOUCH'][0]})")
+has("E2 card: REALDISP sentence", f"VOUCH-3 blames {E2R['VOUCH'][1]} of the two-minute runs with self-placed units and {E2R['VOUCH'][2]} of those with units")
+for t in (f"HuGaDB {E2T['HuGaDB'][1]} [{E2T['HuGaDB'][2]}, {E2T['HuGaDB'][3]}] against {E2T['HuGaDB'][0]}",
+          f"LBNL {E2T['LBNL'][1]} [{E2T['LBNL'][2]}, {E2T['LBNL'][3]}] against {E2T['LBNL'][0]}"):
+    check(f"E2 in 0.3 and 17: {t[:6]}", plan.count(t) >= 2, t)
+for c in ("9da86b7", "3033301", "61804b6"):
+    check(f"E2 commit {c} in the card and 17", plan.count(c) >= 2)
+check("E2 old LBNL outputs kept apart", sorted(p.name for p in (ROOT / "data" / "proc" / "e2" / "bad_lbnl_float32_few").glob("*.pkl")) == [f"lbnl_classic_{k}.pkl" for k in range(3)])
+has("15 row 27", "| 27 | Code that only the fresh run executes met two things it had never seen (E2)")
+has("E2 written down before the run", "**Written down on 2026-12-26, before any E2 run** (Pushkar's go \"start e2\"")
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}
