@@ -9,6 +9,8 @@ Both: the share right at measured false blame 0.10, as in E1; VOUCH (exact versi
 95% interval from 10,000 resamples (HuGaDB: people; LBNL: equipment cases and bias cases, each). E2 passes if both intervals are above 0
 (one-sided p of E2 = the larger of the two). Also shown: the same at the promised limit, per unit, and HuGaDB's six-of-six recordings.
 REALDISP: share of two-minute runs with any blame in self-placed and mutual recordings, against the person's ideal ones. No pass line.
+VOUCH = VOUCH-3 (recipe.V3, freeze-3; plan 10, E2, written down on 2026-12-26 before any E2 run). VOUCH-2 (exact) is shown next to it and is
+never the best baseline.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e2_test.py      -> caf/results/e2/e2.txt
 """
@@ -28,7 +30,7 @@ PROMISED = bench.ALPHAS.index(0.10)
 
 def load(data):
     R = []
-    for what in ("vouch", "classic", "learned"):
+    for what in ("vouch", "vouch2", "classic", "learned"):
         R += [pickle.loads(p.read_bytes()) for p in sorted(KEEP.glob(f"{data}_{what}_*.pkl"))]
     folds = sorted({r["world"] for r in R})
     out = {}
@@ -43,11 +45,11 @@ def load(data):
 
 
 def groups(D):
-    """{method: [keys]}: VOUCH exact ('all'), each classic baseline, each learned baseline with its seeds."""
+    """{method: [keys]}: VOUCH exact ('all'), VOUCH-2 exact if it ran, each classic baseline, each learned baseline with its seeds."""
     keys = next(iter(D.values()))["peak"]
-    g = {"VOUCH": [("VOUCH", "all")]}
+    g = {"VOUCH": [("VOUCH", "all")]} | ({"VOUCH-2": [("VOUCH-2", "all")]} if ("VOUCH-2", "all") in keys else {})
     for q in keys:
-        if q[0] != "VOUCH":
+        if not q[0].startswith("VOUCH"):
             g.setdefault(q[0].rsplit(" s", 1)[0] if q[0][-3:-1] == " s" else q[0], []).append(q)
     return g
 
@@ -93,7 +95,7 @@ def lbnl(D, q):
 def compare(name, stats, draw, L):
     """stats: {method: [(F, R) per seed]}; draw(g) -> (index into F's worlds, index into R's worlds)."""
     v = {m: np.mean([eq(F, R, None, None) for F, R in s]) for m, s in stats.items()}
-    b = max((m for m in v if m != "VOUCH"), key=v.get)
+    b = max((m for m in v if not m.startswith("VOUCH")), key=v.get)
     g, boot = np.random.default_rng(0), []
     for _ in range(B):
         i, j = draw(g)
@@ -101,6 +103,8 @@ def compare(name, stats, draw, L):
     lo, hi = np.quantile(boot, [.025, .975])
     p = float((np.sum(np.array(boot) <= 0) + 1) / (B + 1))
     L.append("  right at 0.10 measured false blame: " + "  ".join(f"{m.split()[0]} {x:.3f}" for m, x in v.items()))
+    if "VOUCH-2" in v:
+        L.append(f"  VOUCH-3 minus VOUCH-2 (shown, not tested): {v['VOUCH'] - v['VOUCH-2']:+.3f}")
     L.append(f"  {name}: VOUCH minus best baseline ({b.split()[0]}) {v['VOUCH'] - v[b]:+.3f} [{lo:+.3f}, {hi:+.3f}], one-sided p {p:.4f} -> {'PASS' if lo > 0 else 'no pass'}")
     return lo > 0, p
 

@@ -80,7 +80,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 4 result (25 Dec) | **R4-A is kept** (§5.13): D̄ +0.037 over VOUCH-2, every field gains, all 7 leave-one-out pools; R4-B +0.003, not kept. VOUCH-3 = VOUCH-2 + the copy check (`recipe.V3`, tag `freeze-3`). [FLAG] Without replay faults R4-A loses 0.038 and loses on every set (plant -0.077 / -0.106): the copy kind raises the limit by up to 20% |
 | E1R-2, round-2 test sets again (25 Dec) | **No pass: no field of three.** Plant +0.003 [-0.032, +0.049] against B4 (a tie; -0.084 at E1R); wearables +0.143 [-0.022, +0.232] against B4 (p 0.044); ICU +0.040 [-0.060, +0.106] against B3 (§10, E1R-2). VOUCH-3 is ahead of VOUCH-2 on all three sets |
 | Round 4 reports (25 Dec) | Reports 1 to 4 of §5.13, development data: VOUCH-3's whole gain is replay; on the plant every other fault kind loses, at detection, because healthy copy evidence lifts the limit; a replay with fresh noise beats the copy check on the plant (TEP 0.281). [FLAG] On wearables the copy search's near ties are settled by the CPU's BLAS kernel; no number of the rule moves |
-| Next | Stop before E2: joint re-analysis with Pushkar. E8 must move to the new sets. Open: the kernel fix of §5.13, report 4 (changes VOUCH-3, needs a go) |
+| E2 (26 Dec, Pushkar's go) | VOUCH-3 as frozen (no kernel fix) on HuGaDB, LBNL and REALDISP; the copy numbers are computed inside the run; VOUCH-2 shown beside it. Written down before the run (§10, E2) |
+| Next | E2, then stop for review with Pushkar. E8 must move to the new sets |
 
 ---
 
@@ -1444,6 +1445,19 @@ At the promised limit, VOUCH-3 false blame / net right without stuck: hydraulic 
   - *REALDISP:* VOUCH and B1 to B4 only, share of two-minute runs with a blame in self-placed and mutual recordings against the ideal ones of the same person, at the promised limit 0.10. No pass line.
 - **Changes forced by the data, found before scoring (§7.4):** the four outdoor-air bias files of LBNL are identical to each other and carry no trace of a bias, so LBNL keeps only its four supply-air bias cases. **3W is left out of E2**: its run definitions were never written before the freeze, and its only "right answer" (a frozen signal) would be defined by a rule close to our own stuck check. It is first in the cut order of §13.
 
+**Written down on 2026-12-26, before any E2 run** (Pushkar's go "start e2"; `caf/exp/e2.py`, `caf/exp/e2_test.py`, `caf/bench_fresh.py`):
+
+- **Method: VOUCH-3** (`recipe.V3`, tag `freeze-3`; the method files are unchanged since the tag): HuGaDB `V3["hugadb"]` (the wearable settings with up to three sensors at once, as `recipe.HUGADB`), LBNL `V3["plant"]`, REALDISP `V3["wearables"]`. The test of 2026-12-22 is unchanged; "VOUCH (exact)" there is VOUCH-3's exact version. The runner refuses to start without the tags `freeze-1` and `freeze-3`. The kernel fix of §5.13 is not made: VOUCH-3 runs as frozen.
+- **Copy numbers, computed inside the run** by the code of sweep r4a and E1R-2 (`caf/fields/copycheck.py`). REALDISP: through the wearable field (`Imu.copy`), every recording file searched in itself. LBNL: "copy" added to the plant field's kinds, every sensor against its own past in the day. HuGaDB builds its own field, so the same check is written for it (`HugadbBench._copies`): the accelerometer and the gyroscope of every unit against the recording's own past, a kind of its own with floor 0.02, out of the joint relation, exactly as `Imu.field` does. A VOUCH-3 run whose field lacks the kind stops. Tested on made-up data only (`caf/tests/test_e2.py`: an exact replay of one gyroscope reaches the cap; nothing else repeats).
+- **VOUCH-2 shown, not tested:** `recipe.V2` on the same benches without copy numbers. It shows what the copy check does to faults that nobody replayed, which report 4 of §5.13 warns about. It is never the best baseline.
+- **Baselines:** B1 to B7 as written on 2026-12-22, on benches without copy numbers (as in E1, E1R and E1R-2).
+- **[FLAG] REALDISP is development data since §7.5:** its ideal recordings helped choose VOUCH-2 and VOUCH-3. Its self-placed and mutual recordings were never loaded. Its rows stay description, as written.
+- **[FLAG] One machine:** every E2 run is on this computer. Where a HuGaDB or REALDISP recording is long, its copy search runs on float32, and this machine's OpenBLAS kernel settles near ties (§5.13, report 4); another machine may move those numbers a little. LBNL's days are searched in float64.
+- **Forecast (Claude, written before the run): no pass.**
+  - HuGaDB: VOUCH-3 ahead of the best baseline, because a corrupted gyroscope breaks the check that gravity turns the way the gyroscope says, which no baseline has. Whether the interval clears 0 over 11 people is open.
+  - LBNL: a tie or a loss. An unseen equipment fault in the coil changes the supply-air temperature's relations as its bias does, and with one sensor at a time VOUCH must blame someone or no one.
+  - VOUCH-3 minus VOUCH-2: 0 to -0.05 on LBNL (healthy copy evidence lifts the limit), within ±0.03 on HuGaDB.
+
 ### E3. Other detectors with our steps
 
 - **Do.** Take the errors of PCA, GDN, the autoencoder (B5) and our old critic. Run each with its own threshold, and with steps 2 to 5 of VOUCH around it.
@@ -1790,6 +1804,7 @@ D:\ijcai\
 | 2026-12-25 | E1R-2 | `icu_copy.py vitaldb`; `e1r2.py <vitaldb, hydraulic, luo>`; `e1r2_test.py` | f90afb5 (freeze-3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, second use) | **No pass** (0 of 3): Plant +0.003 [-0.032, +0.049], wearables +0.143 [-0.022, +0.232], ICU +0.040 [-0.060, +0.106]; VOUCH-3 ahead of VOUCH-2 on all three |
 | 2026-12-25 | Round 4, report 3: stress tests | `icu_copy.py cinc --stress`; `r4_stress.py <pamap2, tep, cinc>`, then `r4_stress.py table` | 7068173 with the empty-batch fix of f90afb5 | PAMAP2, TEP, CinC 2015 (development) | Exact copies found 0.902 to 1.000; with fresh noise TEP 0.281, PAMAP2 0.880, CinC 0.870 (§5.13) |
 | 2026-12-25 | Round 4, report 4: diagnosis of VOUCH-3 | `diag4.py <data> --v3` (here and on GitHub runs 51783940964, 51783945892, 51783950552, `dev2.yml` what = diag4v3); `diag4_test.py --v3`; `caf/checks/copy_kernel.py` (its first run lost its output to an open .npz on Windows, rerun) | 47446a6, this commit | the seven development sets | The gain is replay (right at the limit 0.00–0.57 → 0.78–1.00); on the plant every other kind loses at detection; agreement costs as before; [FLAG] the wearables' copy search depends on the BLAS kernel, no rule number moves (§5.13) |
+| 2026-12-26 | E2: written down | none | this commit | none | VOUCH-3 on HuGaDB, LBNL, REALDISP with the test of 2026-12-22; copy numbers inside the run (HuGaDB's written for its bench); VOUCH-2 shown (§10, E2) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1846,6 +1861,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-25 | Round 4 result: R4-A kept by the rule of §5.11, so VOUCH-3 = VOUCH-2 + the copy check (tag `freeze-3`) and E1R-2 runs once; R4-B dropped | rule (§5.13) |
 | 2026-12-25 | E1R-2: no pass (0 of 3 fields), as forecast; nothing is changed and run again on these sets (§7.4) | result |
 | 2026-12-25 | Report 4: the copy search on wearables depends on the CPU's BLAS kernel; `diag4_test.py` checks DSADS and REALDISP by the cases and the rule's two numbers (to 5·10⁻⁴) instead of bit for bit; VOUCH-3 is not changed without Pushkar's go | found in the check (§5.13) |
+| 2026-12-26 | E2 runs with VOUCH-3 as frozen (no kernel fix); VOUCH-2 is shown beside it; HuGaDB gets the copy check written for its own bench | Pushkar's go ("start e2"), definitions by Claude (§10, E2) |
 
 ## Appendix C. Sources
 

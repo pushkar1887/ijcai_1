@@ -67,3 +67,41 @@ def test_e2_lbnl_counts_only_the_biased_sensor_alone():
     d["world_id"] = d["name"].astype(int)
     F, R = t.lbnl({0: d}, ("VOUCH", "all"))
     assert F.tolist() == [[1.0]] and R.tolist() == [[0.5]]                  # the fourth day has 3 usable hours and does not count
+
+
+def test_hugadb_copy_numbers_find_a_replayed_gyroscope():
+    """VOUCH-3 on HuGaDB (plan 10, E2): the copy numbers of a recording, as the wearable field computes them for a person's recording."""
+    B = fake_hugadb(raw=False)
+    g = np.random.default_rng(3)
+    T = 8 * B.L
+    X = np.concatenate([g.normal(0, 1, (T, 6, 3)) + [0, 0, 9.81], g.normal(0, .3, (T, 6, 3))], -1).astype(np.float32)
+    X[6 * B.L:7 * B.L, 2, 3:6] = X[B.L:2 * B.L, 2, 3:6]                     # unit 2's gyroscope plays back its second window
+    B.rec["c"] = dict(X=X, person=1, label=np.zeros(6, np.int8), kind="healthy", F=[B._unit(X[:, m], m) for m in range(6)])
+    B.copy = True
+    d = B.batch(["c", "b"])
+    cp = d["own"]["copy"]
+    assert cp.shape == (2, 8, 6, 2) and np.isfinite(cp).all() and (cp[1, 3:] == 0).all()
+    assert cp[0, 6, 2, 1] > 6.0                                             # an exact copy: the cap log 1000
+    rest = np.delete(cp[0].reshape(8, 12), 2 * 2 + 1, 1)
+    assert rest.max() < 1.5 and cp[0, :2].max() == 0                        # nothing else repeats; no match before the third window
+    assert np.array_equal(B.batch(["c"])["own"]["copy"][0], cp[0])          # computed once, the same every time
+    import pytest
+    from caf.data import faults
+    f = faults.draw("bias", np.random.default_rng(1), "large", 2 * B.L, 5 * B.L, T, B.fs)
+    with pytest.raises(ValueError):
+        B.batch(["c"], [{2: [(slice(0, 3), f)]}])
+    B.copy = False
+    assert "copy" not in B.batch(["c"])["own"]
+
+
+def test_e2_vouch2_is_shown_and_never_the_best_baseline():
+    import e2_test as t
+    z, c = np.zeros((3, 6)), np.array([1.0])
+    keys = [("VOUCH", "all"), ("VOUCH", "one"), ("VOUCH-2", "all"), ("VOUCH-2", "one"), ("B1", "one"), ("UnivarAE s0", "one"), ("UnivarAE s1", "one")]
+    D = {0: dict(peak={q: z for q in keys}, cuts={q: c for q in keys})}
+    assert t.groups(D) == {"VOUCH": [("VOUCH", "all")], "VOUCH-2": [("VOUCH-2", "all")], "B1": [("B1", "one")],
+                           "UnivarAE": [("UnivarAE s0", "one"), ("UnivarAE s1", "one")]}
+    F, R = np.array([[0.0], [0.1]]), np.array([[0.0], [0.5]])
+    L = []
+    t.compare("x", {"VOUCH": [(F, R * 0.8)], "VOUCH-2": [(F, R * 1.2)], "B1": [(F, R)]}, lambda g: (np.array([0]), np.array([0])), L)
+    assert "against best baseline" not in L[0] and "(B1)" in L[-1] and "VOUCH-3 minus VOUCH-2 (shown, not tested): -0.200" in L[1]

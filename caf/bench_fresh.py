@@ -237,8 +237,11 @@ def plant_cases(P, i, h, keep, todo, sensors, g, menu, J_, H_):
 class HugadbBench:
     """HuGaDB v1 (plan 7.4, E2). World = person. Run = one recording, cut into 2.56 s windows (144 samples) and padded. Fit, scales and limit
     from the healthy recordings of the other people; tested on the person's own recordings: healthy, mixed (one to five gyroscopes listed as
-    corrupted) and all six listed. Three bicycling files of person 01 with a stuck accelerometer are left out (plan 7.4)."""
+    corrupted) and all six listed. Three bicycling files of person 01 with a stuck accelerometer are left out (plan 7.4).
+    copy (VOUCH-3, plan 10, E2): own["copy"] and the kind "copy", the accelerometer and gyroscope of every unit against the recording's own
+    past, as the wearable field does for a person's recording (caf/fields/imu.py, Imu._copies); set before field()."""
     horizon, name = 24, "wearables"
+    copy = False
     DROP = {f"Data/HuGaDB_v1_bicycling_01_{k}.txt" for k in ("13", "17", "18")}
 
     def __init__(self, raw=False, seed=0):
@@ -302,6 +305,14 @@ class HugadbBench:
         ok &= np.isfinite(f).all((-1, -2)) & np.isfinite(ins).all((-1, -2))
         A = np.concatenate([f.reshape(N, T, -1), np.ones((N, T, 1))], -1)
         d = dict(A=np.where(ok[..., None], A, 0.0)[None], own={"inside": np.where(ok[..., None, None], ins, np.nan)}, ok=ok)
+        if self.copy:                                                       # finite everywhere, 0 where no match exists (as Imu.batch)
+            if broken and any(broken):
+                raise ValueError("HuGaDB copy numbers exist for the recordings as they are only (VOUCH never adds faults here)")
+            cp = np.zeros((N, T, M, 2))
+            for j, n in enumerate(names):
+                c = self._copies(n)
+                cp[j, :len(c)] = c
+            d["own"]["copy"] = cp
         if self.raw:
             k = max(1, self.L // 32)
             S = self.L // k
@@ -319,12 +330,27 @@ class HugadbBench:
             d["raw"], d["raw_n"] = R, np.array([len(self.rec[n]["X"]) // self.L * S for n in names])
         return d
 
+    def _copies(self, n):
+        """Copy evidence (windows, M, 2) of recording n, computed once per process (as Imu._copies, with the recording as the stream)."""
+        from caf.fields import copycheck
+        cache = self.__dict__.setdefault("_cp", {})
+        if n not in cache:
+            X = self.rec[n]["X"]
+            S = [copycheck.ffill(X[:, m, c]) for m in range(self.M) for c in self.imu.GROUPS]
+            t = np.arange(len(X) // self.L) * self.L
+            st = [copycheck.search(x, self.L, t) for x in S]
+            cache[n] = copycheck.evidence(S, np.repeat(np.arange(self.M), 2), self.L, t, st).reshape(len(t), self.M, 2)
+        return cache[n]
+
     def field(self, train):
         from caf.fields.linear import Linear
         self.reference(train)
         data = {p: self.batch(self.healthy[p]) for p in train}
         idx = np.arange(self.M * self.imu.NF).reshape(self.M, self.imu.NF)
-        fd = Linear(data, self.M, [idx], [idx], (), 4, ("between", "inside", "joint"), floor={"between": 1e-6, "inside": 0.02}, center=True)
+        kinds, floor, more = ("between", "inside", "joint"), {"between": 1e-6, "inside": 0.02}, {}
+        if self.copy:                                                       # as Imu.field: a kind of its own, out of the joint relation
+            kinds, floor["copy"], more["flat_kinds"] = kinds + ("copy",), 0.02, ("inside",)
+        fd = Linear(data, self.M, [idx], [idx], (), 4, kinds, floor=floor, center=True, **more)
         k = max(1, self.L // 32)
         fd.spw, fd.skip, fd.raw_owner = self.L // k, 0, np.repeat(np.arange(self.M), 6)
         fd.res = self.imu.resolution(self.L)
@@ -357,8 +383,10 @@ class LbnlBench:
     """LBNL single-duct air handler (plan 7.4, E2). Normal running (world 0) = the healthy year. Worlds 1 to 12 = equipment-fault cases (coil
     valve leaking, coil valve stuck, outdoor-air damper stuck; four each); a fold leaves one kind out. Run = one day, window = one hour, only
     hours in which the fan runs (and ran the hour before). The four supply-air temperature bias cases are scored by every fold's model. The
-    four outdoor-air bias files are identical to each other and carry no bias (plan 7.4), so they are not used."""
+    four outdoor-air bias files are identical to each other and carry no bias (plan 7.4), so they are not used. kinds: the plant field's
+    (VOUCH-3 adds "copy", plan 10, E2)."""
     horizon, name, H, J = 8, "plant", 60, 12
+    kinds = ("between", "floor", "shape")
     KINDS = {"coi_leakage": ("010", "025", "040", "050"), "coi_stuck": ("010", "025", "050", "075"), "damper_stuck": ("010", "025", "075", "100")}
     BIAS = ("coi_bias_-4", "coi_bias_-2", "coi_bias_2", "coi_bias_4")
 
@@ -384,7 +412,7 @@ class LbnlBench:
         return [w for w in range(1, 13) if w not in test], test
 
     def field(self, train):
-        return self.P.field(train, kinds=("between", "floor", "shape"))
+        return self.P.field(train, kinds=self.kinds)
 
     def tests(self, k):
         """(run indices, kind 'equip' or 'bias', world) of the held-out equipment cases and the four bias cases."""

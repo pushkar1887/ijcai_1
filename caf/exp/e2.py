@@ -1,11 +1,14 @@
-"""E2 (plan 10): faults we did not make. FRESH data, after the freeze. VOUCH (caf/recipe.py) against the baselines on real or author-made faults.
+"""E2 (plan 10): faults we did not make. FRESH data, after the freeze. VOUCH against the baselines on real or author-made faults.
 For every test run (a recording, or a day) the largest score per sensor, and every method's cuts; caf/exp/e2_test.py turns them into the table.
+VOUCH = VOUCH-3 (caf/recipe.py, V3, frozen at the tag freeze-3; written down on 2026-12-26 before any E2 run): its benches also compute the
+copy numbers (HuGaDB per recording, LBNL "copy" in the plant kinds, REALDISP Imu.copy). "vouch2" = VOUCH-2 (recipe.V2) on benches without
+them, shown and not tested. The baselines run on benches without them.
 
     hugadb    real broken gyroscopes (182 mixed recordings of 11 people), VOUCH and B1 to B7
     lbnl      four supply-air temperature biases against twelve equipment faults, three folds by kind, VOUCH and B1 to B7
     realdisp  self-placed and mutually displaced units against the ideal recordings of the same person, VOUCH and B1 to B4 (no pass line)
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e2.py <hugadb|lbnl|realdisp> <vouch|classic|learned> [--procs 3]   -> data/proc/e2/
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e2.py <hugadb|lbnl|realdisp> <vouch|vouch2|classic|learned> [--procs 3]   -> data/proc/e2/
 """
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ import numpy as np  # noqa: E402
 from caf import bench, recipe  # noqa: E402
 
 KEEP = ROOT / "data" / "proc" / "e2"
-OPT = {"hugadb": recipe.HUGADB, "lbnl": recipe.PLANT, "realdisp": recipe.WEARABLES}
+OPT = {"hugadb": "hugadb", "lbnl": "plant", "realdisp": "wearables"}      # the entry of recipe.V3 / recipe.V2
 SA_TEMP = 1                                                                 # index of the supply-air temperature in fresh.LBNL["sensors"]
 ZERO = {"subject6_self.log", "subject13_self.log", "subject15_mutual4.log"}  # REALDISP files that are zero everywhere (plan 7.4)
 _B = {}
@@ -36,7 +39,7 @@ class Realdisp:
     """Ideal recordings as worlds (as in E1); the self-placed and mutual recordings of the test person as test runs."""
     folds = range(17)
 
-    def __init__(self):
+    def __init__(self, copy=False):
         import zipfile
         from caf.data import fresh
         from caf.fields import imu
@@ -48,6 +51,7 @@ class Realdisp:
                 X[n] = fresh.realdisp(n)[0]
                 self.other.setdefault(p, []).append(n)
         self.I = imu.Imu(X, fresh.REALDISP["fs"], (16 * imu.G0, np.deg2rad(1200)))
+        self.I.copy = copy                                                  # VOUCH-3: as sweep r4a (caf/exp/dev2.py, get)
 
     def worlds(self, k):
         return [p for p in range(1, 18) if p != k + 1], [k + 1]
@@ -66,12 +70,21 @@ class Realdisp:
         return out
 
 
-def get(data, raw):
-    if (data, raw) not in _B:
+def get(data, raw, copy=False):
+    """copy: VOUCH-3's copy numbers (plan 10, E2), as caf/exp/dev2.py and caf/exp/e1r2.py add them; every other number stays the same."""
+    if (data, raw, copy) not in _B:
         _B.clear()
         from caf import bench_fresh as bf
-        _B[data, raw] = bf.HugadbBench(raw=raw) if data == "hugadb" else bf.LbnlBench() if data == "lbnl" else Realdisp()
-    return _B[data, raw]
+        if data == "hugadb":
+            B = bf.HugadbBench(raw=raw)
+            B.copy = copy
+        elif data == "lbnl":
+            B = bf.LbnlBench()
+            B.kinds = tuple(B.kinds) + (("copy",) if copy else ())
+        else:
+            B = Realdisp(copy)
+        _B[data, raw, copy] = B
+    return _B[data, raw, copy]
 
 
 def test_runs(data, B, k):
@@ -96,11 +109,14 @@ def job(a):
     p = KEEP / f"{data}_{what}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), get(data, what == "learned")
+    t0, B = time.time(), get(data, what == "learned", what == "vouch")
     tr, _ = B.worlds(k)
     fd = B.field(tr)
-    if what == "vouch":
-        M = {"VOUCH": bench.VouchMethod(fd, tr, OPT[data])}
+    if what in ("vouch", "vouch2"):
+        o, fd.nrel = (recipe.V3 if what == "vouch" else recipe.V2)[OPT[data]]
+        if what == "vouch" and "copy" not in fd.kinds:
+            raise SystemExit("VOUCH-3 needs the copy numbers")
+        M = {"VOUCH" if what == "vouch" else "VOUCH-2": bench.VouchMethod(fd, tr, o)}
     elif what == "classic":
         from caf.baselines.classic import CLASSIC
         M = {m.name: bench.Method(m, fd, tr, None, wait=2) for m in CLASSIC}
@@ -128,12 +144,12 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("data", choices=tuple(OPT))
-    ap.add_argument("what", choices=("vouch", "classic", "learned"))
+    ap.add_argument("what", choices=("vouch", "vouch2", "classic", "learned"))
     ap.add_argument("--procs", type=int, default=3)
     ar = ap.parse_args()
     from caf.data import fresh
-    if not fresh.frozen():
-        raise SystemExit("no tag freeze-1")
+    if not (fresh.frozen() and fresh.frozen("freeze-3")):
+        raise SystemExit("no tag freeze-1 or freeze-3")
     if ar.data == "realdisp" and ar.what == "learned":
         raise SystemExit("REALDISP in E2 is shown with VOUCH and B1 to B4 only (plan 10, E2)")
     KEEP.mkdir(parents=True, exist_ok=True)
