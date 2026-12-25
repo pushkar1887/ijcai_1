@@ -3,8 +3,11 @@ sets of plan 7.5 (Hydraulic, Luo 2020, VitalDB) are not read. Nothing here chang
 
 Per fold: VOUCH-2 (recipe.V2) rebuilt with every left-out fit kept apart, and a split version (half fits, half sets the limit). Its outcomes
 under rule "all" (ICU: "split") must equal those of dev2 sweep s1 ("I2+I3"); caf/exp/diag4_test.py checks that.
+--v3 (plan 5.13, report 4): the same diagnosis of VOUCH-3 (recipe.V3 = VOUCH-2 plus the copy kind) on benches that compute the copy numbers
+(dev2.get(..., copy=True)), into <data>_v3_<part>_<k>.pkl; its outcomes must equal those of "R4A copy" in dev2 sweep r4a. The VOUCH-2 files
+keep their names.
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\diag4.py <data> [--procs 2] [--folds 0,1]   -> data/proc/diag4/ (not in git)
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\diag4.py <data> [--v3] [--procs 2] [--folds 0,1]   -> data/proc/diag4/ (not in git)
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ import pickle
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +35,11 @@ SETS = ("pamap2", "dsads", "realdisp", "tep", "plant", "cinc", "vtac")
 
 def jobs(data):
     return [(data, p, k) for _, _, p, k in dev2.jobs(data, "s1")]
+
+
+def path(data, part, k, v3=False):
+    """Outcome file of one fold: VOUCH-2 <data>_<part>_<k>.pkl, VOUCH-3 (--v3) <data>_v3_<part>_<k>.pkl."""
+    return KEEP / (f"{data}_v3_{part}_{k}.pkl" if v3 else f"{data}_{part}_{k}.pkl")
 
 
 def score_all(v, h, icu, batch, H, truth=None):
@@ -57,16 +66,16 @@ def score_all(v, h, icu, batch, H, truth=None):
     return S, out + (point, gate, r[6])
 
 
-def job(a):
+def job(a, v3=False):
     data, part, k = a
-    p = KEEP / f"{data}_{part}_{k}.pkl"
+    p = path(data, part, k, v3)
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), dev2.get(data, part)
+    t0, B = time.time(), dev2.get(data, part, copy=v3)                    # v3: the bench also computes the copy numbers, as in sweep r4a
     tr, _ = B.worlds(k)
     fd = B.field(tr)
     icu, H = dev2.FIELD[data] == "icu", B.horizon
-    opt = recipe.V2[dev2.FIELD[data]][0]
+    opt = (recipe.V3 if v3 else recipe.V2)[dev2.FIELD[data]][0]
     v = diag.Diag(fd, tr, opt)
     h = diag.Diag(fd, tr, opt, split=True)
     if icu:                                                                 # alarm peaks of healthy worlds the alarm's fit never saw
@@ -118,6 +127,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("data", choices=SETS)
+    ap.add_argument("--v3", action="store_true", help="VOUCH-3 (recipe.V3) with the copy numbers, files <data>_v3_<part>_<k>.pkl")
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--folds", default="", help="comma-separated job numbers in the order of jobs() (default: all)")
     ar = ap.parse_args()
@@ -128,11 +138,12 @@ if __name__ == "__main__":
         if not set(ks) <= set(range(len(J))):
             raise SystemExit(f"{ar.data} has jobs 0 to {len(J) - 1}, not {ks}")
         J = [J[k] for k in ks]
-    print(f"== {ar.data} diag4 {time.strftime('%H:%M:%S')}", flush=True)
+    print(f"== {ar.data} diag4{' v3' if ar.v3 else ''} {time.strftime('%H:%M:%S')}", flush=True)
+    run = partial(job, v3=ar.v3)
     if ar.procs == 1:
         for j in J:
-            print(job(j), flush=True)
+            print(run(j), flush=True)
     else:
         with ProcessPoolExecutor(ar.procs) as ex:
-            for x in ex.map(job, J):
+            for x in ex.map(run, J):
                 print(x, flush=True)

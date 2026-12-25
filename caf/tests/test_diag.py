@@ -1,22 +1,48 @@
-"""The round-4 diagnosis (caf/diag.py) must not change VOUCH: same scores as core.Vouch, same outcomes as bench.outcome."""
+"""The round-4 diagnosis (caf/diag.py) must not change VOUCH: same scores as core.Vouch, same outcomes as bench.outcome; also with VOUCH-3
+(recipe.V3, VOUCH-2 plus the copy kind, plan 5.13)."""
 import dataclasses
 
 import numpy as np
+import pytest
 
-from caf import bench, core, diag
+from caf import bench, core, diag, recipe
+from caf.fields.linear import Linear
 from caf.tests.test_core import broken, field, toy
 
 V2 = core.Options(shape="window", combine="fisher", wait=1, smax=2)
+V3 = recipe.V3["wearables"][0]                                              # as chosen: kinds between, inside, joint, copy at lengths 1, 4, 8
 
 
-def _setup(split=False):
-    g = np.random.default_rng(3)
-    data = toy(g, 12)
-    fd = field({w: data[w] for w in range(11)})
+def toy_v3(g, K, M=5, runs=4, T=12):
+    """test_core's toy worlds with every kind of VOUCH-3 on wearables: inside checks (also in the joint features) and copy numbers (>= 0,
+    small when healthy; two per sensor, as the accelerometer and the gyroscope of caf/fields/imu.py)."""
+    data = toy(g, K, M, runs, T)
+    for d in data.values():
+        d["own"] = {"inside": np.abs(g.normal(0, .1, (runs, T, M, 3))), "copy": g.exponential(.05, (runs, T, M, 2))}
+    return data
+
+
+def field_v3(data, M=5):
+    i = np.arange(M)[:, None]                                               # copy stays out of the joint relation, as in the fields
+    return Linear(data, M, [i], [i], npart=3, kinds=V3.kinds, floor={"between": 1e-6, "inside": .02, "copy": .02}, flat_kinds=("inside",))
+
+
+def replayed(d, m, t0=3):
+    """Sensor m plays back its own past from window t0 on: no relation moves, its copy numbers reach the cap log 1000."""
+    c = d["own"]["copy"].copy()
+    c[:, t0:, m] = np.log(1000)
+    return dict(d, own=dict(d["own"], copy=c))
+
+
+def _setup(split=False, v3=False):
+    g = np.random.default_rng(4 if v3 else 3)
+    data = toy_v3(g, 12) if v3 else toy(g, 12)
+    make, opt = (field_v3, V3) if v3 else (field, V2)
+    fd = make({w: data[w] for w in range(11)})
     v = core.Vouch.__new__(core.Vouch)
     v._pair = {}                                                            # core.Vouch's split is only used where fits need no refit (ICU)
-    v.__init__(fd, range(11), V2, split=split)
-    return data, fd, v, diag.Diag(fd, range(11), V2, split=split)
+    v.__init__(fd, range(11), opt, split=split)
+    return data, fd, v, diag.Diag(fd, range(11), opt, split=split)
 
 
 def test_diag_gives_vouch_scores_bit_for_bit():
@@ -35,6 +61,38 @@ def test_split_diag_gives_split_vouch_scores():
     data, fd, v, d = _setup(split=True)
     b = broken(data[11], 1, 4.0)
     assert np.array_equal(d.one.score(b), v.score(b, "one")) and np.isclose(d.limit(.2), v.limit(.2))
+
+
+def test_diag_gives_vouch3_scores_bit_for_bit_with_the_copy_kind():
+    """recipe.V3 itself on a field with every kind of VOUCH-3 on wearables (the copy kind at lengths 1, 4, 8); a replay and a bias."""
+    data, fd, v, d = _setup(v3=True)
+    assert "copy" in V3.kinds and [p.kind for p in d.one.parts] == [k for k in V3.kinds for _ in V3.windows]
+    b = replayed(data[11], 2)
+    for x in (b, broken(data[11], 1, 4.0)):
+        r = diag.rules(d, x, 3)
+        r2 = diag.rules(d, x, 3, S=[diag.look(f, x)[0] for f in d.fits])
+        for use in ("all", "plus", "one"):
+            assert np.array_equal(r[use], v.score(x, use)) and np.array_equal(r2[use], r[use])
+    assert all(np.array_equal(a, c) for a, c in zip(d.peaks, v.peaks))
+    S, A, Ac, An, point, gate, why = diag.look(d.one, b, np.full(len(b["ok"]), 2))
+    assert np.array_equal(S, v.score(b, "one"))
+    assert (diag.rules(d, b, 3)["all"][:, 5:, 2] > v.limit(.2)).all()      # only the copy part sees a replay: blamed once the wait is over,
+    assert point[:, 3:].all() and gate[:, 3:].all() and (why[:, 3:] == 0).all()       # pointed at, gate open, its pattern fits
+    assert A.max(-1)[:, 5:].min() > diag.look(d.one, data[11])[1].max()     # the alarm (held like the score) rises above any healthy one
+
+
+def test_split_diag_gives_split_vouch3_scores():
+    data, fd, v, d = _setup(split=True, v3=True)
+    b = replayed(data[11], 1)
+    assert np.array_equal(d.one.score(b), v.score(b, "one")) and np.array_equal(diag.look(d.one, b)[0], d.one.score(b))
+    assert all(np.array_equal(a, c) for a, c in zip(d.peaks, v.peaks))
+
+
+def test_diag_refuses_scales_by_context():
+    """Diag does not rebuild R4-B (Options.context, not part of VOUCH-3), so its scores would not be core.Vouch's: refused."""
+    data = toy_v3(np.random.default_rng(5), 6)
+    with pytest.raises(NotImplementedError):
+        diag.Diag(field_v3(data), range(6), dataclasses.replace(V3, context=5))
 
 
 def test_vectorised_outcomes_equal_bench_outcome():

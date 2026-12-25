@@ -3,7 +3,8 @@ name: dev2
 # fold, while the local machine runs the plant sweeps. Development data only; no test set is opened. caf/data/fresh.py opens DSADS and
 # REALDISP only once the tag freeze-1 exists, so the checkout carries the tags. The data come from the UCI Machine Learning Repository and are
 # checked against the sha256 of the local copies (UCI's own listing gives the same archive size, member names and member sizes); no data are
-# stored in the repository, in a cache or in an artifact. Artifacts hold the per-fold outcome files of data/proc/dev2 and the logs, 7 days.
+# stored in the repository, in a cache or in an artifact. Artifacts hold the per-fold outcome files of data/proc/dev2 and data/proc/diag4
+# (what = diag4v3: data/proc/diag4/<data>_v3_<part>_<k>.pkl) and the logs, 7 days.
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +15,7 @@ on:
         options: [dsads, realdisp, plant]
         default: dsads
       what:
-        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis)"
+        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3)"
         required: true
       folds:
         description: 'JSON list, one GitHub job each; an entry is a job number of dev2.jobs() or several joined by commas, e.g. ["0,1,2,3"]'
@@ -73,10 +74,15 @@ jobs:
           import dev2
           data, what = sys.argv[1], sys.argv[2]
           ks = [int(x) for x in str(sys.argv[3]).split(",") if x.strip()]
-          J = dev2.jobs(data, "s1" if what == "diag4" else what)
+          J = dev2.jobs(data, "s1" if what in ("diag4", "diag4v3") else what)
           if not ks or not all(0 <= k < len(J) for k in ks):
               sys.exit(f"{data} has jobs 0 to {len(J) - 1}, not {ks}")
-          if what not in ("classic", "diag4"):
+          if what == "diag4v3":
+              from caf import recipe
+              if not hasattr(recipe, "V3"):
+                  sys.exit("diag4v3 needs recipe.V3 in caf/recipe.py")
+              print("VOUCH-3 kinds:", recipe.V3[dev2.FIELD[data]][0].kinds)
+          if what not in ("classic", "diag4", "diag4v3"):
               try:
                   v = dev2.VARIANTS(what, data)
               except KeyError:
@@ -115,6 +121,9 @@ jobs:
           mkdir -p logs
           if [ "$what" = "diag4" ]; then
             python -I caf/exp/diag4.py "$data" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/diag4_${data}_${fold//,/-}.log"
+            ls -la data/proc/diag4/
+          elif [ "$what" = "diag4v3" ]; then
+            python -I caf/exp/diag4.py "$data" --v3 --folds "$fold" --procs "$procs" 2>&1 | tee "logs/diag4v3_${data}_${fold//,/-}.log"
             ls -la data/proc/diag4/
           else
             python -I caf/exp/dev2.py "$data" "$what" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/dev2_${data}_${what}_${fold//,/-}.log"

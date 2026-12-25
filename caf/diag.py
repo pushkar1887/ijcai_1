@@ -2,7 +2,8 @@
 
 `Diag` is core.Vouch with two additions that do not touch its scores (its "all", "plus" and "one" scores are those of core.Vouch, bit for
 bit): every left-out fit is kept apart, so other agreement rules can be scored on the same fits, and alarms that name no sensor are learned
-from the same healthy windows as the parts, calibrated per sensor as VOUCH-2's own evidence is.
+from the same healthy windows as the parts, calibrated per sensor as VOUCH-2's own evidence is. Every kind is a part like any other, so
+VOUCH-3's copy kind (plan 5.13) needs nothing here; Options.context (R4-B, not in VOUCH-3) is refused.
 
 Per window of a case, under one fit (`look`); every alarm is -log of a healthy tail per sensor (as VOUCH-2's evidence), added over parts and
 held for `wait` windows per sensor like the score. caf/exp/diag4.py then applies the method's own rule (the smallest over the left-out fits,
@@ -54,6 +55,8 @@ def evm(cals, x):
 
 class Diag(core.Vouch):
     def _fit(self, W):
+        if self.opt.context:                                                # R4-B: its factors are not rebuilt here, so the scores would differ
+            raise NotImplementedError("Diag gives core.Vouch's scores only without Options.context (R4-B)")
         fd, model, E = self.fd, self.fd.fit(W), []
         pair = self.__dict__.setdefault("_pair", {})                        # core.Vouch makes it only without a split
         for w in W:

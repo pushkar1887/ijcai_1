@@ -6,9 +6,13 @@ bit, cuts to a relative 1e-9 (folds run on GitHub differ from this machine in th
 Cases: the E1 selection (one broken sensor, large, stuck left out). Shares per world, then the mean over worlds. A fault is seen if one of
 the alarms of caf/diag.py fires or VOUCH-2 blames any sensor in the fault's horizon; "unseen" also needs that no baseline sees it. Every
 probe works at the promised false-blame rate, so their union is generous and "unseen" is a lower bound on what these data hide.
+--v3 (plan 5.13, report 4): the same tables for VOUCH-3 (caf/exp/diag4.py --v3, files <data>_v3_<part>_<k>.pkl), every fold first checked
+in the same way against "R4A copy" of sweep r4a (VOUCH-3 = recipe.V3).
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\diag4_test.py      -> caf/results/diag4/diag4.txt
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\diag4_test.py [--v3] [--out FILE]
+    -> caf/results/diag4/diag4.txt (--v3: diag4_v3.txt), or FILE
 """
+import argparse
 import pickle
 import sys
 from pathlib import Path
@@ -25,6 +29,12 @@ import e1_test as t  # noqa: E402
 
 DIAG, DEV, E1 = ROOT / "data" / "proc" / "diag4", ROOT / "data" / "proc" / "dev2", ROOT / "data" / "proc" / "e1"
 OUT = ROOT / "caf" / "results" / "diag4" / "diag4.txt"
+HEAD_V3 = ("Round 4, step 2, report 4 (plan 5.13): the tables of plan 5.12 for VOUCH-3 (recipe.V3 = VOUCH-2 plus the copy kind), where it loses",
+           "its faults, stage by stage, and how other agreement rules would do. DEVELOPMENT data only (the seven sets of plan 5.11); nothing here",
+           "may enter the paper as a result, nothing here chooses a variant.")
+# per mode: the method's name in the tables, the sweep and variant every fold must reproduce, the header (None: this docstring's), the output
+MODES = {False: dict(name="VOUCH-2", sweep="s1", variant="I2+I3", ref="sweep s1", head=None, out=OUT),
+         True: dict(name="VOUCH-3", sweep="r4a", variant="R4A copy", ref="sweep r4a (R4A copy)", head=HEAD_V3, out=OUT.with_name("diag4_v3.txt"))}
 SETS, ALPHA = diag4.SETS, d2.ALPHA
 GUARANTEE = {"all": "alpha (T1)", "peak": "alpha (T1)", "split": "alpha (split)", "plus": "2 alpha", "plus/2": "alpha",
              "one": "none", "but1": "none", "med": "none"}
@@ -36,22 +46,24 @@ def wmean(x, w):
     return float(bench.by_world(np.asarray(x, float), w)[1].mean()) if len(x) else np.nan
 
 
-def load(data):
-    """Stacked diagnosis of all folds (job order), per-case fold index, per-fold cuts, number of folds checked against s1; None if incomplete."""
+def load(data, v3=False):
+    """Stacked diagnosis of all folds (job order), per-case fold index, per-fold cuts, number of folds checked against s1 (v3: r4a's
+    "R4A copy"); None if incomplete."""
+    m = MODES[v3]
     icu = dev2.FIELD[data] == "icu"
-    meth, q = ("split", ("I2+I3", "one")) if icu else ("all", ("I2+I3", "all"))
+    meth, q = ("split", (m["variant"], "one")) if icu else ("all", (m["variant"], "all"))
     R, folds, missing = [], [], []
     for _, p, k in diag4.jobs(data):
-        f = DIAG / f"{data}_{p}_{k}.pkl"
+        f = diag4.path(data, p, k, v3)
         if not f.exists():
             missing.append(f.name)
             continue
-        a, b = pickle.loads(f.read_bytes()), pickle.loads((DEV / f"{data}_s1_{p}_{k}.pkl").read_bytes())
+        a, b = pickle.loads(f.read_bytes()), pickle.loads((DEV / f"{data}_{m['sweep']}_{p}_{k}.pkl").read_bytes())
         n = len(b["cuts"][q])
         same = (np.allclose(a["cuts"][meth][:n], b["cuts"][q], rtol=1e-9, atol=0)                  # GitHub folds: the same up to the last bits
                 and np.array_equal(a["meta"], b["meta"]) and (a["fam"] == b["fam"]).all()
                 and all(np.array_equal(a[x][meth][:n], b[x][q]) for x in ("code", "null", "delay", "false")))
-        assert same, f"{f.name}: not the outcomes of sweep s1"
+        assert same, f"{f.name}: not the outcomes of {m['ref']}"
         R.append(a), folds.append((p, k))
     if missing:
         return None, missing
@@ -206,11 +218,13 @@ def rule_table(o, s, al, L):
              f"(K = {min(o['K'])} to {max(o['K'])} left-out fits; split calibrates on {min(o['Ksplit'])} to {max(o['Ksplit'])} worlds)")
 
 
-def main():
-    L = [__doc__.splitlines()[0], __doc__.splitlines()[1], ""]
+def main(v3=False, out=None):
+    mode = MODES[v3]                                                        # (main already uses the names m and nm for other things)
+    who, out = mode["name"], Path(out) if out else mode["out"]
+    L = list(mode["head"] or __doc__.splitlines()[:2]) + [""]
     pooled = {}
     for data in SETS:
-        o, missing = load(data)
+        o, missing = load(data, v3)
         if o is None:
             L.append(f"== {data}: not complete, missing {len(missing)} folds ({', '.join(missing[:3])}...)")
             L.append("")
@@ -229,8 +243,8 @@ def main():
         Wf = t.per_world(o, o["meth"], s)
         e1f = t.at_equal(*Wf, np.arange(Wf[0].shape[1]), al)
         L.append(f"== {data} ({dev2.FIELD[data]}): {s.sum()} fault cases, {len(np.unique(wd))} unseen worlds, {len(o['folds'])} folds, all equal "
-                 f"to sweep s1; promise {al}; rule {o['meth']}")
-        L.append(f"   VOUCH-2 net right at equal false blame (E1's number, the sweeps' cuts) {e1v:.3f}; with the finer grid of cuts {e1f:.3f}"
+                 f"to {mode['ref']}; promise {al}; rule {o['meth']}")
+        L.append(f"   {who} net right at equal false blame (E1's number, the sweeps' cuts) {e1v:.3f}; with the finer grid of cuts {e1f:.3f}"
                  + (f"; best baseline {bb[0]} {bb[1]:.3f}" if bb else ""))
         prev, row = 1.0, []
         for k in STAGES:
@@ -238,7 +252,7 @@ def main():
             prev = sh[k]
         L.append("   stages, share of faults still on track (lost at this stage): " + ", ".join(row))
         L.append(f"   detection {sh['detect']:.3f} = the alarms {sh['detect_alarms']:.3f} (explained length {sh['detect_energy']:.3f}, one sensor stands "
-                 f"out {sh['detect_contrast']:.3f}) or VOUCH-2 blames any sensor {sh['detect_vouch']:.3f}")
+                 f"out {sh['detect_contrast']:.3f}) or {who} blames any sensor {sh['detect_vouch']:.3f}")
         L.append(f"   "
                  f"(whole length, not used: {sh['detect_norm']:.3f}); right but not detected: {wmean((st['eq'] & ~st['detect'])[s], wd):.3f} "
                  f"(whole length alone would miss {wmean((st['eq'] & ~st['detect_norm'])[s], wd):.3f})")
@@ -253,7 +267,7 @@ def main():
         lost = {"detect": st["detect"] == 0, "rank": st["detect"] & ~st["rank"], "gate": st["rank"] & ~st["gate"],
                 "strength": st["gate"] & ~st["strength"]}
         if br is not None:
-            L.append("   faults VOUCH-2 loses at each stage that the best baseline sees / that some baseline sees: " + ", ".join(
+            L.append(f"   faults {who} loses at each stage that the best baseline sees / that some baseline sees: " + ", ".join(
                 f"{k} {wmean(br[s & v], o['meta'][s & v, 0]):.2f} / {wmean(anyb[s & v], o['meta'][s & v, 0]):.2f} (n {int((s & v).sum())})"
                 for k, v in lost.items() if (s & v).sum()))
             q = s & lost["detect"]
@@ -303,11 +317,15 @@ def main():
             for r, nm in (("eq", "equal false blame"), ("lim", "promised limit")):
                 v = np.mean([pooled[d][1][r] for d in ds], 0)
                 L.append(f"   {'':9s} first cause, {nm}: " + ", ".join(f"{c} {x:.3f}" for c, x in zip(CAUSES, v)))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--v3", action="store_true", help="VOUCH-3: the files of diag4.py --v3, checked against r4a's R4A copy")
+    ap.add_argument("--out", default="", help="write the tables here instead (default caf/results/diag4/diag4.txt, --v3: diag4_v3.txt)")
+    ar = ap.parse_args()
+    main(ar.v3, ar.out or None)
