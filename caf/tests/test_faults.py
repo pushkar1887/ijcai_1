@@ -87,3 +87,22 @@ def test_ppg_spectrum_and_size():
         sl = [np.polyfit(np.log10(f[k]), 10 * np.log10(np.abs(np.fft.rfft(z * w))[k] ** 2 + 1e-30), 1)[0] for z in Z]
         assert abs(np.mean(sl) - mu) < 1.5 and abs(np.std(sl) - sd) < 2.5, (n, np.mean(sl), np.std(sl))
         assert abs(Z.std(1).mean() / (shape / rate) - 1) < .2, n
+
+
+def test_stress_replays_round4():
+    """Round 4 stress forms (plan 5.13): the plain replay draws as before; the noisy one adds noise at the level of the stretch before the
+    fault; the gain one stays within 5% of the replay about the healthy mean."""
+    g = np.random.default_rng(3)
+    x = np.cumsum(g.standard_normal((4000, 3)), 0) + g.standard_normal((4000, 3)) * 0.2
+    a, b = 3000, 3200
+    p0, p1 = (F.draw(n, np.random.default_rng(9), "large", a, b, len(x), min_lag=200) for n in ("replay", "replay_noise"))
+    assert p0["lag"] == p1["lag"]                                            # the same lag from the same generator
+    y0, y1 = F.apply(x, p0), F.apply(x, p1)
+    w = x[a - 10 * (b - a):a]
+    sn = np.std(np.diff(w, 2, axis=0), axis=0) / np.sqrt(6)
+    assert np.allclose(np.std(y1[a:b] - y0[a:b], axis=0), sn, rtol=0.2)
+    pg = F.draw("replay_gain", np.random.default_rng(9), "large", a, b, len(x), min_lag=200)
+    assert pg["lag"] == p0["lag"] and 0.95 <= pg["k"] <= 1.05
+    yg = F.apply(x, pg, mu=1.5)
+    assert np.allclose(yg[a:b] - 1.5, pg["k"] * (y0[a:b] - 1.5))
+    assert "replay_noise" not in F.GENERAL and "replay_gain" not in F.IMU

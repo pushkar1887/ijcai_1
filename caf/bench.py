@@ -295,20 +295,21 @@ class IcuBench:
         self.folds = range(5)
 
     @staticmethod
-    def event(r, rel, ins):
-        return dict(rel=rel, ins=ins, calm_rel=r["calm_rel"], calm_in=r["calm_in"])
+    def event(r, rel, ins, copy=None):
+        """copy: the alarm window's copy evidence per channel (R4-A, caf/exp/icu_copy.py), None where the case file has none."""
+        return dict(rel=rel, ins=ins, calm_rel=r["calm_rel"], calm_in=r["calm_in"]) | ({} if copy is None else {"copy": copy})
 
     def worlds(self, k):
         return [int(v) for v in np.random.default_rng([k, 14]).permutation(self.T[self.fold != k])], [int(v) for v in self.T[self.fold == k]]
 
     def field(self, train):
         from caf.fields.icu import Icu
-        return Icu({i: [self.event(self.R[i], *self.R[i]["clean"]["alarm"])] for i in train})
+        return Icu({i: [self.event(self.R[i], *self.R[i]["clean"]["alarm"], self.R[i].get("copy", {}).get("alarm"))] for i in train})
 
     def clean(self, k):
         from caf.fields.icu import Icu
         t = self.worlds(k)[1]
-        ev = [self.event(self.R[i], *self.R[i]["clean"][w]) for w in ("alarm", "calm") for i in t]
+        ev = [self.event(self.R[i], *self.R[i]["clean"][w], self.R[i].get("copy", {}).get(w)) for w in ("alarm", "calm") for i in t]
         return Icu.batch(ev[: len(t)]), np.array(t)
 
     def train_cases(self, k, worlds, names):
@@ -318,7 +319,7 @@ class IcuBench:
             if c:
                 b = np.zeros((len(c), 4), bool)
                 b[np.arange(len(c)), [x["sensors"][0] for x in c]] = True
-                yield np.full(len(c), i), dict(batch=Icu.batch([self.event(self.R[i], x["rel"], x["ins"]) for x in c]), broken=b, start=np.zeros(len(c), int))
+                yield np.full(len(c), i), dict(batch=Icu.batch([self.event(self.R[i], x["rel"], x["ins"], x.get("copy")) for x in c]), broken=b, start=np.zeros(len(c), int))
 
     def cases(self, k):
         from caf.fields.icu import Icu
@@ -328,7 +329,7 @@ class IcuBench:
             for c in self.R[i]["cases"]:
                 if c["when"] != "alarm":
                     continue
-                ev.append(self.event(self.R[i], c["rel"], c["ins"]))
+                ev.append(self.event(self.R[i], c["rel"], c["ins"], c.get("copy")))
                 b = np.zeros(4, bool)
                 b[list(c["sensors"])] = True
                 bad.append(b), names.append("+".join(c["names"])), size.append(c["size"]), run.append(x)

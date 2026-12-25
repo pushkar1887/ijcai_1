@@ -47,16 +47,20 @@ class Count:
     A relation is broken when its error leaves the 99% range of the pooled training windows."""
     name = "B2 count rule"
 
+    @staticmethod
+    def _kinds(fd):
+        return [k for k in fd.kinds if k != "copy"]                         # R4-A's copy check is VOUCH's alone (plan 5.13)
+
     def _err(self, fd, model, b):
         R = fd.errors(model, b)
-        return np.concatenate([np.maximum(R[k], 0) if k in fd.onesided else np.abs(R[k]) for k in fd.kinds], -1)
+        return np.concatenate([np.maximum(R[k], 0) if k in fd.onesided else np.abs(R[k]) for k in self._kinds(fd)], -1)
 
     def fit(self, fd, worlds):
         model = fd.fit(worlds)
-        E = [self._err(fd, model, fd.data[k]).reshape(-1, sum(p.shape[1] for p in (fd.patterns(model)[k] for k in fd.kinds))) for k in worlds]
+        E = [self._err(fd, model, fd.data[k]).reshape(-1, sum(p.shape[1] for p in (fd.patterns(model)[k] for k in self._kinds(fd)))) for k in worlds]
         with np.errstate(all="ignore"):
             s = np.nanmean([np.nanquantile(np.where(np.isfinite(e), e, np.nan), .99, axis=0) for e in E], 0)
-        who = np.concatenate([np.abs(fd.patterns(model)[k]).sum(-1) > 1e-9 for k in fd.kinds], 1)
+        who = np.concatenate([np.abs(fd.patterns(model)[k]).sum(-1) > 1e-9 for k in self._kinds(fd)], 1)
         return model, np.nan_to_num(s, nan=np.inf) + 1e-6, who
 
     def score(self, fd, m, b):

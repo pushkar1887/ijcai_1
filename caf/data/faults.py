@@ -6,6 +6,8 @@ F5 stuck                        Sharma et al. 2010 (CONSTANT); SensorFault-Bench
 F6 spike, F7 clip               SensorFault-Bench Def. 6 and Table 8; Brandt et al. 2025
 F8 loss                         Balaban et al. 2009 (loss of signal)
 F9 replay                       Mo & Sinopoli 2009
+   replay_noise, replay_gain    round 4 stress tests only (plan 5.13), in no menu: the replay plus fresh white noise at the sensor's own noise
+                                level, or times a gain k ~ U(0.95, 1.05) about the healthy mean
 F10 misplaced                   Sagha et al. 2013
 F11 em, ma, bw                  Moody et al. 1984, real recorded noise (MIT-BIH NSTDB)
 F12 abp_*                       Li, Mark & Clifford 2009, written from the paper's equations and parameter ranges
@@ -47,11 +49,13 @@ def draw(name, g, size, a, b, n, fs=1.0, win=None, ramp=None, min_lag=None):
         p.update(h=sign * float(g.uniform(4, 7.5) if big else g.uniform(1, 4)), win=int(win or (b - a)))
     elif name == "clip":
         p["k"] = float(g.uniform(1, 2) if big else g.uniform(2, 3))
-    elif name == "replay":
+    elif name in ("replay", "replay_noise", "replay_gain"):
         lag = int(min_lag or (b - a))
         if a - lag < 0:
             return None
         p["lag"] = int(g.integers(lag, a + 1))
+        if name == "replay_gain":                                           # drawn after the lag, so "replay" draws exactly as before
+            p["k"] = float(g.uniform(0.95, 1.05))
     elif name == "misplaced":
         v = g.standard_normal(3)
         p.update(axis=(v / np.linalg.norm(v)).tolist(), deg=float(g.uniform(30, 60) if big else g.uniform(10, 30)))
@@ -120,6 +124,12 @@ def segment(y, f, mu=0.0, sd=1.0, bank=None):
         s = g.standard_normal(s.shape) * 0.01 * sd
     elif n == "replay":
         s = y[a - f["lag"]:b - f["lag"]].copy()
+    elif n == "replay_noise":                                               # white noise at the sensor's own level: SD of second differences
+        w = np.asarray(y[max(0, a - 10 * N):a], float)                      # over the ten fault lengths before the fault, over sqrt(6)
+        sn = np.nanstd(np.diff(w, 2, axis=0), axis=0) / np.sqrt(6.0) if len(w) > 2 else np.zeros(s.shape[1:])
+        s = y[a - f["lag"]:b - f["lag"]].copy() + g.standard_normal(s.shape) * np.nan_to_num(sn)
+    elif n == "replay_gain":
+        s = mu + f["k"] * (y[a - f["lag"]:b - f["lag"]] - mu)
     elif n == "misplaced":
         R = rotation(f["axis"], f["deg"])
         s = s.copy()

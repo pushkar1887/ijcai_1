@@ -175,6 +175,13 @@ class Linear:
                 out[k] = E
         return out
 
+    def activity(self, d):
+        """(N, T, A) activity signals for core.Options.context (R4-B, plan 5.13): the columns act = (group, columns) of A, NaN where not ok."""
+        if not hasattr(self, "act"):
+            raise AttributeError(f"{type(self).__name__} has no act = (group of A, columns): the field must set it to use Options.context")
+        b, cols = self.act
+        return np.where(d["ok"][..., None], d["A"][b][..., cols], np.nan).astype(float)
+
     # ---- what the baselines see
     @property
     def owner(self):

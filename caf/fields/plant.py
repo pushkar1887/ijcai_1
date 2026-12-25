@@ -2,11 +2,13 @@
 
 Z (N runs, T windows x H samples, V signals), standardised by normal running; the first J signals are sensors that can be blamed, the rest are
 commands and set points. Per window: level, log spread; inside checks: noise floor, rising noise, single-sample outliers, ties at the extremes.
+Copy (R4-A, plan 5.13; only with the kind "copy"): does a sensor play back its own past readings of the run (caf/fields/copycheck.py).
 """
 from __future__ import annotations
 
 import numpy as np
 
+from caf.fields import copycheck
 from caf.fields.linear import Linear
 
 EPS = 0.05
@@ -78,7 +80,46 @@ def step_sd(Z, per):
     return np.array([(Z[:, p:, j] - Z[:, :-p, j]).std() for j, p in enumerate(per)]) + 1e-6
 
 
+def replayed(P, i, Z, J, H):
+    """R4-A (plan 5.13): copy evidence (N, T-1, J, 1) of the first J signals of runs i of P.Z, whose samples are now Z (after any change).
+    Window t covers samples [(t + 1) H, (t + 2) H), as the other own features (the first window is dropped); the past is the run before it;
+    window length H, k = 1 for H < 64 (copycheck.blocks); the other sensors of the same run synchronise. The search results and evidence of
+    the stored runs are kept on P, so a case batch searches again only the readings it changed."""
+    i = np.asarray(i).ravel()
+    t = np.arange(1, Z.shape[1] // H) * H
+    cache = P.__dict__.setdefault("_cp", {})
+    new = [r for r in dict.fromkeys(i.tolist()) if r not in cache]
+    for a in range(0, len(new), 64):
+        rs = new[a:a + 64]
+        Y = np.asarray(P.Z[rs][:, :, :J], float)
+        st = copycheck.search(np.moveaxis(Y, 2, 1).reshape(-1, Y.shape[1], 1), H, t)
+        st = {key: v.reshape(len(rs), J, -1) for key, v in st.items()}
+        v = _sync(Y, st, H, t)
+        for b, r in enumerate(rs):
+            cache[r] = {key: st[key][b] for key in st}, v[b]
+    out = np.stack([cache[r][1] for r in i])
+    Y, Y0 = np.asarray(Z[:, :, :J], float), np.asarray(P.Z[i][:, :, :J], float)
+    moved = ~((Y == Y0) | (np.isnan(Y) & np.isnan(Y0))).all(1)             # (N, J) readings that differ from the stored run
+    rows = np.flatnonzero(moved.any(1))
+    if len(rows):
+        st = {key: np.stack([cache[r][0][key] for r in i[rows]]) for key in copycheck.KEYS}
+        n, j = np.nonzero(moved[rows])
+        s = copycheck.search(Y[rows[n], :, j][..., None], H, t)
+        for key in st:
+            st[key][n, j] = s[key]
+        out[rows] = _sync(Y[rows], st, H, t)
+    return out[..., None]
+
+
+def _sync(Y, st, H, t):
+    """Synchronised copy evidence (N, windows, J) of the J sensors of runs Y (N, samples, J), every sensor its own owner."""
+    J = Y.shape[2]
+    return copycheck.sync([Y[:, :, j:j + 1] for j in range(J)], np.arange(J), H, t, [{key: v[:, j] for key, v in st.items()} for j in range(J)])
+
+
 class Plant:
+    copy = False                                                            # R4-A: set by field() when its kinds hold "copy"
+
     def __init__(self, Z, world, ok, H, J, normal, edge=(), always=(0,)):
         """ok (N, T-1): windows that may be used, from the second on. normal: mask of runs that set the usual noise. edge: boundary sensors."""
         self.Z, self.world, self.ok, self.H, self.J, self.V, self.always = Z, np.asarray(world), ok, H, J, Z.shape[2], tuple(always)
@@ -107,13 +148,16 @@ class Plant:
             for j, y in changed.items():
                 Z[:, :, j] = y
         d = self._noise(Z) - self.base
-        return dict(A=level_spread(Z, self.H), ok=self.ok[i], own={"floor": -d[..., None], "rise": d[..., None],
-                                                                  "shape": self._shape(Z) - self.calm})
+        own = {"floor": -d[..., None], "rise": d[..., None], "shape": self._shape(Z) - self.calm}
+        if self.copy:
+            own["copy"] = replayed(self, i, Z, self.J, self.H)
+        return dict(A=level_spread(Z, self.H), ok=self.ok[i], own=own)
 
     def field(self, worlds, runs=None, kinds=("between", "floor", "shape"), npart=4):
         """runs: mask of the runs that may be used for learning."""
         keep = np.ones(len(self.world), bool) if runs is None else runs
         J, V = self.J, self.V
+        self.copy = "copy" in kinds                                         # before any batch: every batch from now on carries own["copy"]
         data = {w: self.batch(np.flatnonzero((self.world == w) & keep)) for w in sorted(set(worlds) | set(self.always))}
         copy = {}
         for w, d in data.items():
@@ -121,8 +165,11 @@ class Plant:
                 c = np.abs(np.nan_to_num(np.corrcoef(d["A"][0][d["ok"]][:, :V].T))) > 0.999
             copy[w] = [np.tile(c[:J], (1, 2))] * 2
         cols = [np.stack([np.arange(J), V + np.arange(J)], 1)] * 2
-        return Linear(data, J, [np.arange(J)[:, None]] * 2, cols, self.always, npart, kinds, {"between": self.may},
-                      {"floor": 0.05, "rise": 0.05, "shape": 0.05}, copy, flat_kinds=tuple(k for k in ("floor", "shape") if k in kinds))
+        floor = {"floor": 0.05, "rise": 0.05, "shape": 0.05} | ({"copy": 0.05} if self.copy else {})
+        fd = Linear(data, J, [np.arange(J)[:, None]] * 2, cols, self.always, npart, kinds, {"between": self.may},
+                    floor, copy, flat_kinds=tuple(k for k in ("floor", "shape") if k in kinds))
+        fd.act = (1, np.arange(J))                                          # R4-B: the hourly log spread of every sensor that can be blamed
+        return fd
 
 
 # ------------------------------------------------------------------------------------------------ LBNL air handler

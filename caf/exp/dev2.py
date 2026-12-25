@@ -36,6 +36,10 @@ def VARIANTS(name, data):
     """{variant: (Options, relations per target)}. One change at a time from the frozen recipe, then the combinations that survive."""
     b, R, f = BASE[data], replace, FIELD[data]
     v2 = recipe.V2[f][0]
+    if name == "r4a":                                                       # round 4, step 2 (plan 5.13): each change on VOUCH-2, VOUCH-2 itself
+        cp = v2.kinds + ("copy",)                                           # again (must equal sweep s1), and the combination (rule 3 only)
+        return {"V2 check": (v2, 1), "R4A copy": (R(v2, kinds=cp), 1), "R4B context": (R(v2, context=5), 1),
+                "R4A+R4B": (R(v2, kinds=cp, context=5), 1)}
     sets = {
         "s1": {"frozen": (b, 1), "I2 window": (R(b, shape="window"), 1), "I3 fisher": (R(b, combine="fisher"), 1),
                "I2+I3": (R(b, shape="window", combine="fisher"), 1)},
@@ -58,12 +62,30 @@ def VARIANTS(name, data):
 _B = {}
 
 
-def get(data, part):
+def get(data, part, copy=False):
+    """copy: round 4 (plan 5.13), the fields also compute the copy-of-own-past numbers (R4-A); every other number stays the same. The ICU
+    cases then come from the case files with copy numbers added by caf/exp/icu_copy.py (the cases themselves are those of the old files)."""
+    if copy and FIELD[data] == "icu":
+        key = ("copy", data)
+        if key not in _B:
+            _B.clear()
+            if data == "cinc":
+                _B[key] = bench.IcuBench(pickle.loads((ROOT / "data" / "proc" / "cinc2015" / "e0_cases_copy.pkl").read_bytes()))
+            else:
+                from caf.bench_fresh import VtacBench
+                _B[key] = VtacBench(R=pickle.loads((ROOT / "data" / "proc" / "vtac" / "e1_cases_copy.pkl").read_bytes()))
+        return _B[key]
     if data in E0SETS:
         import e0
-        return e0.get_bench(E0SETS[data], 0, False)
-    import e1
-    return e1.get(data, part, False)
+        B = e0.get_bench(E0SETS[data], 0, False)
+    else:
+        import e1
+        B = e1.get(data, part, False)
+    if copy and FIELD[data] == "wearables":
+        B.I.copy = True
+    elif copy and "copy" not in B.kinds:                                    # plant benches pass their kinds to the field
+        B.kinds = tuple(B.kinds) + ("copy",)
+    return B
 
 
 def jobs(data, what):
@@ -78,7 +100,7 @@ def job(a):
     p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), get(data, part)
+    t0, B = time.time(), get(data, part, copy=what == "r4a")
     tr, _ = B.worlds(k)
     fd = B.field(tr)
     icu = FIELD[data] == "icu"

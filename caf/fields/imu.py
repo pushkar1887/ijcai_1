@@ -3,16 +3,19 @@
 Between: mean acceleration per axis and log motion energy (acceleration, rotation) of one IMU from the other IMUs.
 Inside, per IMU: gravity has length g; gravity turns the way the gyroscope says; the noise floor cannot drop; samples stuck at the
 window's extremes; spikes; readings outside the device's range; roughness (white noise on a smooth movement).
+Copy (R4-A, plan 5.13; only with Imu.copy): does the accelerometer or the gyroscope play back its own past (caf/fields/copycheck.py).
 """
 from __future__ import annotations
 
 import numpy as np
 
 from caf.data import faults
+from caf.fields import copycheck
 from caf.fields.linear import Linear
 
 G0, CHECKS = 9.81, ("gravity", "turn", "quiet", "flat_top", "spike", "range", "rough")
 SEC, BLOCK, NF = 2.56, 48, 5                                                # window (s), windows per run, between features per IMU
+GROUPS = (slice(0, 3), slice(3, 6))                                         # the copy check's signals: accelerometer, gyroscope
 
 
 def features(W, fs, full):
@@ -53,6 +56,7 @@ def resolution(L):
 
 class Imu:
     """People's raw streams X[p] = (T, M, 6) in m/s2 and rad/s."""
+    copy = False                                                            # R4-A (plan 5.13): own["copy"] and the kind "copy"; set before field()
 
     def __init__(self, X, fs, full=(16 * G0, np.deg2rad(2000)), center=True, raw=False):
         self.raw = raw
@@ -81,7 +85,9 @@ class Imu:
         i = np.stack([np.stack([self.F[p][m][1][r * BLOCK:(r + 1) * BLOCK] for m in range(self.M)], 1) for r in runs])
         ok = np.stack([np.stack([self.F[p][m][2][r * BLOCK:(r + 1) * BLOCK] for m in range(self.M)], 1) for r in runs])
         raw = np.stack([self._raw(self.X[p][r * BLOCK * self.L:(r + 1) * BLOCK * self.L]) for r in runs]) if self.raw else None
+        cp = np.stack([self._copies(p)[1][r * BLOCK:(r + 1) * BLOCK] for r in runs]) if self.copy else None
         for n, r in enumerate(runs):
+            bad = {}
             for m, fs_ in (broken[n] if broken else {}).items():
                 a = r * BLOCK * self.L
                 x = np.array(self.X[p][a:a + BLOCK * self.L, m], float)
@@ -89,12 +95,64 @@ class Imu:
                     y = faults.segment(self.X[p][:, m, cols], q, self.mu[m, cols], self.sd[m, cols])
                     x[q["a"] - a:q["b"] - a, cols] = y[: BLOCK * self.L - (q["a"] - a)]
                 f[n, :, m], i[n, :, m], ok[n, :, m] = self._unit(x, 0, len(x), m)
+                bad[m] = x
                 if raw is not None:
                     raw[n, :, m * 6:(m + 1) * 6] = self._raw(x[:, None], m)
+            if cp is not None and bad:
+                cp[n] = self._copy_run(p, r, bad)
         f, i = np.where(ok[..., None], f, np.nan), np.where(ok[..., None], i, np.nan)
         A = np.concatenate([f.reshape(*f.shape[:2], -1), np.ones((*f.shape[:2], 1))], -1)
         good = np.isfinite(A).all(-1) & np.isfinite(i).all((-1, -2))     # the same rule for learning, limits and new runs: a window with a missing IMU is not judged
-        return dict(A=np.where(good[..., None], A, 0.0)[None], own={"inside": i}, ok=good, raw=raw)
+        own = {"inside": i} if cp is None else {"inside": i, "copy": cp}    # copy: finite everywhere, 0 where no match exists
+        return dict(A=np.where(good[..., None], A, 0.0)[None], own=own, ok=good, raw=raw)
+
+    # ---- R4-A (plan 5.13): the copy check of every accelerometer and gyroscope against the person's whole recording before the window
+    def _streams(self, p):
+        """The 2M signals of person p (accelerometer, gyroscope of every IMU), (n, 3) each, a missing sample carrying the last reading (for this
+        check only). Kept for the last person asked."""
+        if getattr(self, "_cs", (None,))[0] != p:
+            raw = [self.X[p][:, m, c] for m in range(self.M) for c in GROUPS]
+            ok = [np.isfinite(x) for x in raw]                              # first reading of every channel (n if none): the leading fill
+            self._cs = p, [copycheck.ffill(x) for x in raw], [np.where(o.any(0), o.argmax(0), len(o)) for o in ok]
+        return self._cs[1]
+
+    def _copies(self, p):
+        """Search results of every signal and evidence (windows, M, 2) of every window of person p's whole recording (the windows of self.F),
+        computed once per process."""
+        cache = self.__dict__.setdefault("_cp", {})
+        if p not in cache:
+            S, t = self._streams(p), np.arange(len(self.F[p][0][0])) * self.L
+            st = [copycheck.search(x, self.L, t) for x in S]
+            cache[p] = st, copycheck.evidence(S, np.repeat(np.arange(self.M), 2), self.L, t, st).reshape(len(t), self.M, 2)
+        return cache[p]
+
+    def _copy_run(self, p, r, bad):
+        """Evidence (BLOCK, M, 2) of run r of person p with the faulty samples bad = {IMU: (BLOCK * L, 6)} in place: a changed signal is the
+        whole recording with this run's samples replaced, searched again for the windows whose samples or past it changes; then every signal's
+        evidence of the run is synchronised again with exact distances on the changed streams."""
+        L, k, P = self.L, *copycheck.blocks(self.L)
+        a, b, w = r * BLOCK * L, (r + 1) * BLOCK * L, np.arange(r * BLOCK, (r + 1) * BLOCK)
+        t, (st0, _), S, st = w * L, self._copies(p), [], []
+        for g, x in enumerate(self._streams(p)):
+            m, cols = g // 2, GROUPS[g % 2]
+            s, x = {key: v[w] for key, v in st0[g].items()}, x[:b]
+            if m in bad:
+                seg, y = bad[m][:, cols], x.copy()
+                if (self._cs[2][g] >= a).any():                             # the leading fill is not settled before the run: fill the whole
+                    z = np.array(self.X[p][:, m, cols], float)              # changed recording
+                    z[a:b] = seg
+                    y = copycheck.ffill(z)[:b]
+                else:                                                       # else the last reading before the run carries into it
+                    y[a:b] = copycheck.ffill(np.r_[y[a - 1:a], seg])[1:] if np.isnan(seg).any() else seg
+                moved = np.flatnonzero((y != x).any(1))
+                if len(moved):
+                    redo = t + P * k > moved[0]                               # windows whose samples or past changed
+                    new = copycheck.search(y, L, t[redo])
+                    for key in s:
+                        s[key][redo] = new[key]
+                    x = y
+            S.append(x), st.append(s)
+        return copycheck.evidence(S, np.repeat(np.arange(self.M), 2), L, t, st).reshape(BLOCK, self.M, 2)
 
     def _raw(self, x, m=None):
         """Signals in healthy SDs, block means down to at most 32 samples per window: (samples, signals)."""
@@ -107,9 +165,15 @@ class Imu:
         for p in people:
             data[p] = self.batch(p)
         idx = np.arange(self.M * NF).reshape(self.M, NF)
-        fd = Linear(data, self.M, [idx], [idx], (), npart, kinds, floor={"between": 1e-6, "inside": 0.02}, center=self.center)
+        floor, more = {"between": 1e-6, "inside": 0.02}, {}
+        if self.copy:                                                       # R4-A: a kind of its own, out of the joint relation and the baselines
+            kinds = tuple(kinds) + (() if "copy" in kinds else ("copy",))
+            floor["copy"] = 0.02
+            more["flat_kinds"] = tuple(k for k in kinds if k not in ("between", "joint", "copy"))
+        fd = Linear(data, self.M, [idx], [idx], (), npart, kinds, floor=floor, center=self.center, **more)
         fd.spw, fd.skip, fd.raw_owner = self.L // max(1, self.L // 32), 0, np.repeat(np.arange(self.M), 6)
         fd.res = resolution(self.L)
+        fd.act = (0, idx[:, 3:5].ravel())                                   # R4-B: the two motion energies of every IMU (between features 3, 4)
         return fd
 
 

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       data:
-        description: "dsads or realdisp"
+        description: "dsads, realdisp or plant (multi-mode TEP)"
         required: true
         type: choice
         options: [dsads, realdisp, plant]
@@ -64,7 +64,7 @@ jobs:
           pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
           python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
       - name: Code tests that need no data
-        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py caf/tests/test_diag.py
+        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py caf/tests/test_diag.py caf/tests/test_context.py caf/tests/test_copycheck.py
       - name: The variant set and the job number exist (checked before the download)
         run: |
           python -I - "$data" "$what" "$fold" <<'EOF'

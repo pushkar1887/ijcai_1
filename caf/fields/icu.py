@@ -3,6 +3,7 @@
 Timing: beats in one channel without a partner in the other at this patient's own delay, one relation per direction.
 Inside: amplitude, fast power, slow drift, flat share, rail share, level, largest peak, each against the patient's own calm stretch.
 Quality: published signal quality indices (kurtosis, skewness, QRS-band and baseline shares of the ECG, beat template correlation), same way.
+Copy (R4-A, plan 5.13): does a channel play back its own past; only where every event carries its numbers (caf/exp/icu_copy.py).
 Signal work (beats, delays, windows) is that of the failure study, caf/exp/study_icu.py.
 """
 from __future__ import annotations
@@ -53,13 +54,19 @@ class Icu:
         self.may, self.floor = {}, {"timing": 0.05, "inside": 0.05, "quality": 0.05}
         self.data = {w: self.batch(e) for w, e in events.items()}
         self.mad = {w: calm_stats(e[0]["calm_in"])[1] for w, e in events.items()}
+        if self.data and all("c" in b for b in self.data.values()):        # R4-A: every event carries its copy numbers
+            self.kinds, self.onesided = Icu.kinds + ("copy",), Icu.onesided + ("copy",)
+            self.floor["copy"] = 0.05
 
     @staticmethod
     def batch(ev):
         mm = [calm_stats(e["calm_in"]) for e in ev]
-        return dict(t=np.array([timing(e["rel"], e["calm_rel"]) for e in ev])[:, None],
-                    d=np.array([np.abs(e["ins"] - m[0]) for e, m in zip(ev, mm)]), s=np.array([m[1] for m in mm]),
-                    x=np.array([np.c_[rate(e["rel"]) - np.nanmedian([rate(c) for c in e["calm_rel"]], 0), e["ins"] - m[0]] for e, m in zip(ev, mm)])[:, None])
+        b = dict(t=np.array([timing(e["rel"], e["calm_rel"]) for e in ev])[:, None],
+                 d=np.array([np.abs(e["ins"] - m[0]) for e, m in zip(ev, mm)]), s=np.array([m[1] for m in mm]),
+                 x=np.array([np.c_[rate(e["rel"]) - np.nanmedian([rate(c) for c in e["calm_rel"]], 0), e["ins"] - m[0]] for e, m in zip(ev, mm)])[:, None])
+        if ev and all(e.get("copy") is not None for e in ev):               # copy evidence per channel (4,), NaN where a channel is missing
+            b["c"] = np.array([np.asarray(e["copy"], float) for e in ev]).reshape(len(ev), 4)
+        return b
 
     def fit(self, worlds):
         import warnings
@@ -74,8 +81,11 @@ class Icu:
     def errors(self, model, b):
         floor, mu, sd, W = model
         z = b["d"] / (b["s"] + floor)
-        return {"timing": b["t"], "inside": z[..., :NIN].reshape(len(z), 1, -1), "quality": z[..., NIN:].reshape(len(z), 1, -1),
-                "joint": np.nan_to_num((self.flat(b) - mu) / sd) @ W}
+        out = {"timing": b["t"], "inside": z[..., :NIN].reshape(len(z), 1, -1), "quality": z[..., NIN:].reshape(len(z), 1, -1),
+               "joint": np.nan_to_num((self.flat(b) - mu) / sd) @ W}
+        if "c" in b:
+            out["copy"] = b["c"][:, None, :]
+        return out
 
     def patterns(self, model):
         T, I, Q = np.zeros((4, 12, 6)), np.zeros((4, 4 * NIN, NIN)), np.zeros((4, 4 * NQ, NQ))
@@ -85,7 +95,14 @@ class Icu:
             I[m, m * NIN:(m + 1) * NIN] = np.eye(NIN)
             Q[m, m * NQ:(m + 1) * NQ] = np.eye(NQ)
         A = np.stack([model[3][:, self.owner == m] for m in range(4)])
-        return {"timing": T, "inside": I, "quality": Q, "joint": A}
+        out = {"timing": T, "inside": I, "quality": Q, "joint": A}
+        if "copy" in self.kinds:
+            out["copy"] = np.eye(4)[:, :, None]                             # each channel alone moves its own copy number
+        return out
+
+    def activity(self, b):
+        """(N, 1, 4) for R4-B (core.Options.context): each channel's amplitude against the patient's calm stretch, in calm MADs."""
+        return (b["x"][:, 0, :, 1] / (b["s"][:, :, 0] + 1e-3))[:, None, :]
 
     # ---- what the baselines and the joint relation see: beat rate and inside checks, signed, against the patient's calm stretch.
     # The quality indices stay out: in E0 they helped no method (caf/results/e0/icu_u1.txt), and only their own kind uses them.

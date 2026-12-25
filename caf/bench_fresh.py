@@ -169,22 +169,23 @@ class VtacBench:
         self.te = [w for w in sorted(self.ev) if split[w] == "test"]
 
     @staticmethod
-    def event(e, rel, ins):
-        return dict(rel=rel, ins=ins, calm_rel=e["calm_rel"], calm_in=e["calm_in"])
+    def event(e, rel, ins, copy=None):
+        """copy: the alarm window's copy evidence per channel (R4-A, caf/exp/icu_copy.py), None where the case file has none."""
+        return dict(rel=rel, ins=ins, calm_rel=e["calm_rel"], calm_in=e["calm_in"]) | ({} if copy is None else {"copy": copy})
 
     def worlds(self, k):
         return list(self.tr), list(self.te)
 
     def field(self, train):
         from caf.fields.icu import Icu
-        return Icu({w: [self.event(e, *e["clean"]["alarm"]) for e in self.ev[w]] for w in train})
+        return Icu({w: [self.event(e, *e["clean"]["alarm"], e.get("copy", {}).get("alarm")) for e in self.ev[w]] for w in train})
 
     def clean(self, k):
         from caf.fields.icu import Icu
         ev, world = [], []
         for w in self.te:
             for e in self.ev[w]:
-                ev.append(self.event(e, *e["clean"]["alarm"])), world.append(w)
+                ev.append(self.event(e, *e["clean"]["alarm"], e.get("copy", {}).get("alarm"))), world.append(w)
         return Icu.batch(ev), np.array(world)
 
     def train_cases(self, k, worlds, names):
@@ -194,7 +195,7 @@ class VtacBench:
             if c:
                 b = np.zeros((len(c), 4), bool)
                 b[np.arange(len(c)), [x["sensors"][0] for _, x in c]] = True
-                yield np.full(len(c), w), dict(batch=Icu.batch([self.event(e, x["rel"], x["ins"]) for e, x in c]), broken=b, start=np.zeros(len(c), int))
+                yield np.full(len(c), w), dict(batch=Icu.batch([self.event(e, x["rel"], x["ins"], x.get("copy")) for e, x in c]), broken=b, start=np.zeros(len(c), int))
 
     def cases(self, k):
         from caf.fields.icu import Icu
@@ -202,7 +203,7 @@ class VtacBench:
         for w in self.te:
             for e in self.ev[w]:
                 for c in e["cases"]:
-                    ev.append(self.event(e, c["rel"], c["ins"]))
+                    ev.append(self.event(e, c["rel"], c["ins"], c.get("copy")))
                     b = np.zeros(4, bool)
                     b[list(c["sensors"])] = True
                     bad.append(b), names.append("+".join(c["names"])), size.append(c["size"]), run.append(n)

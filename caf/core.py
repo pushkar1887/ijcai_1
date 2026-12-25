@@ -11,9 +11,13 @@ A field object offers
     patterns(model)               {kind: (M, P, r)}  columns: what sensor m alone can do to the raw errors
     data[w]                       batch of the healthy runs of training world w
     refit                         False if errors do not depend on the worlds (ICU: every patient is its own reference)
+and, only for Options.context (R4-B, plan 5.13),
+    activity(batch) -> (N, T, A)  float signals of how calm or disturbed each window is, NaN where unknown; each belongs to one sensor, so a
+                                  broken sensor moves only its own (wearables: motion energies; plant: hourly log spreads; ICU: amplitudes)
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field as _f
 from itertools import combinations
 
@@ -46,6 +50,12 @@ class Options:
     #   nearly the same evidence three times); "hmp": -log of the harmonic mean of the parts' tail shares (Wilson 2019), valid under dependence.
     reliab: bool = False                                                    # weight each part by how well its healthy tail carries over to a left-out world
     cusum: bool = False                                                     # evidence builds up over time (Page 1954) instead of having to hold for `wait`
+    # Round 4 (2026-12-25, plan 5.13). 0 keeps VOUCH-1 and VOUCH-2 exactly.
+    context: int = 0                                                        # R4-B: number of context categories with their own scale (round 4: 5)
+
+    def __post_init__(self):
+        if self.context and self.shape != "window":
+            raise ValueError("Options.context needs shape='window': the factors are window quantiles over the pooled ones")
 
 
 # ---------------------------------------------------------------------------------------------- step 3
@@ -89,6 +99,12 @@ class Part:
     cal: list | None = None                                                 # healthy tail per sensor (every combine but "max")
     w: float = 1.0                                                          # reliability weight (opt.reliab)
     k: float = 0.0                                                          # allowance of the running sum (opt.cusum); the same on every part
+    edges: np.ndarray | None = None                                         # context categories (opt.context): cuts of the healthy contexts
+    f: np.ndarray | None = None                                             #   and the factor of every category
+
+    def factor(self, c):
+        """Factor per row from the rows' contexts c (rows,) (opt.context): that of the row's category, 1 for a row without a context."""
+        return np.where(np.isfinite(c), self.f[np.searchsorted(self.edges, c, side="right")], 1.0)
 
     def evidence(self, b):
         """-log of the share of healthy windows (every world the same weight) whose raw score reaches b, per sensor; exponential beyond the
@@ -189,12 +205,62 @@ def healthy_tail(vals, u_q=0.95):
     return x, tail, u, pex, max(beta, 1e-6)
 
 
-def learn(fd, model, E, opt):
+# ---------------------------------------------------------------------------------------------- R4-B: scales by context (plan 5.13)
+def activity_norm(fd, W):
+    """Median and MAD (floor 1e-6) of every activity signal over the healthy windows of the worlds W, every world the same weight."""
+    if not hasattr(fd, "activity"):
+        raise TypeError(f"{type(fd).__name__} offers no activity(batch), which Options.context needs")
+    A = [np.asarray(fd.activity(fd.data[w]), float) for w in W]
+    A = [a.reshape(-1, a.shape[-1]) for a in A]
+    med = np.array([pooled_quantile([a[:, i] for a in A], 0.5) for i in range(A[0].shape[1])])
+    mad = np.array([pooled_quantile([np.abs(a[:, i] - m) for a in A], 0.5) for i, m in enumerate(med)])
+    return med, np.maximum(mad, 1e-6)                                       # a signal that no window shows stays NaN and has no say
+
+
+def context(fd, norm, batch):
+    """(N, T) context of every window: the median over the activity signals of each one standardised by the fit's median and MAD. One broken
+    sensor moves only its own signals, so the median stays between healthy values. NaN where no signal is known."""
+    med, mad = norm
+    z = (np.asarray(fd.activity(batch), float) - med) / mad
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)                     # all-NaN window: NaN
+        return np.nanmedian(z, -1)
+
+
+def context_scales(X, s, ok, Cn, opt, floor, common):
+    """Categories and factors of one part. X: its errors per world, s its scales, ok its windows, Cn their contexts (rows,). The cuts are the
+    i / opt.context points of the healthy windows' contexts, every world the same weight. Factor of a category = the median over relations
+    of (qw-quantile of |error| in the category + floor) / s, same weights; a common kind uses the length of the error vector. 1 for a
+    category that fewer than two worlds reach, or without finite errors. Returns (edges, factors)."""
+    K = opt.context
+    use = [o & np.isfinite(c) for o, c in zip(ok, Cn)]
+    edges = np.array([pooled_quantile([c[u] for c, u in zip(Cn, use)], b / K) for b in range(1, K)])
+    cat = [np.where(u, np.searchsorted(edges, c, side="right"), -1) for c, u in zip(Cn, use)]
+    f, rel = np.ones(K), np.flatnonzero(np.isfinite(s))
+    with warnings.catch_warnings(), np.errstate(all="ignore"):
+        warnings.simplefilter("ignore", RuntimeWarning)                     # nothing finite in a category: NaN, then factor 1
+        for b in range(K):
+            if sum((c == b).any() for c in cat) < 2:
+                continue
+            if common:
+                r = (pooled_quantile([np.sqrt((x ** 2).sum(-1)).ravel()[(c == b) & np.isfinite(x).all(-1).ravel()] for x, c in zip(X, cat)], opt.qw) + 1e-9) / s[0]
+            else:
+                a = [np.abs(x).reshape(-1, x.shape[-1])[c == b] for x, c in zip(X, cat)]
+                r = np.nanmedian([(pooled_quantile([v[:, j] for v in a], opt.qw) + floor) / s[j] for j in rel]) if len(rel) else np.nan
+            f[b] = r if np.isfinite(r) else 1.0
+    return edges, f
+
+
+def learn(fd, model, E, opt, C=None):
     """Scales, gate and channel scales from E = [{kind: errors of one world under a fit that never saw it}]. Symmetric in the worlds.
     opt.shape "world": each from the worst window of each world, then the q-quantile over worlds (frozen method). "window": from all healthy
-    windows pooled at qw, every world the same weight, so one person's worst window no longer sets the shape of the score (round 2)."""
+    windows pooled at qw, every world the same weight, so one person's worst window no longer sets the shape of the score (round 2).
+    opt.context (round 4, R4-B): C = [(N, T) context of every world of E, same order]; each part divides its scaled errors by the factor of
+    the window's context category (context_scales), and gate, channel scale and healthy tails are learned from these."""
     S, parts, RR, OK = fd.patterns(model), [], [], []
     win = opt.shape == "window"
+    if opt.context and (C is None or len(C) != len(E)):
+        raise ValueError("Options.context needs the context of every world of E, in the same order (C)")
     for kind, n in channels(fd, opt):
         X = [prepare(e[kind], n, kind in fd.onesided) for e in E]
         ok = [np.isfinite(x).any(-1).ravel() for x in X]                    # windows that exist
@@ -222,6 +288,10 @@ def learn(fd, model, E, opt):
         may = fd.may.get(kind, np.ones(fd.M, bool)) if opt.boundary else np.ones(fd.M, bool)
         p = Part(kind, n, s, may, sets)
         Z = [scaled(x, s) for x in X]
+        if opt.context:                                                     # one factor per row: the sizes move, the spans of the sets do not
+            Cn = [smooth(c[..., None], n)[..., 0].ravel() for c in C]       # length n: the mean context of the same windows
+            p.edges, p.f = context_scales(X, s, ok, Cn, opt, fd.floor.get(kind, 1e-9), kind in getattr(fd, "common", ()))
+            Z = [z / p.factor(c)[:, None] for z, c in zip(Z, Cn)]
         if opt.gate:
             e1 = [best_set(z, sets[0][1], fd.M)[1] for z in Z]
             p.tau = pooled_quantile([e[o] for e, o in zip(e1, ok)], opt.qw) if win else float(np.quantile([e.max() for e in e1], opt.q))
@@ -299,13 +369,18 @@ class Fit:
     model: object
     parts: list
     opt: Options
+    norm: tuple | None = None                                               # median and MAD of the activity signals of the fit's worlds (opt.context)
 
     def score(self, batch, detail=False):
         """(N, T, M) score per sensor; detail: also the largest scaled error (N, T), for "can't tell"."""
         R, raws, big, shape = self.fd.errors(self.model, batch), [], None, None
+        if self.opt.context:
+            ctx = context(self.fd, self.norm, batch)
         for p in self.parts:
             x = prepare(R[p.kind], p.n, p.kind in self.fd.onesided)
             z = scaled(x, p.s)
+            if self.opt.context:
+                z = z / p.factor(smooth(ctx[..., None], p.n)[..., 0].ravel())[:, None]
             raws.append(p.raw(z, self.opt)[0])
             shape = x.shape[:2]
             if detail:
@@ -343,6 +418,9 @@ class Vouch:
             if key not in self._pair:
                 self._pair[key] = fd.fit(sorted(key))
             E.append(fd.errors(self._pair[key], fd.data[w]))
+        if self.opt.context:                                                # contexts of the fit's own worlds, scaled by them, same order as E
+            norm = activity_norm(fd, W)
+            return Fit(fd, model, learn(fd, model, E, self.opt, [context(fd, norm, fd.data[w]) for w in W]), self.opt, norm)
         return Fit(fd, model, learn(fd, model, E, self.opt), self.opt)
 
     def _peak(self, fit, w):
