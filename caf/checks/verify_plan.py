@@ -296,6 +296,27 @@ has("5.13 false blame text", f"(multi-mode TEP {fv['plant']} → {fa['plant']});
                              f"({fv['vtac']} and {fa['vtac']})")
 check("5.13 false blame below the promise on six sets", sum(float(x) < 0 for x in FB4["R4A copy"]) == 6 and float(fa["vtac"]) > 0)
 
+# Round 4, report 3 (5.13): the stress table rebuilt from caf/results/dev2/r4_stress.txt
+st4 = (R / "dev2" / "r4_stress.txt").read_text(encoding="utf-8")
+ST = {}
+for d, al, blk in re.findall(r"^== (\w+): promise (\S+);.*?\n(.*?)(?=^== |\Z)", st4, re.M | re.S):
+    for c, *x in re.findall(r"^   (V2 check|R4A copy|R4B context|R4A\+R4B) +" + r" +".join([r"(\S+) / (\S+) \((\d+)\)"] * 3) + "$", blk, re.M):
+        ST[d, c] = (al, [(x[i], x[i + 1], x[i + 2]) for i in (0, 3, 6)])
+check("5.13 report 3 three sets, four configs", len(ST) == 12 and {a for a, _ in ST.values()} == {"0.125"} and "the promise 0.125 on all three sets" in plan)
+for d, lab in (("pamap2", "PAMAP2"), ("tep", "TEP"), ("cinc", "CinC 2015")):
+    for c, who in (("V2 check", "VOUCH-2"), ("R4A copy", "VOUCH-3 (R4-A)")):
+        cells = ST[d, c][1]
+        check(f"5.13 report 3 case counts, {d}", len({n for *_, n in cells}) == 1)
+        has(f"5.13 report 3, {d}, {c}", f"| {lab} ({cells[0][2]}) | {who} | " + " | ".join(f"{a} / {b}" for a, b, _ in cells) + " |")
+ex = {d: float(ST[d, "R4A copy"][1][0][0]) for d in ("pamap2", "tep", "cinc")}
+gn = {d: float(ST[d, "R4A copy"][1][2][0]) for d in ex}
+ns = {d: ST[d, "R4A copy"][1][1][0] for d in ex}
+has("5.13 report 3 exact and gain", f"An exact copy is found almost always ({min(ex.values()):.3f} to {max(ex.values()):.3f} at equal false blame), and a gain "
+                                   f"about the healthy mean changes little ({min(gn.values()):.3f} to {max(gn.values()):.3f})")
+has("5.13 report 3 noise", f"TEP falls to {ns['tep']} (VOUCH-2 {ST['tep', 'V2 check'][1][1][0]}), while PAMAP2 and CinC keep {ns['pamap2']} and {ns['cinc']}")
+mv = max(abs(float(a) - float(b)) for d in ex for (a1, a2, _), (b1, b2, _) in zip(ST[d, "R4B context"][1], ST[d, "V2 check"][1]) for a, b in ((a1, b1), (a2, b2)))
+has("5.13 report 3 R4-B", f"R4-B alone moves VOUCH-2's numbers here by at most {mv:.3f}")
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}

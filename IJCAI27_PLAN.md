@@ -642,7 +642,22 @@ The ICU's method is the split version; its row "every fit" uses all 235 (CinC) o
 - The combination (+0.039 against VOUCH-2) is not considered: rule 3 combines only kept changes.
 - Measured false blame at the limit stays below the promise on six sets and rises a little with R4-A, most on the plant (multi-mode TEP -0.095 → -0.061); VTaC, one fold of the split version, is just above it for both (+0.016 and +0.006).
 - **Errors found:** code that only the locked run executes had never met an edge case. `copycheck.evidence` crashed on an ICU event with no channel at all, which VitalDB has (the one event left out of its test), so `caf/exp/icu_copy.py vitaldb` would have stopped there. Found by reading the code before E1R-2; fixed (NaN, no copy number, as for a missing channel) with a synthetic test, without opening VitalDB; no development number changes (§15, row 25).
-- Reports 3 and 4 are added below when they have run. Both changes are ablation rows of the paper (rule 7).
+- Both changes are ablation rows of the paper (rule 7).
+
+*Report 3: the copy check when the replay is not an exact copy* (2026-12-25; `caf/exp/r4_stress.py` → `caf/results/dev2/r4_stress.txt`; every fold, here; stress cases from seeds of their own, the fits, clean runs and cuts those of sweep r4a; one broken sensor, large; net right at equal false blame / at the promised limit, the promise 0.125 on all three sets):
+
+| Set (cases per form) | Method | Exact replay | Replay + fresh noise | Replay × gain |
+|---|---|---|---|---|
+| PAMAP2 (1326) | VOUCH-2 | 0.409 / 0.001 | 0.320 / 0.000 | 0.412 / 0.003 |
+| PAMAP2 (1326) | VOUCH-3 (R4-A) | 1.000 / 1.000 | 0.880 / 0.589 | 0.945 / 0.866 |
+| TEP (7708) | VOUCH-2 | 0.012 / 0.001 | 0.108 / 0.040 | 0.014 / 0.001 |
+| TEP (7708) | VOUCH-3 (R4-A) | 0.990 / 0.895 | 0.281 / 0.103 | 0.903 / 0.588 |
+| CinC 2015 (929) | VOUCH-2 | 0.110 / 0.098 | 0.175 / 0.162 | 0.130 / 0.119 |
+| CinC 2015 (929) | VOUCH-3 (R4-A) | 0.902 / 0.874 | 0.870 / 0.860 | 0.850 / 0.844 |
+
+- An exact copy is found almost always (0.902 to 1.000 at equal false blame), and a gain about the healthy mean changes little (0.850 to 0.945).
+- [FLAG] **Fresh noise defeats the copy check on the plant.** With noise at the sensor's own level added, TEP falls to 0.281 (VOUCH-2 0.108), while PAMAP2 and CinC keep 0.880 and 0.870. This is the case written down before the sweep: a plant sensor in steady state moves by little more than its noise, so a noisy copy matches many stretches of its past about as well as the one it came from, and no check of the sensor alone can tell it from health (T3). The paper's replay rows must say that the menu's replay is an exact copy and show this row next to them.
+- R4-B and the combination are in the same file; R4-B alone moves VOUCH-2's numbers here by at most 0.044.
 
 ---
 
@@ -1735,6 +1750,7 @@ D:\ijcai\
 | 2026-12-25 | Round 4, step 2: written down | none | this commit | none | R4-A (copy of own past) and R4-B (scales by context) defined with the rule of §5.11 before any code or sweep (§5.13) |
 | 2026-12-25 | Round 4, step 2: sweep and rule | `dev2.py <data> r4a` (here and on GitHub runs 51759033991, 51759043386, 51759053421, `dev2.yml`); `r4_select.py` | 1347eff (written before), 7068173, this commit | the seven development sets | R4-A kept: D̄ +0.037, worst field +0.0325; R4-B +0.003, not kept; without replay R4-A -0.038 (§5.13). VOUCH-3 = VOUCH-2 + copy, tag `freeze-3` |
 | 2026-12-25 | E1R-2 | `icu_copy.py vitaldb`; `e1r2.py <vitaldb, hydraulic, luo>`; `e1r2_test.py` | f90afb5 (freeze-3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, second use) | **No pass** (0 of 3): Plant +0.003 [-0.032, +0.049], wearables +0.143 [-0.022, +0.232], ICU +0.040 [-0.060, +0.106]; VOUCH-3 ahead of VOUCH-2 on all three |
+| 2026-12-25 | Round 4, report 3: stress tests | `icu_copy.py cinc --stress`; `r4_stress.py <pamap2, tep, cinc>`, then `r4_stress.py table` | 7068173 with the empty-batch fix of f90afb5 | PAMAP2, TEP, CinC 2015 (development) | Exact copies found 0.902 to 1.000; with fresh noise TEP 0.281, PAMAP2 0.880, CinC 0.870 (§5.13) |
 
 **Template for a run card** (goes under its experiment in §10):
 

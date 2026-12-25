@@ -1,0 +1,23 @@
+Round 4, report 3 (plan 5.13; reported, not part of the rule): how the copy check fares when the replay is not an exact copy. One development
+
+== pamap2: promise 0.125; net right at equal false blame / at the promised limit
+   config                        replay          replay_noise           replay_gain
+   V2 check        0.409 / 0.001 (1326)  0.320 / 0.000 (1326)  0.412 / 0.003 (1326)
+   R4A copy        1.000 / 1.000 (1326)  0.880 / 0.589 (1326)  0.945 / 0.866 (1326)
+   R4B context     0.439 / 0.002 (1326)  0.354 / 0.001 (1326)  0.454 / 0.004 (1326)
+   R4A+R4B         1.000 / 1.000 (1326)  0.880 / 0.586 (1326)  0.946 / 0.867 (1326)
+
+== tep: promise 0.125; net right at equal false blame / at the promised limit
+   config                        replay          replay_noise           replay_gain
+   V2 check        0.012 / 0.001 (7708)  0.108 / 0.040 (7708)  0.014 / 0.001 (7708)
+   R4A copy        0.990 / 0.895 (7708)  0.281 / 0.103 (7708)  0.903 / 0.588 (7708)
+   R4B context     0.013 / 0.001 (7708)  0.109 / 0.039 (7708)  0.014 / 0.001 (7708)
+   R4A+R4B         0.990 / 0.896 (7708)  0.278 / 0.103 (7708)  0.902 / 0.591 (7708)
+
+== cinc: promise 0.125; net right at equal false blame / at the promised limit
+   config                        replay          replay_noise           replay_gain
+   V2 check         0.110 / 0.098 (929)   0.175 / 0.162 (929)   0.130 / 0.119 (929)
+   R4A copy         0.902 / 0.874 (929)   0.870 / 0.860 (929)   0.850 / 0.844 (929)
+   R4B context      0.138 / 0.120 (929)   0.219 / 0.193 (929)   0.164 / 0.142 (929)
+   R4A+R4B          0.898 / 0.873 (929)   0.879 / 0.870 (929)   0.856 / 0.842 (929)
+
