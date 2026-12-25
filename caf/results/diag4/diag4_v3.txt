@@ -1,0 +1,279 @@
+Round 4, step 2, report 4 (plan 5.13): the tables of plan 5.12 for VOUCH-3 (recipe.V3 = VOUCH-2 plus the copy kind), where it loses
+its faults, stage by stage, and how other agreement rules would do. DEVELOPMENT data only (the seven sets of plan 5.11); nothing here
+may enter the paper as a result, nothing here chooses a variant.
+
+== pamap2 (wearables): 4941 fault cases, 8 unseen worlds, 8 folds, all equal to sweep r4a (R4A copy); promise 0.125; rule all
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.680; with the finer grid of cuts 0.679; best baseline B4 regression, remove and re-test 0.639
+   stages, share of faults still on track (lost at this stage): detect 0.756 (-0.244), rank 0.745 (-0.011), gate 0.745 (-0.000), strength 0.732 (-0.013)
+   detection 0.756 = the alarms 0.723 (explained length 0.689, one sensor stands out 0.702) or VOUCH-3 blames any sensor 0.746
+   (whole length, not used: 0.737); right but not detected: 0.000 (whole length alone would miss 0.042)
+   equal false blame: right 0.709 (attribution -0.023); actual right 0.709, bypass +0.000; placebo 0.031
+   agreement (every left-out fit against one fit on all worlds, each at its own cut): right at equal false blame 0.709 against 0.688 (+0.021); at the promised limit 0.415 against 0.426 (-0.011)
+   promised limit: passes 0.415 (calibration -0.317 against equal false blame), right 0.415; actual right 0.415; placebo 0.000
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.12 / 0.16 (n 1186), rank 0.06 / 0.09 (n 62), strength 0.53 / 0.62 (n 59)
+   of the faults the alarm does not see, each baseline sees: B1 0.06, B2 0.03, B3 0.05, B4 0.12 (baselines: B1, B2, B3, B4)
+   ranking losses, the most alarmed part: points right but outvoted 0.02, overlap (fits, another fits better) 0.02, wrong pattern (does not fit) 0.97, may not blame it 0.00
+   first cause, equal false blame: right 0.709, unseen 0.208, relations miss it 0.036, wrong pattern 0.011, ranking 0.000, gate 0.000, weak score 0.013, conservative 0.000, healthy named 0.023
+   first cause, promised limit: right 0.415, unseen 0.208, relations miss it 0.036, wrong pattern 0.011, ranking 0.000, gate 0.000, weak score 0.013, conservative 0.317, healthy named 0.000
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     bias                 n   506  0.94 0.02 0.00 0.00 0.00 0.00 0.02 0.00 0.01  | 0.69  0.91  0.95  one fit 0.93
+     clip                 n   577  0.64 0.26 0.05 0.01 0.00 0.00 0.00 0.00 0.04  | 0.39  0.64  0.71  one fit 0.64
+     drift                n   572  0.85 0.08 0.02 0.00 0.00 0.00 0.01 0.00 0.03  | 0.66  0.83  0.87  one fit 0.84
+     gain                 n   588  0.51 0.40 0.03 0.02 0.00 0.00 0.02 0.00 0.02  | 0.18  0.30  0.52  one fit 0.49
+     loss                 n   551  0.98 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.02  | 0.79  0.93  0.96  one fit 0.98
+     misplaced            n   516  0.12 0.78 0.04 0.04 0.00 0.00 0.01 0.00 0.00  | 0.00  0.04  0.10  one fit 0.09
+     noise                n   546  0.65 0.12 0.15 0.01 0.00 0.00 0.05 0.00 0.02  | 0.01  0.81  0.83  one fit 0.61
+     replay               n   549  0.97 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.03  | 1.00  0.38  0.40  one fit 0.97
+     spike                n   536  0.71 0.22 0.03 0.01 0.00 0.00 0.00 0.00 0.03  | 0.02  0.53  0.60  one fit 0.64
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.679 |                0.004  0.415
+   peak         alpha (T1)                0.662 |                0.004  0.415
+   but1               none                0.670 |                0.004  0.419
+   med                none                0.672 |                0.004  0.425
+   one                none                0.666 |                0.004  0.426
+   plus            2 alpha                0.679 |                0.004  0.444
+   split     alpha (split)                0.660 |                0.000  0.000
+   plus/2            alpha                      |                0.000  0.000
+   the promised limit is the largest healthy peak in 8 of 8 folds (K = 7 to 7 left-out fits; split calibrates on 4 to 4 worlds)
+
+== dsads (wearables): 13265 fault cases, 8 unseen worlds, 8 folds, the same cases as sweep r4a (R4A copy); promise 0.125; rule all
+   [FLAG] BLAS kernel (another GitHub runner): 2 of 8 folds not bit-equal to sweep r4a (R4A copy); on its cuts 14 of 224 fold cuts and 19 of 513828 case outcomes differ; net right at equal false blame 0.6712 there, 0.6712 here; false blame at the limit 0.0000, 0.0000
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.671; with the finer grid of cuts 0.672; best baseline B4 regression, remove and re-test 0.636
+   stages, share of faults still on track (lost at this stage): detect 0.767 (-0.233), rank 0.746 (-0.021), gate 0.746 (-0.000), strength 0.700 (-0.046)
+   detection 0.767 = the alarms 0.754 (explained length 0.719, one sensor stands out 0.706) or VOUCH-3 blames any sensor 0.723
+   (whole length, not used: 0.704); right but not detected: 0.000 (whole length alone would miss 0.064)
+   equal false blame: right 0.689 (attribution -0.012); actual right 0.689, bypass +0.000; placebo 0.020
+   agreement (every left-out fit against one fit on all worlds, each at its own cut): right at equal false blame 0.689 against 0.704 (-0.016); at the promised limit 0.403 against 0.431 (-0.028)
+   promised limit: passes 0.403 (calibration -0.297 against equal false blame), right 0.403; actual right 0.403; placebo 0.000
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.05 / 0.23 (n 3085), rank 0.07 / 0.23 (n 280), strength 0.56 / 0.77 (n 610)
+   of the faults the alarm does not see, each baseline sees: B1 0.02, B2 0.04, B3 0.02, B4 0.05, B5 0.05, B6 0.03, B7 0.17 (baselines: B1, B2, B3, B4, B5, B6, B7)
+   ranking losses, the most alarmed part: points right but outvoted 0.05, overlap (fits, another fits better) 0.24, wrong pattern (does not fit) 0.71, may not blame it 0.00
+   first cause, equal false blame: right 0.689, unseen 0.179, relations miss it 0.054, wrong pattern 0.015, ranking 0.006, gate 0.000, weak score 0.046, conservative 0.000, healthy named 0.012
+   first cause, promised limit: right 0.403, unseen 0.179, relations miss it 0.054, wrong pattern 0.015, ranking 0.006, gate 0.000, weak score 0.046, conservative 0.297, healthy named 0.000
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     bias                 n  1436  0.95 0.00 0.02 0.00 0.00 0.00 0.02 0.00 0.01  | 0.68  0.95  1.00  one fit 0.95
+     clip                 n  1503  0.39 0.43 0.09 0.02 0.01 0.00 0.05 0.00 0.01  | 0.10  0.49  0.52  one fit 0.44
+     drift                n  1444  0.86 0.00 0.05 0.01 0.00 0.00 0.06 0.00 0.02  | 0.64  0.89  0.99  one fit 0.87
+     gain                 n  1540  0.55 0.24 0.09 0.02 0.01 0.00 0.07 0.00 0.01  | 0.16  0.48  0.67  one fit 0.57
+     loss                 n  1483  0.91 0.07 0.00 0.00 0.00 0.00 0.00 0.00 0.01  | 0.67  0.90  0.92  one fit 0.91
+     misplaced            n  1444  0.14 0.70 0.04 0.05 0.02 0.00 0.05 0.00 0.00  | 0.00  0.05  0.13  one fit 0.16
+     noise                n  1425  0.60 0.04 0.20 0.02 0.01 0.00 0.13 0.00 0.00  | 0.01  0.64  0.95  one fit 0.65
+     replay               n  1475  0.98 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.02  | 1.00  0.55  0.63  one fit 0.97
+     spike                n  1515  0.81 0.13 0.01 0.01 0.00 0.00 0.03 0.00 0.01  | 0.37  0.60  0.75  one fit 0.81
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.672 |                0.000  0.403
+   peak         alpha (T1)                0.652 |                0.000  0.403
+   but1               none                0.678 |                0.000  0.410
+   med                none                0.683 |                0.000  0.425
+   one                none                0.684 |                0.003  0.431
+   plus            2 alpha                0.678 |                0.003  0.415
+   split     alpha (split)                0.655 |                0.000  0.000
+   plus/2            alpha                      |                0.000  0.000
+   the promised limit is the largest healthy peak in 8 of 8 folds (K = 7 to 7 left-out fits; split calibrates on 4 to 4 worlds)
+
+== realdisp (wearables): 26571 fault cases, 17 unseen worlds, 17 folds, the same cases as sweep r4a (R4A copy); promise 0.1; rule all
+   [FLAG] BLAS kernel (another GitHub runner): 12 of 17 folds not bit-equal to sweep r4a (R4A copy); on its cuts 22 of 476 fold cuts and 30 of 1033508 case outcomes differ; net right at equal false blame 0.7760 there, 0.7761 here; false blame at the limit 0.0379, 0.0379
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.776; with the finer grid of cuts 0.780; best baseline B4 regression, remove and re-test 0.741
+   stages, share of faults still on track (lost at this stage): detect 0.828 (-0.172), rank 0.818 (-0.011), gate 0.818 (-0.000), strength 0.800 (-0.018)
+   detection 0.828 = the alarms 0.811 (explained length 0.800, one sensor stands out 0.784) or VOUCH-3 blames any sensor 0.811
+   (whole length, not used: 0.756); right but not detected: 0.000 (whole length alone would miss 0.067)
+   equal false blame: right 0.788 (attribution -0.012); actual right 0.788, bypass +0.000; placebo 0.008
+   agreement (every left-out fit against one fit on all worlds, each at its own cut): right at equal false blame 0.788 against 0.776 (+0.012); at the promised limit 0.743 against 0.757 (-0.014)
+   promised limit: passes 0.750 (calibration -0.050 against equal false blame), right 0.743; actual right 0.743; placebo 0.003
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.05 / 0.19 (n 4538), rank 0.01 / 0.05 (n 285), strength 0.34 / 0.51 (n 475)
+   of the faults the alarm does not see, each baseline sees: B1 0.00, B2 0.02, B3 0.01, B4 0.05, B5 0.05, B6 0.03, B7 0.14 (baselines: B1, B2, B3, B4, B5, B6, B7)
+   ranking losses, the most alarmed part: points right but outvoted 0.04, overlap (fits, another fits better) 0.26, wrong pattern (does not fit) 0.71, may not blame it 0.00
+   first cause, equal false blame: right 0.788, unseen 0.140, relations miss it 0.032, wrong pattern 0.007, ranking 0.003, gate 0.000, weak score 0.018, conservative 0.000, healthy named 0.012
+   first cause, promised limit: right 0.743, unseen 0.140, relations miss it 0.032, wrong pattern 0.007, ranking 0.003, gate 0.000, weak score 0.018, conservative 0.050, healthy named 0.008
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     bias                 n  2939  0.97 0.00 0.01 0.00 0.00 0.00 0.01 0.00 0.01  | 0.95  0.96  1.00  one fit 0.96
+     clip                 n  2947  0.79 0.16 0.01 0.01 0.00 0.00 0.01 0.00 0.02  | 0.77  0.74  0.75  one fit 0.78
+     drift                n  2975  0.93 0.00 0.03 0.00 0.00 0.00 0.02 0.00 0.02  | 0.90  0.93  1.00  one fit 0.92
+     gain                 n  3086  0.55 0.26 0.12 0.01 0.01 0.00 0.04 0.00 0.01  | 0.39  0.46  0.62  one fit 0.50
+     loss                 n  2985  0.94 0.03 0.00 0.00 0.00 0.00 0.01 0.00 0.01  | 0.92  0.94  0.94  one fit 0.94
+     misplaced            n  2946  0.10 0.74 0.06 0.04 0.02 0.00 0.05 0.00 0.00  | 0.03  0.07  0.13  one fit 0.07
+     noise                n  2963  0.91 0.01 0.05 0.00 0.00 0.00 0.02 0.00 0.02  | 0.84  0.90  0.99  one fit 0.89
+     replay               n  2804  0.98 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.02  | 0.99  0.73  0.83  one fit 0.99
+     spike                n  2926  0.94 0.04 0.00 0.00 0.00 0.00 0.00 0.00 0.01  | 0.91  0.90  0.93  one fit 0.93
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.780 |                0.038  0.740
+   peak         alpha (T1)                0.763 |                0.038  0.734
+   but1               none                0.778 |                0.042  0.744
+   med                none                0.776 |                0.044  0.753
+   one                none                0.773 |                0.044  0.753
+   plus            2 alpha                0.777 |                0.044  0.751
+   split     alpha (split)                0.758 |                0.000  0.000
+   plus/2            alpha                      |                0.000  0.000
+   the promised limit is the largest healthy peak in 0 of 17 folds (K = 16 to 16 left-out fits; split calibrates on 8 to 8 worlds)
+
+== tep (plant): 13690 fault cases, 19 unseen worlds, 5 folds, all equal to sweep r4a (R4A copy); promise 0.125; rule all
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.508; with the finer grid of cuts 0.510; best baseline B1 simple checks 0.188
+   stages, share of faults still on track (lost at this stage): detect 0.643 (-0.357), rank 0.562 (-0.081), gate 0.555 (-0.007), strength 0.524 (-0.031)
+   detection 0.643 = the alarms 0.526 (explained length 0.379, one sensor stands out 0.446) or VOUCH-3 blames any sensor 0.554
+   (whole length, not used: 0.429); right but not detected: 0.000 (whole length alone would miss 0.196)
+   equal false blame: right 0.511 (attribution -0.013); actual right 0.511, bypass +0.001; placebo 0.001
+   agreement (every left-out fit against one fit on all worlds, each at its own cut): right at equal false blame 0.511 against 0.516 (-0.005); at the promised limit 0.343 against 0.434 (-0.091)
+   promised limit: passes 0.344 (calibration -0.180 against equal false blame), right 0.343; actual right 0.343; placebo 0.000
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.07 / 0.09 (n 4875), rank 0.50 / 0.55 (n 1114), gate 0.33 / 0.56 (n 103), strength 0.32 / 0.41 (n 419)
+   of the faults the alarm does not see, each baseline sees: B1 0.07, B2 0.00, B3 0.05, B4 0.02 (baselines: B1, B2, B3, B4)
+   ranking losses, the most alarmed part: points right but outvoted 0.18, overlap (fits, another fits better) 0.26, wrong pattern (does not fit) 0.49, may not blame it 0.07
+   bypass cases (right in the end, an earlier stage failed), by first failed stage: detect 0.00, rank 0.75, gate 0.00, strength 0.25
+   first cause, equal false blame: right 0.511, unseen 0.323, relations miss it 0.033, wrong pattern 0.045, ranking 0.035, gate 0.007, weak score 0.031, conservative 0.000, healthy named 0.013
+   first cause, promised limit: right 0.343, unseen 0.323, relations miss it 0.033, wrong pattern 0.046, ranking 0.035, gate 0.007, weak score 0.031, conservative 0.180, healthy named 0.001
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     bias                 n  1639  0.14 0.50 0.09 0.08 0.12 0.01 0.05 0.00 0.00  | 0.02  0.19  0.26  one fit 0.27
+     clip                 n  1799  0.44 0.35 0.08 0.06 0.03 0.00 0.03 0.00 0.01  | 0.31  0.49  0.53  one fit 0.39
+     drift                n  1656  0.07 0.67 0.08 0.09 0.05 0.00 0.03 0.00 0.00  | 0.01  0.12  0.15  one fit 0.16
+     gain                 n  1752  0.39 0.47 0.00 0.05 0.02 0.00 0.04 0.00 0.02  | 0.14  0.00  0.01  one fit 0.38
+     loss                 n  1685  0.96 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.03  | 0.88  0.56  0.61  one fit 0.96
+     noise                n  1738  0.50 0.35 0.00 0.05 0.03 0.01 0.05 0.00 0.01  | 0.23  0.03  0.05  one fit 0.49
+     replay               n  1716  0.99 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.01  | 0.89  0.00  0.02  one fit 0.95
+     spike                n  1705  0.61 0.24 0.00 0.04 0.03 0.02 0.05 0.00 0.02  | 0.27  0.04  0.05  one fit 0.54
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.510 |                0.010  0.343
+   peak         alpha (T1)                0.502 |                0.010  0.344
+   but1               none                0.523 |                0.015  0.382
+   med                none                0.519 |                0.105  0.429
+   one                none                0.516 |                0.110  0.433
+   plus            2 alpha                0.515 |                0.030  0.410
+   split     alpha (split)                0.444 |                0.030  0.279
+   plus/2            alpha                      |                0.000  0.260
+   the promised limit is the largest healthy peak in 0 of 5 folds (K = 16 to 16 left-out fits; split calibrates on 8 to 8 worlds)
+
+== plant (plant): 38911 fault cases, 27 unseen worlds, 25 folds, all equal to sweep r4a (R4A copy); promise 0.1; rule all
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.421; with the finer grid of cuts 0.419; best baseline B1 simple checks 0.144
+   stages, share of faults still on track (lost at this stage): detect 0.471 (-0.529), rank 0.430 (-0.041), gate 0.428 (-0.001), strength 0.416 (-0.012)
+   detection 0.471 = the alarms 0.326 (explained length 0.202, one sensor stands out 0.282) or VOUCH-3 blames any sensor 0.439
+   (whole length, not used: 0.269); right but not detected: 0.000 (whole length alone would miss 0.187)
+   equal false blame: right 0.412 (attribution -0.004); actual right 0.413, bypass +0.001; placebo 0.001
+   agreement (every left-out fit against one fit on all worlds, each at its own cut): right at equal false blame 0.413 against 0.386 (+0.027); at the promised limit 0.249 against 0.322 (-0.073)
+   promised limit: passes 0.249 (calibration -0.167 against equal false blame), right 0.249; actual right 0.249; placebo 0.000
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.06 / 0.10 (n 20564), rank 0.43 / 0.63 (n 1608), gate 0.28 / 0.34 (n 48), strength 0.29 / 0.35 (n 479)
+   of the faults the alarm does not see, each baseline sees: B1 0.06, B2 0.01, B3 0.07, B4 0.03, B5 0.01, B6 0.00, B7 0.03 (baselines: B1, B2, B3, B4, B5, B6, B7)
+   ranking losses, the most alarmed part: points right but outvoted 0.09, overlap (fits, another fits better) 0.31, wrong pattern (does not fit) 0.50, may not blame it 0.09
+   bypass cases (right in the end, an earlier stage failed), by first failed stage: detect 0.00, rank 0.67, gate 0.03, strength 0.30
+   first cause, equal false blame: right 0.413, unseen 0.478, relations miss it 0.051, wrong pattern 0.024, ranking 0.016, gate 0.001, weak score 0.012, conservative 0.000, healthy named 0.004
+   first cause, promised limit: right 0.249, unseen 0.478, relations miss it 0.051, wrong pattern 0.024, ranking 0.017, gate 0.001, weak score 0.012, conservative 0.167, healthy named 0.001
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     bias                 n  4803  0.06 0.68 0.15 0.04 0.04 0.00 0.02 0.00 0.00  | 0.01  0.10  0.21  one fit 0.10
+     clip                 n  4924  0.33 0.46 0.15 0.03 0.01 0.00 0.01 0.00 0.00  | 0.21  0.44  0.46  one fit 0.27
+     drift                n  4884  0.02 0.82 0.08 0.04 0.03 0.00 0.00 0.00 0.00  | 0.00  0.05  0.10  one fit 0.06
+     gain                 n  4822  0.25 0.68 0.01 0.03 0.02 0.00 0.02 0.00 0.00  | 0.07  0.00  0.02  one fit 0.22
+     loss                 n  4932  0.96 0.02 0.00 0.00 0.00 0.00 0.00 0.00 0.02  | 0.70  0.40  0.46  one fit 0.89
+     noise                n  4884  0.33 0.60 0.01 0.03 0.02 0.00 0.02 0.00 0.00  | 0.11  0.00  0.03  one fit 0.31
+     replay               n  4821  0.97 0.02 0.00 0.00 0.00 0.00 0.00 0.00 0.01  | 0.78  0.00  0.01  one fit 0.89
+     spike                n  4841  0.38 0.56 0.01 0.02 0.01 0.00 0.02 0.00 0.00  | 0.11  0.00  0.02  one fit 0.33
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.419 |                0.039  0.249
+   peak         alpha (T1)                0.415 |                0.039  0.248
+   but1               none                0.406 |                0.045  0.273
+   med                none                0.394 |                0.070  0.317
+   one                none                0.391 |                0.073  0.321
+   plus            2 alpha                0.416 |                0.064  0.307
+   split     alpha (split)                0.327 |                0.062  0.207
+   plus/2            alpha                      |                0.020  0.146
+   the promised limit is the largest healthy peak in 0 of 25 folds (K = 21 to 23 left-out fits; split calibrates on 11 to 12 worlds)
+
+== cinc (icu): 3415 fault cases, 294 unseen worlds, 5 folds, all equal to sweep r4a (R4A copy); promise 0.125; rule split
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.468; with the finer grid of cuts 0.471; best baseline B4 regression, remove and re-test 0.397
+   stages, share of faults still on track (lost at this stage): detect 0.600 (-0.400), rank 0.538 (-0.062), gate 0.538 (-0.000), strength 0.522 (-0.016)
+   detection 0.600 = the alarms 0.560 (explained length 0.530, one sensor stands out 0.505) or VOUCH-3 blames any sensor 0.577
+   (whole length, not used: 0.577); right but not detected: 0.000 (whole length alone would miss 0.041)
+   equal false blame: right 0.501 (attribution -0.021); actual right 0.502, bypass +0.001; placebo 0.034
+   promised limit: passes 0.507 (calibration -0.015 against equal false blame), right 0.488; actual right 0.488; placebo 0.033
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.05 / 0.09 (n 1344), rank 0.06 / 0.12 (n 225), gate 0.00 / 1.00 (n 1), strength 0.49 / 0.55 (n 60)
+   of the faults the alarm does not see, each baseline sees: B1 0.04, B2 0.02, B3 0.06, B4 0.05 (baselines: B1, B2, B3, B4)
+   ranking losses, the most alarmed part: points right but outvoted 0.03, overlap (fits, another fits better) 0.03, wrong pattern (does not fit) 0.94, may not blame it 0.00
+   bypass cases (right in the end, an earlier stage failed), by first failed stage: detect 0.00, rank 1.00, gate 0.00, strength 0.00
+   first cause, equal false blame: right 0.502, unseen 0.360, relations miss it 0.040, wrong pattern 0.058, ranking 0.004, gate 0.000, weak score 0.016, conservative 0.000, healthy named 0.021
+   first cause, promised limit: right 0.488, unseen 0.360, relations miss it 0.040, wrong pattern 0.058, ranking 0.004, gate 0.000, weak score 0.016, conservative 0.015, healthy named 0.019
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     abp_damped           n    32  0.88 0.00 0.03 0.03 0.00 0.00 0.06 0.00 0.00  | 0.84  0.91  0.94
+     abp_highfreq         n    34  0.76 0.12 0.03 0.03 0.00 0.00 0.06 0.00 0.00  | 0.71  0.47  0.47
+     abp_impulse          n    32  0.53 0.34 0.06 0.06 0.00 0.00 0.00 0.00 0.00  | 0.47  0.22  0.28
+     abp_max              n    20  0.95 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.05  | 0.95  0.95  1.00
+     abp_min              n    26  0.96 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.04  | 0.96  0.77  0.88
+     abp_square           n    26  1.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00  | 1.00  0.88  0.92
+     bias                 n   282  0.84 0.04 0.00 0.04 0.00 0.00 0.02 0.00 0.06  | 0.82  0.83  0.86
+     bw                   n   225  0.05 0.81 0.04 0.09 0.01 0.00 0.01 0.00 0.00  | 0.04  0.04  0.07
+     clip                 n   294  0.66 0.18 0.05 0.04 0.00 0.00 0.02 0.00 0.04  | 0.66  0.65  0.70
+     drift                n   312  0.89 0.01 0.02 0.03 0.00 0.00 0.01 0.00 0.04  | 0.89  0.88  0.93
+     em                   n   206  0.05 0.79 0.04 0.10 0.01 0.00 0.01 0.00 0.00  | 0.04  0.04  0.07
+     gain                 n   283  0.21 0.64 0.05 0.08 0.00 0.00 0.02 0.00 0.00  | 0.20  0.11  0.17
+     loss                 n   300  0.90 0.00 0.00 0.04 0.00 0.00 0.03 0.00 0.02  | 0.90  0.91  0.95
+     ma                   n   215  0.13 0.68 0.09 0.09 0.01 0.00 0.01 0.00 0.00  | 0.11  0.08  0.16
+     noise                n   287  0.62 0.14 0.12 0.06 0.00 0.00 0.04 0.00 0.01  | 0.56  0.54  0.66
+     ppg_contact          n    59  0.07 0.83 0.03 0.03 0.00 0.00 0.03 0.00 0.00  | 0.07  0.07  0.08
+     ppg_displacement     n    54  0.20 0.69 0.04 0.07 0.00 0.00 0.00 0.00 0.00  | 0.17  0.07  0.09
+     ppg_forearm          n    73  0.07 0.79 0.04 0.10 0.00 0.00 0.00 0.00 0.00  | 0.03  0.04  0.07
+     ppg_hand             n    95  0.08 0.79 0.01 0.11 0.00 0.00 0.01 0.00 0.00  | 0.07  0.03  0.05
+     replay               n   288  0.90 0.00 0.00 0.02 0.01 0.00 0.02 0.00 0.06  | 0.90  0.00  0.01
+     spike                n   272  0.10 0.70 0.07 0.10 0.00 0.00 0.01 0.00 0.01  | 0.09  0.08  0.14
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.502 |                0.099  0.468
+   peak         alpha (T1)                0.502 |                0.099  0.468
+   but1               none                0.490 |                0.112  0.469
+   med                none                0.466 |                0.129  0.473
+   one                none                0.467 |                0.129  0.473
+   plus            2 alpha                0.473 |                0.126  0.475
+   split     alpha (split)                0.471 |                0.116  0.455
+   plus/2            alpha                      |                0.071  0.413
+   the promised limit is the largest healthy peak in 0 of 5 folds (K = 235 to 236 left-out fits; split calibrates on 118 to 118 worlds)
+
+== vtac (icu): 1628 fault cases, 71 unseen worlds, 1 folds, all equal to sweep r4a (R4A copy); promise 0.1; rule split
+   VOUCH-3 net right at equal false blame (E1's number, the sweeps' cuts) 0.566; with the finer grid of cuts 0.573; best baseline B7 estimators + classifier 0.517
+   stages, share of faults still on track (lost at this stage): detect 0.658 (-0.342), rank 0.625 (-0.033), gate 0.625 (-0.000), strength 0.600 (-0.025)
+   detection 0.658 = the alarms 0.611 (explained length 0.567, one sensor stands out 0.558) or VOUCH-3 blames any sensor 0.623
+   (whole length, not used: 0.652); right but not detected: 0.000 (whole length alone would miss 0.045)
+   equal false blame: right 0.588 (attribution -0.012); actual right 0.588, bypass +0.000; placebo 0.025
+   promised limit: passes 0.605 (calibration +0.005 against equal false blame), right 0.590; actual right 0.607; placebo 0.028
+   faults VOUCH-3 loses at each stage that the best baseline sees / that some baseline sees: detect 0.20 / 0.32 (n 564), rank 0.19 / 0.30 (n 57), strength 0.67 / 0.90 (n 42)
+   of the faults the alarm does not see, each baseline sees: B1 0.11, B2 0.06, B3 0.17, B4 0.13, B7 0.20 (baselines: B1, B2, B3, B4, B7)
+   ranking losses, the most alarmed part: points right but outvoted 0.02, overlap (fits, another fits better) 0.16, wrong pattern (does not fit) 0.82, may not blame it 0.00
+   first cause, equal false blame: right 0.588, unseen 0.232, relations miss it 0.110, wrong pattern 0.025, ranking 0.008, gate 0.000, weak score 0.025, conservative 0.000, healthy named 0.012
+   first cause, promised limit: right 0.607, unseen 0.225, relations miss it 0.099, wrong pattern 0.025, ranking 0.008, gate 0.000, weak score 0.020, conservative 0.000, healthy named 0.015
+   per fault kind, first cause at equal false blame (right / unseen / relations miss it / wrong pattern / ranking / gate / weak score / conservative / healthy named), then right at the limit; best baseline sees; some baseline sees; right with one fit at equal false blame:
+     bias                 n   128  0.92 0.00 0.06 0.01 0.00 0.00 0.00 0.00 0.01  | 0.91  0.97  0.99
+     bw                   n    92  0.17 0.51 0.24 0.03 0.02 0.00 0.02 0.00 0.01  | 0.18  0.36  0.41
+     clip                 n   148  0.64 0.23 0.06 0.01 0.02 0.00 0.02 0.00 0.02  | 0.69  0.23  0.55
+     drift                n   144  0.91 0.00 0.06 0.00 0.00 0.00 0.01 0.00 0.01  | 0.92  0.98  0.99
+     em                   n    95  0.14 0.48 0.29 0.04 0.02 0.00 0.02 0.00 0.00  | 0.20  0.30  0.44
+     gain                 n   134  0.11 0.62 0.10 0.10 0.02 0.00 0.05 0.00 0.00  | 0.13  0.00  0.16
+     loss                 n   135  0.95 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.05  | 0.93  0.69  0.98
+     ma                   n   108  0.30 0.27 0.37 0.02 0.01 0.00 0.03 0.00 0.01  | 0.34  0.60  0.69
+     noise                n   136  0.77 0.01 0.05 0.05 0.00 0.00 0.10 0.00 0.02  | 0.78  0.91  0.94
+     ppg_contact          n    39  0.72 0.03 0.13 0.03 0.00 0.00 0.08 0.00 0.00  | 0.82  0.63  0.94
+     ppg_displacement     n    33  0.78 0.04 0.13 0.04 0.00 0.00 0.02 0.00 0.00  | 0.81  0.54  0.91
+     ppg_forearm          n    32  0.50 0.22 0.24 0.05 0.00 0.00 0.00 0.00 0.00  | 0.61  0.34  0.62
+     ppg_hand             n    35  0.55 0.18 0.19 0.02 0.04 0.00 0.04 0.00 0.00  | 0.59  0.41  0.77
+     replay               n   140  0.96 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.04  | 0.94  0.01  0.12
+     spike                n   140  0.06 0.79 0.09 0.05 0.00 0.00 0.00 0.00 0.00  | 0.07  0.02  0.13
+   rules on the same fits (net right at equal false blame on the finer grid of cuts, the same for every rule):
+   rule            promise  net right, equal FB | at the limit:  false    net
+   all          alpha (T1)                0.550 |                0.075  0.523
+   peak         alpha (T1)                0.550 |                0.075  0.523
+   but1               none                0.551 |                0.075  0.523
+   med                none                0.562 |                0.089  0.532
+   one                none                0.561 |                0.082  0.535
+   plus            2 alpha                0.561 |                0.089  0.533
+   split     alpha (split)                0.573 |                0.106  0.578
+   plus/2            alpha                      |                0.040  0.424
+   the promised limit is the largest healthy peak in 0 of 1 folds (K = 706 to 706 left-out fits; split calibrates on 353 to 353 worlds)
+
+== Where the faults go, per field (mean over its sets, every set the same weight)
+
+   wearables (pamap2, dsads, realdisp): detect -0.216, rank -0.014, gate -0.000, strength -0.025, attribution -0.016; right 0.728 (one fit 0.723); at the limit: calibration -0.221, right 0.520 (one fit 0.538)
+             first cause, equal false blame: right 0.728, unseen 0.176, relations miss it 0.041, wrong pattern 0.011, ranking 0.003, gate 0.000, weak score 0.025, conservative 0.000, healthy named 0.016
+             first cause, promised limit: right 0.520, unseen 0.176, relations miss it 0.041, wrong pattern 0.011, ranking 0.003, gate 0.000, weak score 0.025, conservative 0.221, healthy named 0.003
+   plant     (tep, plant): detect -0.443, rank -0.061, gate -0.004, strength -0.022, attribution -0.009; right 0.462 (one fit 0.451); at the limit: calibration -0.173, right 0.296 (one fit 0.378)
+             first cause, equal false blame: right 0.462, unseen 0.401, relations miss it 0.042, wrong pattern 0.035, ranking 0.026, gate 0.004, weak score 0.021, conservative 0.000, healthy named 0.009
+             first cause, promised limit: right 0.296, unseen 0.401, relations miss it 0.042, wrong pattern 0.035, ranking 0.026, gate 0.004, weak score 0.022, conservative 0.173, healthy named 0.001
+   icu       (cinc, vtac): detect -0.371, rank -0.047, gate -0.000, strength -0.020, attribution -0.017; right 0.545 (one fit 0.545); at the limit: calibration -0.005, right 0.547 (one fit 0.547)
+             first cause, equal false blame: right 0.545, unseen 0.296, relations miss it 0.075, wrong pattern 0.041, ranking 0.006, gate 0.000, weak score 0.020, conservative 0.000, healthy named 0.017
+             first cause, promised limit: right 0.547, unseen 0.293, relations miss it 0.070, wrong pattern 0.041, ranking 0.006, gate 0.000, weak score 0.018, conservative 0.007, healthy named 0.017

@@ -79,7 +79,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 4, step 2 (25 Dec, Pushkar's go) | Two changes written down before any code or sweep (§5.13): R4-A, a check that a sensor plays back its own past; R4-B, scales by context. Judged by the rule of §5.11; E1R-2 only if one is kept |
 | Round 4 result (25 Dec) | **R4-A is kept** (§5.13): D̄ +0.037 over VOUCH-2, every field gains, all 7 leave-one-out pools; R4-B +0.003, not kept. VOUCH-3 = VOUCH-2 + the copy check (`recipe.V3`, tag `freeze-3`). [FLAG] Without replay faults R4-A loses 0.038 and loses on every set (plant -0.077 / -0.106): the copy kind raises the limit by up to 20% |
 | E1R-2, round-2 test sets again (25 Dec) | **No pass: no field of three.** Plant +0.003 [-0.032, +0.049] against B4 (a tie; -0.084 at E1R); wearables +0.143 [-0.022, +0.232] against B4 (p 0.044); ICU +0.040 [-0.060, +0.106] against B3 (§10, E1R-2). VOUCH-3 is ahead of VOUCH-2 on all three sets |
-| Next | Stop before E2: joint re-analysis with Pushkar. Reports 3 and 4 of §5.13 on development data. E8 must move to the new sets |
+| Round 4 reports (25 Dec) | Reports 1 to 4 of §5.13, development data: VOUCH-3's whole gain is replay; on the plant every other fault kind loses, at detection, because healthy copy evidence lifts the limit; a replay with fresh noise beats the copy check on the plant (TEP 0.281). [FLAG] On wearables the copy search's near ties are settled by the CPU's BLAS kernel; no number of the rule moves |
+| Next | Stop before E2: joint re-analysis with Pushkar. E8 must move to the new sets. Open: the kernel fix of §5.13, report 4 (changes VOUCH-3, needs a go) |
 
 ---
 
@@ -658,6 +659,41 @@ The ICU's method is the split version; its row "every fit" uses all 235 (CinC) o
 - An exact copy is found almost always (0.902 to 1.000 at equal false blame), and a gain about the healthy mean changes little (0.850 to 0.945).
 - [FLAG] **Fresh noise defeats the copy check on the plant.** With noise at the sensor's own level added, TEP falls to 0.281 (VOUCH-2 0.108), while PAMAP2 and CinC keep 0.880 and 0.870. This is the case written down before the sweep: a plant sensor in steady state moves by little more than its noise, so a noisy copy matches many stretches of its past about as well as the one it came from, and no check of the sensor alone can tell it from health (T3). The paper's replay rows must say that the menu's replay is an exact copy and show this row next to them.
 - R4-B and the combination are in the same file; R4-B alone moves VOUCH-2's numbers here by at most 0.044.
+
+*Report 4: where VOUCH-3 loses its faults, against VOUCH-2* (2026-12-25; `caf/exp/diag4.py <data> --v3`, then `caf/exp/diag4_test.py --v3` → `caf/results/diag4/diag4_v3.txt`; PAMAP2, TEP, CinC and VTaC here, DSADS, REALDISP and multi-mode TEP on GitHub runs 51783940964, 51783945892 and 51783950552, no warning in any log; every fold checked against "R4A copy" of sweep r4a, bit for bit on five sets, on DSADS and REALDISP see the kernel [FLAG] below; the E1 selection; per field the mean over its sets; VOUCH-2 → VOUCH-3, VOUCH-2's numbers those of §5.12):
+
+| Field | Lost at detection | Seen by no probe | Right at equal false blame | Agreement at equal false blame (all fits minus one fit) | Lost at calibration | Right at the limit | Agreement at the limit |
+|---|---|---|---|---|---|---|---|
+| Wearables | 0.244 → 0.216 | 0.203 → 0.176 | 0.691 → 0.728 | +0.002 → +0.005 | 0.275 → 0.221 | 0.428 → 0.520 | -0.020 → -0.018 |
+| Plant | 0.460 → 0.443 | 0.429 → 0.401 | 0.423 → 0.462 | +0.055 → +0.011 | 0.196 → 0.173 | 0.234 → 0.296 | -0.090 → -0.082 |
+| ICU | 0.410 → 0.371 | 0.344 → 0.296 | 0.513 → 0.545 | one split fit | 0.005 → 0.005 | 0.523 → 0.547 | one split fit |
+
+Replay faults, right at the promised limit:
+
+| Method | PAMAP2 | DSADS | REALDISP | TEP | Multi-mode TEP | CinC | VTaC |
+|---|---|---|---|---|---|---|---|
+| VOUCH-2 | 0.00 | 0.00 | 0.57 | 0.00 | 0.00 | 0.14 | 0.33 |
+| VOUCH-3 | 1.00 | 1.00 | 0.99 | 0.89 | 0.78 | 0.90 | 0.94 |
+
+The plant's other fault kinds, right at equal false blame (in brackets: seen by no probe), VOUCH-2 → VOUCH-3:
+
+| Kind | TEP | Multi-mode TEP |
+|---|---|---|
+| bias | 0.20 → 0.14 (0.47 → 0.50) | 0.13 → 0.06 (0.59 → 0.68) |
+| clip | 0.50 → 0.44 (0.32 → 0.35) | 0.41 → 0.33 (0.42 → 0.46) |
+| drift | 0.12 → 0.07 (0.64 → 0.67) | 0.07 → 0.02 (0.73 → 0.82) |
+| gain | 0.50 → 0.39 (0.39 → 0.47) | 0.42 → 0.25 (0.49 → 0.68) |
+| noise | 0.61 → 0.50 (0.27 → 0.35) | 0.50 → 0.33 (0.40 → 0.60) |
+| spike | 0.71 → 0.61 (0.16 → 0.24) | 0.60 → 0.38 (0.31 → 0.56) |
+| loss | 0.98 → 0.96 (0.00 → 0.00) | 0.99 → 0.96 (0.00 → 0.02) |
+
+**What this says** (development data only):
+- [FLAG] **The gain is replay, and so is the smaller loss at calibration.** Replay faults right at the promised limit rise from between 0.00 and 0.57 to between 0.78 and 1.00 on every set: an exact copy gets evidence at or near the cap, far above any limit. Calibration loses 0.054 less on wearables and 0.023 less on the plant only because these faults now clear the limit; the limit itself rose (report 2).
+- [FLAG] **On the plant every other fault kind loses, at detection.** At equal false blame the six other kinds of both TEP sets lose 0.05 to 0.22 (multi-mode TEP spike 0.60 → 0.38) and the loss kind 0.02 to 0.03, and the share that no probe sees rises with it (multi-mode TEP gain 0.49 → 0.68, noise 0.40 → 0.60, spike 0.31 → 0.56). The diagnosis's alarms add over the parts as the score does (`caf/diag.py`), so the copy part's healthy evidence lifts their cut too: a plant sensor in steady state now and then matches its own past well, and those healthy peaks set the bar for every fault (report 2: the limit ×1.105 on TEP, ×1.202 on multi-mode TEP). Report 1's loss without replay (TEP -0.077, multi-mode TEP -0.106) is this. VTaC shows the same, smaller (clip 0.72 → 0.64, drift 0.97 → 0.91, gain 0.17 → 0.11); on wearables the other kinds move little (the largest loss DSADS noise 0.69 → 0.60, the largest gain DSADS spike 0.77 → 0.81).
+- **R4-A does not change what agreement costs.** At the promised limit, every left-out fit agreeing costs against one fit about what it cost VOUCH-2 (wearables -0.020 → -0.018, plant -0.090 → -0.082). At equal false blame its gain on the plant shrinks from +0.055 to +0.011: one fit gains more from the copy kind (0.368 → 0.451) than the left-out fits do (0.423 → 0.462).
+- The largest block of lost faults is still the faults that no probe sees, 0.176 / 0.401 / 0.296 (wearables / plant / ICU): misplaced IMUs, the plant's slow kinds (bias, drift, gain), and in the ICU baseline wander, electrode motion, muscle noise, the PPG faults, spikes and gains, as in §5.12.
+- [FLAG] **On wearables VOUCH-3's numbers depend on the CPU.** The check that every fold of this report repeats sweep r4a failed on DSADS (2 of 8 folds) and REALDISP (12 of 17); both sets ran on GitHub for the sweep and again for this report, on different runners. Cause (`caf/checks/copy_kernel.py` → `caf/results/diag4/copy_kernel.txt`; development data, the healthy recordings of DSADS persons 1 and 2): on wearables the copy search runs on float32 dot products over a person's whole recording (`copycheck._fast`), and where two stretches match almost equally well, as in a periodic movement, the CPU's matrix-product kernel decides which one is the best match; the second match, the synchronisation and the evidence follow it. With this machine's OpenBLAS kernel twice nothing changes; with the Sandybridge kernel the best match changes for 0.8% to 1.2% of windows and signals and the evidence for 1.2% to 1.3%, by at most 0.250 (the cap is 6.908). The plant searches its short runs in float64 and agreed across machines to 10⁻¹¹; PAMAP2 and the ICU ran here both times. On r4a's cuts, 19 of 513,828 case outcomes differ on DSADS and 30 of 1,033,508 on REALDISP; net right at equal false blame is 0.6712 / 0.6712 and 0.7760 / 0.7761, false blame at the limit the same: no number of the rule moves at the fourth decimal. `diag4_test.py` keeps the bit-for-bit check on the other five sets; on these two it checks the cases and those two numbers to 5·10⁻⁴ instead, and prints the difference; this report's DSADS and REALDISP rows are those of the report-4 runs. The ICU searches in float32 as the wearables do, so E1R-2's Luo and VitalDB numbers are this machine's (§10, E1R-2). The fix, ranking near ties again in float64 so that no kernel can decide, changes VOUCH-3 and waits for Pushkar's go.
+- **Errors found:** the kernel dependence above, by the check that each fold repeats the sweep (§15, row 26).
 
 ---
 
@@ -1382,6 +1418,7 @@ At the promised limit, VOUCH-3 false blame / net right without stuck: hydraulic 
 - [FLAG] **Wearables: no pass, by the rule.** The point lead is large (+0.143 on 30 new people) and p = 0.044, but the interval reaches -0.022. The paper reports a failed field, not a "nearly significant" one.
 - [FLAG] **Where the gain comes from on these sets is not known.** On development data all of R4-A's gain is replay, and it costs every other fault (§5.13, report 1). Splitting E1R-2 by fault kind would be an analysis of the locked sets, which Pushkar has ruled out; it is not done, and the paper can state the development split only.
 - [FLAG] **Second use of these sets**, as written before the run: E1, E1R and E1R-2 are reported side by side, and VOUCH-3 was chosen on development data only (§5.13). Any further use of these sets is Pushkar's call.
+- [FLAG] **These numbers are this machine's** (found after the run, on development data; §5.13, report 4). The copy search of Luo 2020 and VitalDB runs on float32 dot products, where the CPU's BLAS kernel settles near ties; another kernel moved DSADS and REALDISP by at most 0.0001 of net right, so Luo and VitalDB may move as little on another machine. The hydraulic rig is searched in float64.
 - **What holds:** VOUCH-3 names more faults right than VOUCH-2 on all three sets, at equal false blame (above) and at the promised limit (+0.089, +0.087, +0.011 net right without stuck), and its false blame at the promised limit stays within the promise on all three (0.028, 0.070, 0.089). The plant moves from a clear loss against B4 to a tie.
 
 **Errors found:** none in the run; the one crash it could have hit was fixed before it (§15, row 25).
@@ -1695,6 +1732,7 @@ D:\ijcai\
 | 23 | ICU level and peak on a calm stretch made of gaps: the gaps are filled with the median, so the stretch is flat and its SD 1e-9; levels up to 8e10 in 61 VTaC windows (57 false alarms, which E8 uses, and 4 true alarms), and in CinC 2015 | Level and peak are missing where more than 20% of the calm stretch is missing, the rule every other inside number follows; VTaC and CinC cases rebuilt (2 windows above 1e3 remain, real offsets on a calm stretch that moves) |
 | 24 | First VOUCH-2 sweep: the evidence of a score far outside the healthy range underflowed (exp to 0, log of 0 = infinite). Found by a RuntimeWarning in the log (rule 20), before any number of that sweep was read | Evidence computed in logs; a test; the sweep deleted and redone |
 | 25 | Code that only the locked run executes had never met an edge case: the copy check crashed on an ICU event with no channel at all, which VitalDB has (round 4; found by reading the code before E1R-2, §5.13) | Every path that only a locked run reaches gets a synthetic test of its edge cases before the run |
+| 26 | Two GitHub runs of the same code disagreed: the copy check's float32 search lets the CPU's BLAS kernel settle near ties, so VOUCH-3's numbers on wearables depend on the machine (round 4, report 4; found because every diagnosis fold is checked against the sweep it repeats, §5.13) | Every run that repeats another is checked bit for bit, across machines too; a float32 step that picks a best match settles near ties exactly, or the machine is stated |
 
 ---
 
@@ -1751,6 +1789,7 @@ D:\ijcai\
 | 2026-12-25 | Round 4, step 2: sweep and rule | `dev2.py <data> r4a` (here and on GitHub runs 51759033991, 51759043386, 51759053421, `dev2.yml`); `r4_select.py` | 1347eff (written before), 7068173, this commit | the seven development sets | R4-A kept: D̄ +0.037, worst field +0.0325; R4-B +0.003, not kept; without replay R4-A -0.038 (§5.13). VOUCH-3 = VOUCH-2 + copy, tag `freeze-3` |
 | 2026-12-25 | E1R-2 | `icu_copy.py vitaldb`; `e1r2.py <vitaldb, hydraulic, luo>`; `e1r2_test.py` | f90afb5 (freeze-3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, second use) | **No pass** (0 of 3): Plant +0.003 [-0.032, +0.049], wearables +0.143 [-0.022, +0.232], ICU +0.040 [-0.060, +0.106]; VOUCH-3 ahead of VOUCH-2 on all three |
 | 2026-12-25 | Round 4, report 3: stress tests | `icu_copy.py cinc --stress`; `r4_stress.py <pamap2, tep, cinc>`, then `r4_stress.py table` | 7068173 with the empty-batch fix of f90afb5 | PAMAP2, TEP, CinC 2015 (development) | Exact copies found 0.902 to 1.000; with fresh noise TEP 0.281, PAMAP2 0.880, CinC 0.870 (§5.13) |
+| 2026-12-25 | Round 4, report 4: diagnosis of VOUCH-3 | `diag4.py <data> --v3` (here and on GitHub runs 51783940964, 51783945892, 51783950552, `dev2.yml` what = diag4v3); `diag4_test.py --v3`; `caf/checks/copy_kernel.py` (its first run lost its output to an open .npz on Windows, rerun) | 47446a6, this commit | the seven development sets | The gain is replay (right at the limit 0.00–0.57 → 0.78–1.00); on the plant every other kind loses at detection; agreement costs as before; [FLAG] the wearables' copy search depends on the BLAS kernel, no rule number moves (§5.13) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1806,6 +1845,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-25 | Round 4, step 2: R4-A (copy check) and R4-B (scales by context), judged by the rule of §5.11; Codex's U1, U4 and U5-A not taken | Claude proposed in chat, Pushkar approved |
 | 2026-12-25 | Round 4 result: R4-A kept by the rule of §5.11, so VOUCH-3 = VOUCH-2 + the copy check (tag `freeze-3`) and E1R-2 runs once; R4-B dropped | rule (§5.13) |
 | 2026-12-25 | E1R-2: no pass (0 of 3 fields), as forecast; nothing is changed and run again on these sets (§7.4) | result |
+| 2026-12-25 | Report 4: the copy search on wearables depends on the CPU's BLAS kernel; `diag4_test.py` checks DSADS and REALDISP by the cases and the rule's two numbers (to 5·10⁻⁴) instead of bit for bit; VOUCH-3 is not changed without Pushkar's go | found in the check (§5.13) |
 
 ## Appendix C. Sources
 

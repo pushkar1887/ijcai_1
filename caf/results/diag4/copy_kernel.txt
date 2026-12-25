@@ -1,0 +1,13 @@
+Plan 5.13, report 4 [FLAG]: does the copy check (R4-A, caf/fields/copycheck.py) give the same numbers on another CPU? DEVELOPMENT data only
+(DSADS, persons 1 and 2, the healthy recordings; no fault, no fit, no outcome).
+
+run 1, this machine's kernel: OpenBLAS core Haswell, 193 s
+run 2, this machine's kernel again: OpenBLAS core Haswell, 193 s
+run 3, Sandybridge: OpenBLAS core Sandybridge, 221 s
+person 1: 10 signals, 2223 windows of 64 samples, a recording of 142272 samples
+person 2: 10 signals, 2223 windows of 64 samples, a recording of 142272 samples
+
+   the same kernel twice, person 1: best match differs in 0 of 22230 windows x signals (0.0000), second match in 0 (0.0000); evidence differs in 0 (0.0000), by more than 0.1 in 0, at most 0.000 (the cap is 6.908)
+   the same kernel twice, person 2: best match differs in 0 of 22230 windows x signals (0.0000), second match in 0 (0.0000); evidence differs in 0 (0.0000), by more than 0.1 in 0, at most 0.000 (the cap is 6.908)
+   the other kernel, person 1: best match differs in 186 of 22230 windows x signals (0.0084), second match in 269 (0.0121); evidence differs in 289 (0.0130), by more than 0.1 in 7, at most 0.161 (the cap is 6.908)
+   the other kernel, person 2: best match differs in 271 of 22230 windows x signals (0.0122), second match in 319 (0.0143); evidence differs in 263 (0.0118), by more than 0.1 in 9, at most 0.250 (the cap is 6.908)

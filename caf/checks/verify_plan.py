@@ -317,6 +317,68 @@ has("5.13 report 3 noise", f"TEP falls to {ns['tep']} (VOUCH-2 {ST['tep', 'V2 ch
 mv = max(abs(float(a) - float(b)) for d in ex for (a1, a2, _), (b1, b2, _) in zip(ST[d, "R4B context"][1], ST[d, "V2 check"][1]) for a, b in ((a1, b1), (a2, b2)))
 has("5.13 report 3 R4-B", f"R4-B alone moves VOUCH-2's numbers here by at most {mv:.3f}")
 
+# Round 4, report 4 (5.13): VOUCH-3's diagnosis against VOUCH-2's (caf/results/diag4/diag4.txt, diag4_v3.txt) and the kernel check
+# (caf/results/diag4/copy_kernel.txt)
+dg3, ckt = (R / "diag4" / "diag4_v3.txt").read_text(encoding="utf-8"), (R / "diag4" / "copy_kernel.txt").read_text(encoding="utf-8")
+
+
+def d4fields(x):
+    pat = (r"^   (wearables|plant|icu)\s+\(.*?\): detect -(\S+), .*?; right (\S+) \(one fit (\S+)\); at the limit: calibration -(\S+), right (\S+) "
+           r"\(one fit (\S+)\)\n\s+first cause, equal false blame: right \S+, unseen (\S+),")
+    return {f: dict(zip(("det", "eq", "one", "cal", "lim", "onel", "uns"), v)) for f, *v in re.findall(pat, x, re.M)}
+
+
+def d4kinds(x):
+    out = {}
+    for blk in re.split(r"^(?=== \w+ \()", x, flags=re.M)[1:]:
+        s = blk.split()[1]
+        for k, v, lim in re.findall(r"^ {5}(\w+) +n +\d+ +((?:\d\.\d\d ){9}) *\| +(\d\.\d\d)", blk, re.M):
+            out[s, k] = dict(eq=v.split()[0], uns=v.split()[1], lim=lim)
+    return out
+
+
+G2, G3, Q2, Q3 = d4fields(dg), d4fields(dg3), d4kinds(dg), d4kinds(dg3)
+check("5.13 report 4 three fields in both files", len(G2) == len(G3) == 3)
+dd = lambda F, f, a, b: f"{float(F[f][a]) - float(F[f][b]):+.3f}"          # noqa: E731
+for f, lab in (("wearables", "Wearables"), ("plant", "Plant"), ("icu", "ICU")):
+    agr = (lambda a, b: f"{dd(G2, f, a, b)} → {dd(G3, f, a, b)}") if f != "icu" else (lambda a, b: "one split fit")
+    has(f"5.13 report 4 field row, {f}", f"| {lab} | {G2[f]['det']} → {G3[f]['det']} | {G2[f]['uns']} → {G3[f]['uns']} | {G2[f]['eq']} → {G3[f]['eq']} | "
+        f"{agr('eq', 'one')} | {G2[f]['cal']} → {G3[f]['cal']} | {G2[f]['lim']} → {G3[f]['lim']} | {agr('lim', 'onel')} |")
+S7 = ("pamap2", "dsads", "realdisp", "tep", "plant", "cinc", "vtac")
+for who, Q in (("VOUCH-2", Q2), ("VOUCH-3", Q3)):
+    has(f"5.13 report 4 replay row, {who}", f"| {who} | " + " | ".join(Q[s, "replay"]["lim"] for s in S7) + " |")
+for k in ("bias", "clip", "drift", "gain", "noise", "spike", "loss"):
+    has(f"5.13 report 4 plant kind, {k}", f"| {k} | {Q2['tep', k]['eq']} → {Q3['tep', k]['eq']} ({Q2['tep', k]['uns']} → {Q3['tep', k]['uns']}) | "
+        f"{Q2['plant', k]['eq']} → {Q3['plant', k]['eq']} ({Q2['plant', k]['uns']} → {Q3['plant', k]['uns']}) |")
+six = [float(Q2[s, k]["eq"]) - float(Q3[s, k]["eq"]) for s in ("tep", "plant") for k in ("bias", "clip", "drift", "gain", "noise", "spike")]
+check("5.13 report 4 every other plant kind loses", min(six) > 0 and all(float(Q2[s, "loss"]["eq"]) > float(Q3[s, "loss"]["eq"]) for s in ("tep", "plant")))
+has("5.13 report 4 plant loss range", f"the six other kinds of both TEP sets lose {min(six):.2f} to {max(six):.2f}")
+heads = dict(re.findall(r"^== (\w+) \(\w+\): .*?folds, (all equal to|the same cases as) sweep r4a", dg3, re.M))
+check("5.13 report 4 bit for bit except DSADS and REALDISP", len(heads) == 7 and {s for s, v in heads.items() if v != "all equal to"} == {"dsads", "realdisp"})
+KF = {s: m for s, *m in re.findall(r"^== (\w+) .*?\n   \[FLAG\] BLAS kernel \(another GitHub runner\): (\d+) of (\d+) folds .*?and (\d+) of (\d+) case "
+                                     r"outcomes differ; net right at equal false blame (\S+) there, (\S+) here; false blame at the limit (\S+), (\S+)$", dg3, re.M)}
+check("5.13 report 4 kernel: the rule's numbers within 5e-4", set(KF) == {"dsads", "realdisp"}
+      and all(abs(float(v[5]) - float(v[4])) <= 5e-4 and abs(float(v[7]) - float(v[6])) <= 5e-4 for v in KF.values()))
+has("5.13 report 4 kernel folds", f"failed on DSADS ({KF['dsads'][0]} of {KF['dsads'][1]} folds) and REALDISP ({KF['realdisp'][0]} of {KF['realdisp'][1]})")
+has("5.13 report 4 kernel outcomes", f"{int(KF['dsads'][2]):,} of {int(KF['dsads'][3]):,} case outcomes differ on DSADS and {int(KF['realdisp'][2]):,} of "
+    f"{int(KF['realdisp'][3]):,} on REALDISP; net right at equal false blame is {KF['dsads'][4]} / {KF['dsads'][5]} and {KF['realdisp'][4]} / "
+    f"{KF['realdisp'][5]}")
+ok2 = re.findall(r"the same kernel twice, person \d+: best match differs in (\d+) .*?second match in (\d+) .*?evidence differs in (\d+) ", ckt)
+ot = [tuple(map(float, v)) for v in re.findall(r"the other kernel, person \d+: best match differs in (\d+) of (\d+) .*?evidence differs in (\d+) .*?at most "
+                                               r"(\S+) ", ckt)]
+check("5.13 report 4 kernel check: same kernel identical, Sandybridge run", len(ok2) == 2 and all(set(v) == {"0"} for v in ok2) and len(ot) == 2
+      and "OpenBLAS core Sandybridge" in ckt)
+p1 = lambda x: f"{100 * x:.1f}%"                                            # noqa: E731
+has("5.13 report 4 kernel sizes", f"the best match changes for {p1(min(a / n for a, n, _, _ in ot))} to {p1(max(a / n for a, n, _, _ in ot))} of windows and "
+    f"signals and the evidence for {p1(min(e / n for _, n, e, _ in ot))} to {p1(max(e / n for _, n, e, _ in ot))}, by at most {max(m for *_, m in ot):.3f}")
+for s, d0 in (("pamap2", "+0.041"), ("dsads", "+0.035"), ("realdisp", "+0.035"), ("tep", "+0.321"), ("plant", "+0.278"), ("cinc", "+0.071"), ("vtac", "+0.049")):
+    m = re.search(rf"^== {s} .*?\n(?:   \[FLAG\].*\n)?   VOUCH-3 net right at equal false blame \(E1's number, the sweeps' cuts\) (\S+);.*? (\d\.\d+)$", dg3, re.M)
+    check(f"5.13 report 4 {s}: the same net right as the rule's Delta", m and abs(float(m[1]) - float(m[2]) - float(d0)) <= 0.0015, m and m.groups())
+for x in ("51783940964", "51783945892", "51783950552"):
+    check(f"5.13 report 4 GitHub run {x} in 5.13 and 17", plan.count(x) >= 2)
+has("15 row 26", "| 26 | Two GitHub runs of the same code disagreed: the copy check's float32 search")
+has("E1R-2 card: the kernel", "- [FLAG] **These numbers are this machine's** (found after the run, on development data; §5.13, report 4)")
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}
