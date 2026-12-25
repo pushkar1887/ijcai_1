@@ -76,7 +76,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 3 (24 Dec, Pushkar's go) | Improve on the seven development sets only, by the rule of §5.11 written before any sweep; then E1R-2 once on the locked sets. No new datasets |
 | Round 3 result (24 Dec) | **No candidate passes the rule** (§5.11): all six lower net right against VOUCH-2 or add less than +0.010. VOUCH-2 stays; no freeze-3, no E1R-2 |
 | Round 4, step 1 (24 Dec, Pushkar's go) | Failure diagnosis on the seven development sets (§5.12): the main limit is faults no probe sees (0.20 / 0.43 / 0.34 of faults per field at E1's operating point); every decision step together loses 0.065 to 0.116; requiring every fit to agree costs nothing at equal false blame and is the best rule that keeps the proof at the limit |
-| Next | Pushkar's decision: E2 with VOUCH-2, or a round-4 change (to discuss in chat). E8 must move to the new sets |
+| Round 4, step 2 (25 Dec, Pushkar's go) | Two changes written down before any code or sweep (§5.13): R4-A, a check that a sensor plays back its own past; R4-B, scales by context. Judged by the rule of §5.11; E1R-2 only if one is kept |
+| Next | Round-4 sweeps and the rule (§5.13); E1R-2 if a change is kept; stop before E2. E8 must move to the new sets |
 
 ---
 
@@ -552,6 +553,46 @@ The ICU's method is the split version; its row "every fit" uses all 235 (CinC) o
 - **[FLAG] E1's statistic depends on the grid of cuts.** With a finer grid VOUCH-2's number on VTaC rises from 0.533 to 0.561 (+0.028); on the other sets it moves by at most 0.002. Baselines were scored on the coarse grid only, so the E1, E1R and development numbers stay as computed; the paper must say the grid is fixed in advance and the same for every method.
 - Round-4 changes, if any, are put to Pushkar in chat first; none is adopted here.
 
+### 5.13 Round 4, step 2: two changes, chosen by the rule of §5.11 (written down on 2026-12-25, before any code or sweep of round 4)
+
+> **In plain words.** Pushkar's go of 2026-12-25, after the proposal in chat: two changes on top of VOUCH-2, the same in every field, judged on the seven development sets by the rule of §5.11. R4-A asks whether a sensor is playing back its own past. R4-B learns the size of healthy errors separately for calm and for disturbed moments. Neither touches the limit, so T1 holds as it is. The locked sets of §7.5 are not read; only E1R-2 uses them, and only if a change is kept.
+
+**Why** (§5.12). Replay is the largest block of faults that no probe sees (plant 0.82 / 0.87, CinC 0.72, VTaC 0.54): a recorded stretch of the sensor's own signal looks healthy to every relation. And on PAMAP2 and DSADS the limit is the largest healthy peak of seven people, so whatever makes healthy peaks more even across people lowers it. A scratch check on fold 0 of five sets (development data, not a result): scales learned on the calmest fifth of healthy windows were 0.46 (VTaC) to 0.84 (TEP) of the pooled scale, on the most disturbed fifth 1.04 to 1.86; with such scales the worst person's healthy peak over the median person's fell from 1.78 to 1.18 (PAMAP2) and from 1.77 to 1.30 (DSADS), and rose from 1.75 to 2.87 on multi-mode TEP. [FLAG] That check took "disturbed" from the window's own relation errors, which one broken sensor moves; R4-B uses a context that no single sensor can move much.
+
+**R4-A: a sensor that plays back its own past.** A new inside kind `copy` in every field. The search is a left matrix profile ([Yeh et al. 2016](https://doi.org/10.1109/icdm.2016.0179); left = past only, [Zhu et al. 2017](https://doi.org/10.1109/icdm.2017.79)), the score is the ratio of the best to the second-best match ([Lowe 2004](https://doi.org/10.1023/b:visi.0000029664.99615.94), §7.1), the fault is the replay of Mo & Sinopoli (2009).
+1. **Signal.** Each sensor's own samples: on wearables the accelerometer and the gyroscope apart, three axes each; on the plant the sensor's readings; in the ICU the raw channel. They are averaged over blocks of k = max(1, ⌊L/32⌋) samples, the resolution the learned baselines see (32 numbers per window; plant windows have 20 readings, so k = 1). Blocks are taken at every start, so a copy at any lag lines up exactly. On wearables a missing sample carries the last reading; the plant and the ICU keep their own filling.
+2. **Distance.** For the window [t0, t0 + L): D(s) = root mean square, over the window's blocks and the signal's axes, of its difference to the stretch that starts at s, for every s with s + L ≤ t0 since the stream began (the person's whole recording, the plant run, the ICU record before the alarm). Best match d1 = min D, at s\*; second match d2 = min D over |s − s\*| ≥ L/4, the matrix profile's exclusion zone. The whole history is kept because the menu's replay reaches back to the start of the stream; a deployed monitor would keep a bounded one.
+3. **Own evidence** c = −log max(d1 / d2, 10⁻³); c = 0 if d2 is zero up to rounding or there is no second match. A periodic healthy movement has many equally good matches (d1 ≈ d2, c ≈ 0); a constant or stuck signal fits everywhere (c = 0; stuck faults have their own checks); an exact copy has d1 = 0 and gets the cap, log 1000.
+4. **Synchronisation** (Codex, U3-B). For every signal of every other sensor, a = −log max(D′(s\*) / d2′, 10⁻³) says how well it, too, repeats at the same start s\* (D′ and d2′: its own distance there and its own second match). The evidence is v = max(0, c − max(0, largest a)): a moment that the whole system repeats (a batch plant, a person doing the same thing twice) counts for nobody.
+5. Only samples before the window are used. `copy` stays out of the joint relation and out of every baseline's input, so the baselines' outcome files stay valid.
+
+**R4-B: scales by context.** Step 2 only; the idea of Mondrian categories ([Vovk et al. 2005](https://doi.org/10.1007/b106715)) and of locally weighted conformal scores ([Lei et al. 2018](https://doi.org/10.1080/01621459.2017.1307116), §5.2).
+1. **Context** of a window: the median, over the signals below, of each signal standardised by its median and MAD over the healthy windows of the fit's worlds. Wearables: the two motion energies of every IMU (log SD of the acceleration's length, log RMS of the rotation; between features of §5.1); plant: the hourly log spread of every sensor that can be blamed; ICU: each channel's amplitude against the patient's own calm stretch, in calm MADs. A broken sensor moves only its own signals, so the median stays between healthy values. For window lengths 4 and 8, the mean context of the same windows.
+2. **Five categories** per part (kind × window length), cut at the 20, 40, 60 and 80% points of the context of the healthy windows of the left-out worlds, every world the same weight.
+3. **Factor** per part and category b: f_b = the median over relations j of (the 0.99 quantile of |error_j| over the category's healthy windows, same weights, plus the floor) / s_j; for the joint relation the same with the length of the error vector. f_b = 1 where fewer than two worlds have windows in b, and for windows without a context. Scaled errors become q = r / (s_j f_b); gate, part scale and healthy tails are then learned from these q exactly as in VOUCH-2.
+4. One factor per part scales every pattern of the part alike, so the span of each set, and with it which set explains best, stays as in VOUCH-2; only the sizes move. Everything is learned from the worlds of each fit, so a new run's peak and the left-out peaks stay exchangeable: T1 holds unchanged.
+
+**Sweep** `r4a` on the seven development sets: R4-A, R4-B and R4-A + R4-B, each on top of VOUCH-2 (`recipe.V2`), next to VOUCH-2 itself in the same jobs, which must give exactly the outcomes of sweep s1 (checked on every fold by the selection script). The combination counts only under rule 3. Code: `caf/core.py` (`Options.context`), `caf/fields/copycheck.py` (R4-A), the fields in `caf/fields/`, and `caf/exp/icu_copy.py`, which adds the copy numbers to the ICU case files and changes nothing else in them. All defaults keep VOUCH-1 and VOUCH-2 bit for bit.
+
+**Rule:** rules 1 and 3 to 7 of §5.11, unchanged (rule 2 has no counterpart here), applied by `caf/exp/r4_select.py` with the functions of `r3_select.py`.
+
+**Reported, not part of the rule** (fixed now):
+1. Δ per set and D̄, with and without replay faults.
+2. What the copy kind costs healthy runs: per set, the limit at the promise of R4-A over that of VOUCH-2 (mean over folds), and false blame at the limit.
+3. Stress tests on one set per field (PAMAP2, TEP, CinC 2015): every fold, one broken sensor, replay cases only, in three forms drawn with the menu's lag rule from seeds of their own: the exact replay; the replay plus fresh white noise at the sensor's own noise level (SD of second differences over the ten fault lengths before the fault, divided by √6); the replay times a gain k ~ U(0.95, 1.05) about the sensor's healthy mean. Net right at equal false blame and at the limit, for VOUCH-2, R4-A and the chosen recipe.
+4. If a change is kept: the diagnosis of §5.12 (`caf/exp/diag4.py`) with VOUCH-3, so the losses at calibration and agreement can be set against VOUCH-2's (Codex, U5-B).
+
+**Afterwards.** If a change is kept: `recipe.V3` = VOUCH-2 plus the kept change(s), the tag `freeze-3`, then E1R-2 once (§10); the copy numbers of the locked sets are computed by the same code inside that run. If nothing is kept, VOUCH-2 stays: no freeze-3, no E1R-2. Either way the work stops before E2.
+
+**[FLAG]s, written before the sweep.**
+- R4-A finds what our replay injects: an exact copy. That is the published fault (Mo & Sinopoli record the sensor's output and play it back), and stress test 3 measures what is left when the copy is not exact. The paper's replay rows must say this.
+- A new kind adds healthy evidence to the Fisher sum and can raise the limit for every other fault; the plant's jump check failed in exactly this way (E0, round 2). Report 2 measures it.
+- R4-B may lose on the plant (the scratch check above); one recipe in every field means it is judged as a whole, by the worst-field bar of rule 1.
+- A replay with fresh noise of a sensor at rest (a still person, a plant in steady state) cannot be told from health by any method (T3); stress test 3 shows how often that happens.
+- Both changes answer gaps that §5.12 found on these same development sets; nothing of the locked sets was used to choose them.
+
+**Not taken from Codex's list, and why.** U1, a sensor predicted from its own history next to the other sensors: a lasting fault is what the between relations already see, and the new part, the jump at onset, was the E0 jump check and the M4 running sum, both dropped. U4, orientation checks for misplaced wearables: wearables only; the inside checks keep gravity's length and the gyroscope-gravity link under any rotation, by physics; no baseline sees more than 0.13 of these faults, B7 included, which is trained on them; reported as a limit. U5-A, calibrating the "every fit agrees" score itself: the exact version needs fits trained with the new run (remark after T1, §6.1).
+
 ---
 
 ## 6. Theory
@@ -582,6 +623,7 @@ Take the strange run (i\*,a\*) with the smallest min_l V_(i\*a\*)^l. Every stran
 - Comparing at each moment (all fits above c at the same time) is stricter than comparing peaks, so the promise also covers a stream watched continuously.
 - With a split, the fit does not depend on the calibration worlds and the standard argument applies with K = number of calibration worlds (Lee et al. 2023).
 - Using one fit on all worlds has no such proof: Barber et al. (2021) show that it can fail. Their corrected version (jackknife+) is proved only at 2α. Their version in which every fit must agree (Theorem 3) is proved at α and is known to be cautious, which is the price we saw in §5.4.
+- **Why every fit agreeing is careful, and why that cannot be mended online** (round 4, §5.13). Add the new run as world 0 and let R_ij be the peak of world i under the fit trained without i and j. The new run is blamed on A_0 = min over k ≥ 1 of R_0k. The exact counterpart of world k is A_k = min over j ≠ k of R_kj, and the A's are exchangeable; we compare instead with R_k0 ≥ A_k, which is valid but larger, so the limit is careful (TEP at the limit: net right 0.265 when every fit agrees, 0.362 with one fit, which has no proof; §5.12). The other terms R_kj, j ≥ 1, come from fits trained on the new run, which need its future and would learn its fault. Leaving the new run out of them as well (fits without k, j and the new run, Codex's suggestion) breaks exchangeability, so a proof would need a stability assumption (Barber et al. 2021, §5). Not pursued.
 - **The promise covers runs where every sensor is healthy.** Naming the wrong sensor while another one is broken is not covered. We report it separately ("wrong"); on TEP it was 0.8% of faults.
 - Normal running is always part of the fit, so it does not count as a world.
 - The promise is an average over new worlds. It does not hold for every single alarm type. On CinC development data, 25% of true asystoles got a false blame at α = 0.10 (n = 22).
@@ -1241,6 +1283,7 @@ How the cases end at the promised limit (exactly right / nobody named / a health
 - **Only VOUCH runs again.** The baselines' E1R outcome files are reused unchanged: the cases are drawn from fixed seeds, and the test stops if any case differs. VOUCH-3 from `recipe.V3`, frozen at the tag `freeze-3`; the runner refuses to start without it.
 - **Not run (2026-12-24):** round 3 kept no change, so VOUCH-3 would be VOUCH-2 and E1R-2 would repeat E1R exactly (§5.11, rule 6).
 - **[FLAG] Second use of these sets.** Their E1R numbers are known. The paper reports E1 (first sets), E1R and E1R-2 side by side and names E1R-2 as a second use of the E1R sets; the choice of VOUCH-3 rests only on the rule of §5.11.
+- **Round 4 (2026-12-25).** If §5.13 keeps a change, VOUCH-3 = VOUCH-2 plus that change and this run happens once, with the same test. The copy numbers of the locked sets are computed by the same code inside the run (`caf/exp/icu_copy.py` for the VitalDB cases; the wearable and plant fields compute their own).
 
 ### E2. Faults we did not make
 
@@ -1600,6 +1643,7 @@ D:\ijcai\
 | 2026-12-24 | E1R | `icu_cases.py --vitaldb`; `e1r.py` (here and on GitHub runs 51442497789, 51442518100); `e1r_test.py`; `e1r_outcomes.py` after the test | dc6678e (freeze-2), 98aab70 | Luo 2020, VitalDB, hydraulic rig (round-2 test sets) | **No pass** (0 of 3): plant -0.084 [-0.113, -0.041], wearables +0.087 [-0.078, +0.168], ICU +0.002 [-0.090, +0.084]; p(E1R) 0.409 |
 | 2026-12-24 | Round 3 development sweeps | `dev2.py <data> r3a`, `r3b` (here and on GitHub, `dev2.yml`); `r3_select.py` | 2502a7d (rule written before), this commit | the seven development sets | No candidate kept: M1 kind -0.029, M1 hmp -0.015, M2 reliab -0.027, M3 quality +0.003, M4 cusum -0.022, M5 -0.040; VOUCH-2 stays (§5.11) |
 | 2026-12-24 | Round 4, step 1: failure diagnosis | `diag4.py <data>` (here and on GitHub runs 51610839636, 51610855180, `dev2.yml` what = diag4); `diag4_test.py` | 12c2f3f (written before), 948852d | the seven development sets | Unseen by every probe 0.20 / 0.43 / 0.34 (wearables / plant / ICU); decision steps together 0.065 to 0.116; agreement -0.006 to +0.063 at equal false blame; no proved rule beats VOUCH at the limit (§5.12) |
+| 2026-12-25 | Round 4, step 2: written down | none | this commit | none | R4-A (copy of own past) and R4-B (scales by context) defined with the rule of §5.11 before any code or sweep (§5.13) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1652,6 +1696,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-21 | Codex's review is used where it holds: five fixes, the recheck; the jump check and quality indices tried and dropped | Pushkar asked, Claude decided, shown in §10 |
 | 2026-12-21 | Net right at the promised limit is the headline number; the curve is for comparing methods (§9.1) | Claude, from the review |
 | 2026-12-22 | Freeze at 56daa82 (tag `freeze-1`) | Pushkar |
+| 2026-12-25 | Round 4, step 2: R4-A (copy check) and R4-B (scales by context), judged by the rule of §5.11; Codex's U1, U4 and U5-A not taken | Claude proposed in chat, Pushkar approved |
 
 ## Appendix C. Sources
 
@@ -1664,6 +1709,8 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 - *Diagnosis in AI:* [Reiter 1987](https://doi.org/10.1016/0004-3702(87)90062-2) · [de Kleer & Williams 1987](https://doi.org/10.1016/0004-3702(87)90063-4)
 - *Fault formulas:* [Balaban et al. 2009](https://doi.org/10.1109/JSEN.2009.2030284) · [Ni et al. 2009](https://doi.org/10.1145/1525856.1525863) · [Sharma et al. 2010](https://doi.org/10.1145/1754414.1754419) · [SensorFault-Bench 2026](https://arxiv.org/abs/2605.10822) and [its code](https://github.com/awindmann/SensorFault-Bench) · [DSN 2024, IMU faults](https://doi.org/10.1109/DSN58291.2024.00040) · [Mo & Sinopoli 2009](https://doi.org/10.1109/ALLERTON.2009.5394956) · [Li et al. 2009](https://doi.org/10.1186/1475-925X-8-13) · [Paliakaitė et al. 2021](https://doi.org/10.1016/j.bspc.2021.102421)
 - *Data:* [PAMAP2](https://doi.org/10.1109/ISWC.2012.13) · [DSADS](https://doi.org/10.1016/j.patcog.2010.04.019) · [HuGaDB](https://arxiv.org/abs/1705.08506) and [its repository](https://github.com/romanchereshnev/HuGaDB) · [REALDISP](https://archive.ics.uci.edu/dataset/305) ([Banos et al. 2014](https://doi.org/10.3390/s140609995)) · [CinC 2015](https://doi.org/10.1088/0967-3334/37/8/E5) · [VTaC](https://physionet.org/content/vtac/) · [TEP, Rieth 2017](https://doi.org/10.7910/DVN/6C3JR1) · [Multi-mode TEP, Reinartz et al. 2021](https://doi.org/10.1016/j.compchemeng.2021.107281) ([data](https://data.dtu.dk/articles/dataset/Tennessee_Eastman_Reference_Data_for_Fault-Detection_and_Decision_Support_Systems/13385936)) · [LBNL air handler](https://faultdetection.lbl.gov/dataset/simulated-sd-ahu/) ([Granderson et al. 2020](https://doi.org/10.1038/s41597-020-0398-6)) · [3W 2.0.0](https://arxiv.org/abs/2507.01048)
+
+- *Round 4 (checked on 2026-12-25):* [Yeh et al. 2016](https://doi.org/10.1109/icdm.2016.0179) · [Zhu et al. 2017](https://doi.org/10.1109/icdm.2017.79) · [Lowe 2004](https://doi.org/10.1023/b:visi.0000029664.99615.94) · [Vovk et al. 2005](https://doi.org/10.1007/b106715) · [Lei et al. 2018](https://doi.org/10.1080/01621459.2017.1307116)
 
 **Not confirmed by those services, check before the bibliography:** Moody, Muldrow & Mark 1984 (cited on the [noise stress test page](https://physionet.org/content/nstdb/)); Simon 2010, ProDiMES ([NASA report, read](https://ntrs.nasa.gov/api/citations/20100005639/downloads/20100005639.pdf); OpenAlex lists a 2013 edition).
 
