@@ -127,14 +127,13 @@ def main():
         G = groups(D)
         S = {m: [hugadb(D, q) for q in qs] for m, qs in G.items()}
         L.append(f"== HuGaDB: {len(D)} people with mixed recordings ==")
-        for m, s in S.items():
-            F, R, X, e = s[0]
+        for m, s in S.items():                                              # learned: mean of the 3 seeds, as in the test
             c = PROMISED
-            sens = sum(x["sens"][c] for x in e) / max(sum(x["nbad"] for x in e), 1)
-            fpos = sum(x["fpos"][c] for x in e) / max(sum(x["ngood"] for x in e), 1)
-            six = sum(x["six_none"][c] for x in e) / max(sum(x["nsix"] for x in e), 1)
-            L.append(f"  {m:36s} promised limit: false blame {F[c].mean():.3f}, right {R[c].mean():.3f}, exact {X[c].mean():.3f}; per unit: corrupted named {sens:.3f}, "
-                     f"listed-healthy named {fpos:.3f}; six-of-six recordings with nobody named {six:.3f}")
+            v = np.mean([[F[c].mean(), R[c].mean(), X[c].mean(), sum(x["sens"][c] for x in e) / max(sum(x["nbad"] for x in e), 1),
+                          sum(x["fpos"][c] for x in e) / max(sum(x["ngood"] for x in e), 1),
+                          sum(x["six_none"][c] for x in e) / max(sum(x["nsix"] for x in e), 1)] for F, R, X, e in s], 0)
+            L.append(f"  {m:36s} promised limit: false blame {v[0]:.3f}, right {v[1]:.3f}, exact {v[2]:.3f}; per unit: corrupted named {v[3]:.3f}, "
+                     f"listed-healthy named {v[4]:.3f}; six-of-six recordings with nobody named {v[5]:.3f}")
         nF, nR = S["VOUCH"][0][0].shape[1], S["VOUCH"][0][1].shape[1]
         hf = [k for k, d in sorted(D.items()) if (d["kind"] == "healthy").any()]
         pos = {k: i for i, k in enumerate(hf)}
@@ -152,9 +151,9 @@ def main():
         G = groups(D)
         S = {m: [lbnl(D, q) for q in qs] for m, qs in G.items()}
         L.append(f"== LBNL: {S['VOUCH'][0][0].shape[1]} equipment-fault cases, {S['VOUCH'][0][1].shape[1]} supply-air bias cases ==")
-        for m, s in S.items():
-            F, R = s[0]
-            L.append(f"  {m:36s} promised limit: false blame {F[PROMISED].mean():.3f}, right {R[PROMISED].mean():.3f}")
+        for m, s in S.items():                                              # learned: mean of the 3 seeds, as in the test
+            v = np.mean([[F[PROMISED].mean(), R[PROMISED].mean()] for F, R in s], 0)
+            L.append(f"  {m:36s} promised limit: false blame {v[0]:.3f}, right {v[1]:.3f}")
         nF, nR = S["VOUCH"][0][0].shape[1], S["VOUCH"][0][1].shape[1]
         ok["LBNL"], P["LBNL"] = compare("LBNL", {m: s for m, s in S.items()}, lambda g: (g.integers(0, nF, nF), g.integers(0, nR, nR)), L)
         L.append("")
