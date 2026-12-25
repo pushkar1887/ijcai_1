@@ -57,6 +57,8 @@ def copies(X, cases):
     """X: the four raw channels (None where missing), 250 Hz, the alarm at 300 s. cases: [(sensors, faults)] put on X one case at a time.
     Returns the clean evidence (4,) and one (4,) per case; only the broken channels are searched again, all four synchronise again."""
     S = [signal(x) for x in X]
+    if all(s is None for s in S):                                           # an event without data (VitalDB has one, left out of its test)
+        return np.full(4, np.nan), [np.full(4, np.nan) for _ in cases]
     st = [None if s is None else copycheck.search(s, L, [T0]) for s in S]
     clean = copycheck.evidence(S, OWNER, L, [T0], st)[0]
     return clean, [changed(S, st, {c: icu_cases.put(X[c], c, f) for c, f in zip(sensors, fs_)}) for sensors, fs_ in cases]

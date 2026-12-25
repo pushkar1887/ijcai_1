@@ -23,5 +23,11 @@ USE = {"wearables": "all", "plant": "all", "icu": "one"}                    # ex
 _V2 = dict(shape="window", qw=0.99, combine="fisher")
 V2 = {"wearables": (replace(WEARABLES, **_V2), 1), "icu": (replace(ICU, **_V2), 1), "plant": (replace(PLANT, **_V2), 1),
       "hugadb": (replace(HUGADB, **_V2), 1)}
+
+# VOUCH-3 (round 4, plan 5.13; frozen at the tag freeze-3). Chosen on development data only by the rule of plan 5.11, unchanged
+# (caf/results/dev2/r4_select.txt): VOUCH-2 plus R4-A, the inside kind "copy" (does a sensor play back its own past; caf/fields/copycheck.py)
+# in every field, as "R4A copy" of sweep r4a. R4-B (scales by context) did not pass. The limit is unchanged, so T1 holds. A bench must also
+# compute the copy numbers: wearables B.I.copy = True, plants "copy" in B.kinds, the ICU the case files of caf/exp/icu_copy.py.
+V3 = {f: (replace(o, kinds=o.kinds + ("copy",)), n) for f, (o, n) in V2.items()}
 TRUST = dict(kappa=0.5, down=0.8, up=0.2)                                   # scores without waiting (wait=0)
 W_MIN = 0.1

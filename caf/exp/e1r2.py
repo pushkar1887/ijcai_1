@@ -29,12 +29,30 @@ KEEP, OLD = ROOT / "data" / "proc" / "e1r2", ROOT / "data" / "proc" / "e1r"
 FIELD = {"luo": "wearables", "vitaldb": "icu", "hydraulic": "plant"}
 
 
+def get(data):
+    """E1R's bench; when VOUCH-3 has the kind "copy" (plan 5.13) the fields also compute the copy numbers, as in sweep r4a (caf/exp/dev2.py,
+    get): Luo through its wearable field, the hydraulic rig through its plant field, VitalDB from E1R's case file with the copy numbers added
+    by caf/exp/icu_copy.py vitaldb (inside this run; the cases themselves are E1R's, which job() checks)."""
+    if "copy" not in recipe.V3[FIELD[data]][0].kinds:
+        return e1r.get(data, False)
+    if data == "vitaldb":
+        from caf.bench_fresh import VtacBench
+        R = pickle.loads((ROOT / "data" / "proc" / "vitaldb" / "e1r_cases_copy.pkl").read_bytes())                       # icu_copy.py vitaldb
+        return VtacBench(R=[r for r in R if r["have"]])                     # as E1R: the one event that could not be fetched is left out
+    B = e1r.get(data, False)
+    if data == "luo":
+        B.I.copy = True
+    elif "copy" not in B.kinds:                                             # the hydraulic bench passes its kinds to the field
+        B.kinds = tuple(B.kinds) + ("copy",)
+    return B
+
+
 def job(a):
     data, k = a
     p = KEEP / f"{data}_vouch_0_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), e1r.get(data, False)
+    t0, B = time.time(), get(data)
     tr, _ = B.worlds(k)
     fd = B.field(tr)
     o, nrel = recipe.V3[FIELD[data]]

@@ -143,6 +143,15 @@ def test_only_the_past_counts():
     assert np.array_equal(v[0][:2], v[1][:2])
 
 
+def test_a_stream_set_without_any_signal_has_no_copy_number():
+    """An ICU event whose four channels are all missing (VitalDB has one, left out of its test) gets NaN instead of an error."""
+    v = cc.evidence([None] * 4, np.arange(4), 64, [512, 576])
+    assert v.shape == (2, 4) and np.isnan(v).all()
+    x = np.random.default_rng(6).standard_normal(1000)
+    w = cc.evidence([x, None, None, None], np.arange(4), 64, [512, 576])
+    assert np.isfinite(w[:, 0]).all() and np.isnan(w[:, 1:]).all()
+
+
 def test_ffill_carries_the_last_reading():
     x = np.array([[np.nan, np.nan, 1.0], [2.0, np.nan, np.nan], [np.nan, np.nan, 3.0], [4.0, np.nan, np.nan]])
     assert np.array_equal(cc.ffill(x), np.array([[2.0, 0, 1], [2, 0, 1], [2, 0, 3], [4, 0, 3]]))

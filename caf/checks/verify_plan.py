@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parents[2]
 R = ROOT / "caf" / "results"
@@ -193,6 +195,74 @@ for d, lab in SETS12:
     check(f"5.12 rule plus/2, {d}", line.split(" | ")[2 + [x[0] for x in SETS12].index(d)].rstrip(" |") == f"; {h[0]} / {h[1]}")
 v1 = re.findall(r"== vtac \(.*?\n   VOUCH-2 net right at equal false blame \(E1's number, the sweeps' cuts\) (\d\.\d+); with the finer grid of cuts (\d\.\d+)", dg)[0]
 has("5.12 grid flag, VTaC", f"rises from {v1[0]} to {v1[1]}")
+
+# Round 4, step 2 (5.13): the rule's table, the Delta tables and reports 1 and 2 rebuilt from caf/results/dev2/r4_select.txt
+r4 = (R / "dev2" / "r4_select.txt").read_text(encoding="utf-8")
+check("5.13 every set checked against sweep s1", r4.count("all equal to sweep s1") == 7 and "69 development folds" in plan)
+LAB4 = {"I2+I3": "VOUCH-2", "R4A copy": "R4-A copy", "R4B context": "R4-B context", "R4A+R4B": "R4-A + R4-B"}
+SETS4 = ("pamap2", "dsads", "realdisp", "tep", "plant", "cinc", "vtac")
+FLD4 = dict(zip(SETS4, ("wearables",) * 3 + ("plant",) * 2 + ("ICU",) * 2))
+
+
+def r4rows(head, stop):
+    blk = r4.split(head)[1].split(stop)[0]
+    return {m[0]: m[1].split() for m in re.findall(r"^  (I2\+I3|V2 check|R4A copy|R4B context|R4A\+R4B) +((?:[+-]?\d\.\d+ *)+)$", blk, re.M)}
+
+
+D4, R1, R2 = r4rows("Delta per set", "  best baseline"), r4rows("1. Without replay faults", "2. Limit"), r4rows("2. Limit at the promise", "Final choice")
+FB4 = r4rows("false blame at the promised limit minus the promise:", "Rule 1")
+check("5.13 VOUCH-2 inside r4a = sweep s1 (Delta and false blame rows)", D4["V2 check"] == D4["I2+I3"] and FB4["V2 check"] == FB4["I2+I3"])
+for c, lab in LAB4.items():
+    has(f"5.13 Delta, {c}", f"| {lab} | " + " | ".join(D4[c]) + " |")
+    has(f"5.13 report 1, {c}", f"| {lab} | " + " | ".join(R1[c]) + " |")
+bl = re.findall(r"(B\d) (\d\.\d+)", next(x for x in r4.splitlines() if x.startswith("  best baseline")))
+has("5.13 best baselines", "| Best baseline | " + " | ".join(f"{b} {v}" for b, v in bl) + " | |")
+for c in ("R4A copy", "R4B context", "R4A+R4B"):
+    has(f"5.13 report 2, {c}", f"| {LAB4[c]}, limit ratio | " + " | ".join(R2[c]) + " |")
+for c in ("I2+I3", "R4A copy"):
+    has(f"5.13 report 2 false blame, {c}", f"| {LAB4[c]}, false blame minus promise | " + " | ".join(FB4[c]) + " |")
+RULE4 = {m[0]: m[1:] for m in re.findall(r"^  (R4A copy|R4B context)\s+vs I2\+I3\s+on (\d) sets: gain (\S+) .*?worst field (\S+) .*?"
+                                         r"false blame minus promise (\S+) .*?-> (KEEP|no)   \[(.*)\]$", r4, re.M)}
+for c, (n, g, w, fb, keep, br) in RULE4.items():
+    per = {d: float(v) for d, v in re.findall(r"(\w+) ([+-]\d\.\d+)", br)}
+    fm = {f: np.mean([per[d] for d in SETS4 if FLD4[d] == f]) for f in ("wearables", "plant", "ICU")}
+    worst = min(fm, key=fm.get)
+    kept = "**yes**" if keep == "KEEP" else "no: gain below +0.010" if float(g) < 0.010 else "no"
+    has(f"5.13 rule 1, {c}", f"| {LAB4[c]} | {g} on {n} sets | {worst} {w} | {fb} | {kept} |")
+gA, gB = float(RULE4["R4A copy"][1]), float(RULE4["R4B context"][1])
+check("5.13 R4-A kept, R4-B not, rule 4 all pools, final choice",
+      RULE4["R4A copy"][4] == "KEEP" and RULE4["R4B context"][4] == "no" and "wins: I2+I3 0, R4A copy 7" in r4
+      and r4.rstrip().endswith("Final choice: R4A copy") and "**VOUCH-3 = VOUCH-2 + the copy check**" in plan and "all 7 pools" in plan)
+perA = {d: float(v) for d, v in re.findall(r"(\w+) ([+-]\d\.\d+)", RULE4["R4A copy"][5])}
+has("5.13 gain range with replay", f"from {min(perA.values()):+.3f} on REALDISP to {max(perA.values()):+.3f} on PAMAP2 and TEP")
+check("5.13 gain range sets", min(perA, key=perA.get) == "realdisp" and {d for d, v in perA.items() if v == max(perA.values())} == {"pamap2", "tep"})
+lost = [float(a) - float(b) for a, b in zip(R1["R4A copy"][:7], R1["I2+I3"][:7])]
+NAMES4 = ("PAMAP2", "DSADS", "REALDISP", "TEP", "multi-mode TEP", "CinC", "VTaC")
+has("5.13 report 1 loss per set", ", ".join(f"{n} {x:+.3f}" for n, x in zip(NAMES4, lost)))
+wo = float(re.search(r"R4A copy: D-bar change \S+ with replay, (\S+) without", r4)[1])
+has("5.13 report 1 loss of D-bar", f"R4-A lowers D̄ by {-wo:.3f} and loses on every set")
+check("5.13 report 1 loses on every set", all(x < 0 for x in lost))
+has("0.3 round 4 result", f"D̄ {gA:+.3f} over VOUCH-2, every field gains, all 7 leave-one-out pools; R4-B {gB:+.3f}")
+has("0.3 round 4 loss without replay", f"Without replay faults R4-A loses {-wo:.3f} and loses on every set (plant {lost[3]:+.3f} / {lost[4]:+.3f})")
+has("17 round 4 line", f"R4-A kept: D̄ {gA:+.3f}, worst field {RULE4['R4A copy'][2]}; R4-B {gB:+.3f}, not kept; without replay R4-A {wo:+.3f}")
+ra = [float(x) for x in R2["R4A copy"]]
+check("5.13 limit rise range sets", ra.index(min(ra)) == 1 and ra.index(max(ra)) == 4)
+has("5.13 limit rise range", f"from {(min(ra) - 1) * 100:.1f}% on DSADS to {(max(ra) - 1) * 100:.0f}% on multi-mode TEP")
+has("0.3 limit rise", f"the copy kind raises the limit by up to {(max(ra) - 1) * 100:.0f}%")
+rb = dict(zip(SETS4, R2["R4B context"]))
+perB = {d: float(v) for d, v in re.findall(r"(\w+) ([+-]\d\.\d+)", RULE4["R4B context"][5])}
+has("5.13 R4-B text", f"Its largest gain is on PAMAP2 ({perB['pamap2']:+.3f}), where the scratch check had seen more even healthy peaks across "
+                      f"people, but even there the limit does not fall (ratio {rb['pamap2']}). The limit falls on DSADS ({rb['dsads']}), CinC "
+                      f"({rb['cinc']}) and multi-mode TEP ({rb['plant']}) without Δ rising with it (DSADS {perB['dsads']:+.3f}, CinC "
+                      f"{perB['cinc']:+.3f}, multi-mode TEP {perB['plant']:+.3f})")
+check("5.13 R4-B: the limit falls exactly there", sorted(d for d, v in rb.items() if float(v) < 1) == ["cinc", "dsads", "plant"]
+      and max(perB, key=perB.get) == "pamap2")
+gc = np.mean([float(a) - float(b) for a, b in zip(D4["R4A+R4B"][:7], D4["I2+I3"][:7])])
+has("5.13 combination", f"The combination ({gc:+.3f} against VOUCH-2)")
+fa, fv = dict(zip(SETS4, FB4["R4A copy"])), dict(zip(SETS4, FB4["I2+I3"]))
+has("5.13 false blame text", f"(multi-mode TEP {fv['plant']} → {fa['plant']}); VTaC, one fold of the split version, is just above it for both "
+                             f"({fv['vtac']} and {fa['vtac']})")
+check("5.13 false blame below the promise on six sets", sum(float(x) < 0 for x in FB4["R4A copy"]) == 6 and float(fa["vtac"]) > 0)
 
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")

@@ -261,6 +261,8 @@ def evidence(streams, owner, L, starts, stats=None):
     t = np.asarray(starts, int)
     xs = [None if x is None else np.asarray(x, float) for x in streams]
     xs = [None if x is None else x[:, None] if x.ndim == 1 else x for x in xs]
+    if all(x is None for x in xs):                                          # no signal at all (an ICU event without data): no copy number
+        return np.full((len(t), len(xs)), np.nan)
     st = [None if x is None else stats[g] if stats is not None and stats[g] is not None else search(x, L, t) for g, x in enumerate(xs)]
     return sync([None if x is None else x[None] for x in xs], owner, L, t,
                 [None if s is None else {a: np.asarray(s[a])[None] for a in KEYS} for s in st])[0]

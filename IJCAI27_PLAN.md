@@ -77,7 +77,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 3 result (24 Dec) | **No candidate passes the rule** (§5.11): all six lower net right against VOUCH-2 or add less than +0.010. VOUCH-2 stays; no freeze-3, no E1R-2 |
 | Round 4, step 1 (24 Dec, Pushkar's go) | Failure diagnosis on the seven development sets (§5.12): the main limit is faults no probe sees (0.20 / 0.43 / 0.34 of faults per field at E1's operating point); every decision step together loses 0.065 to 0.116; requiring every fit to agree costs nothing at equal false blame and is the best rule that keeps the proof at the limit |
 | Round 4, step 2 (25 Dec, Pushkar's go) | Two changes written down before any code or sweep (§5.13): R4-A, a check that a sensor plays back its own past; R4-B, scales by context. Judged by the rule of §5.11; E1R-2 only if one is kept |
-| Next | Round-4 sweeps and the rule (§5.13); E1R-2 if a change is kept; stop before E2. E8 must move to the new sets |
+| Round 4 result (25 Dec) | **R4-A is kept** (§5.13): D̄ +0.037 over VOUCH-2, every field gains, all 7 leave-one-out pools; R4-B +0.003, not kept. VOUCH-3 = VOUCH-2 + the copy check (`recipe.V3`, tag `freeze-3`). [FLAG] Without replay faults R4-A loses 0.038 and loses on every set (plant -0.077 / -0.106): the copy kind raises the limit by up to 20% |
+| Next | E1R-2 once on the locked sets (§10); reports 3 and 4 of §5.13; stop before E2. E8 must move to the new sets |
 
 ---
 
@@ -594,6 +595,53 @@ The ICU's method is the split version; its row "every fit" uses all 235 (CinC) o
 - Both changes answer gaps that §5.12 found on these same development sets; nothing of the locked sets was used to choose them.
 
 **Not taken from Codex's list, and why.** U1, a sensor predicted from its own history next to the other sensors: a lasting fault is what the between relations already see, and the new part, the jump at onset, was the E0 jump check and the M4 running sum, both dropped. U4, orientation checks for misplaced wearables: wearables only; the inside checks keep gravity's length and the gyroscope-gravity link under any rotation, by physics; no baseline sees more than 0.13 of these faults, B7 included, which is trained on them; reported as a limit. U5-A, calibrating the "every fit agrees" score itself: the exact version needs fits trained with the new run (remark after T1, §6.1).
+
+**Result of round 4** (2026-12-25; `caf/exp/r4_select.py` → `caf/results/dev2/r4_select.txt`; sweep r4a on all 69 development folds, DSADS, REALDISP and modes 5 and 6 of multi-mode TEP on GitHub runs 51759033991, 51759043386 and 51759053421, the rest here; VOUCH-2 inside the sweep gave exactly the outcomes of sweep s1 on every fold, the cuts of GitHub folds equal up to the last bits; no warning in any log):
+
+| Candidate | Mean change of Δ against VOUCH-2 | Worst field | False blame at the limit minus the promise, mean | Kept? |
+|---|---|---|---|---|
+| R4-A copy | +0.0374 on 7 sets | wearables +0.0325 | -0.0696 | **yes** |
+| R4-B context | +0.0034 on 7 sets | plant -0.0026 | -0.0752 | no: gain below +0.010 |
+
+- **R4-A is kept, R4-B is not (rule 1).** Rule 3 does not apply (one change kept). R4-A has the larger mean Δ in all 7 pools that leave one development set out (rule 4). **VOUCH-3 = VOUCH-2 + the copy check** (`recipe.V3`), frozen at the tag `freeze-3`; E1R-2 runs once (§10).
+
+Δ per set (net right at equal false blame = the promise, minus the best baseline of the set; stuck left out, the E1 selection):
+
+| Config | PAMAP2 | DSADS | REALDISP | TEP | Multi-mode TEP | CinC | VTaC | D̄ |
+|---|---|---|---|---|---|---|---|---|
+| VOUCH-2 | -0.014 | +0.008 | +0.020 | +0.266 | +0.251 | +0.022 | +0.016 | +0.0812 |
+| R4-A copy | +0.041 | +0.035 | +0.035 | +0.321 | +0.278 | +0.071 | +0.049 | +0.1186 |
+| R4-B context | +0.009 | +0.000 | +0.022 | +0.266 | +0.245 | +0.029 | +0.021 | +0.0846 |
+| R4-A + R4-B | +0.044 | +0.032 | +0.046 | +0.320 | +0.282 | +0.073 | +0.044 | +0.1202 |
+| Best baseline | B4 0.639 | B4 0.636 | B4 0.741 | B1 0.188 | B1 0.144 | B4 0.397 | B7 0.517 | |
+
+*Report 1: the same with replay faults left out too.*
+
+| Config | PAMAP2 | DSADS | REALDISP | TEP | Multi-mode TEP | CinC | VTaC | D̄ |
+|---|---|---|---|---|---|---|---|---|
+| VOUCH-2 | -0.009 | +0.012 | +0.024 | +0.302 | +0.285 | +0.013 | -0.005 | +0.0889 |
+| R4-A copy | -0.014 | -0.007 | +0.012 | +0.225 | +0.179 | -0.002 | -0.035 | +0.0512 |
+| R4-B context | +0.013 | +0.004 | +0.026 | +0.302 | +0.279 | +0.015 | -0.001 | +0.0913 |
+| R4-A + R4-B | -0.011 | -0.011 | +0.024 | +0.224 | +0.184 | +0.000 | -0.041 | +0.0527 |
+
+*Report 2: what the copy kind costs healthy runs* (the limit at the promise over VOUCH-2's, mean over folds, both from sweep r4a; then false blame at the promised limit minus the promise):
+
+| Config | PAMAP2 | DSADS | REALDISP | TEP | Multi-mode TEP | CinC | VTaC |
+|---|---|---|---|---|---|---|---|
+| R4-A copy, limit ratio | 1.034 | 1.004 | 1.021 | 1.105 | 1.202 | 1.138 | 1.175 |
+| R4-B context, limit ratio | 1.016 | 0.883 | 1.026 | 1.007 | 0.984 | 0.955 | 1.009 |
+| R4-A + R4-B, limit ratio | 1.050 | 0.885 | 1.046 | 1.104 | 1.181 | 1.129 | 1.175 |
+| VOUCH-2, false blame minus promise | -0.121 | -0.125 | -0.058 | -0.125 | -0.095 | -0.020 | +0.016 |
+| R4-A copy, false blame minus promise | -0.121 | -0.125 | -0.062 | -0.115 | -0.061 | -0.009 | +0.006 |
+
+**What this says** (development data only):
+- [FLAG] **The whole gain is replay.** With replay faults left out, R4-A lowers D̄ by 0.038 and loses on every set: PAMAP2 -0.005, DSADS -0.019, REALDISP -0.012, TEP -0.077, multi-mode TEP -0.106, CinC -0.015, VTaC -0.030. This is the risk written down before the sweep: the copy kind adds healthy evidence to the Fisher sum, the limit at the promise rises (from 0.4% on DSADS to 20% on multi-mode TEP), and every other fault needs more evidence to be named. The rule counts replay as one fault kind of the menu, as E1 does, so R4-A is kept. The paper must show both rows and call VOUCH-3's gain what it is: a check for one fault that no relation sees, paid for by every other fault, most on the plant.
+- With replay, R4-A gains on every set, from +0.015 on REALDISP to +0.055 on PAMAP2 and TEP; its worst field, wearables, gains +0.0325.
+- R4-B adds +0.003, below the bar. Its largest gain is on PAMAP2 (+0.023), where the scratch check had seen more even healthy peaks across people, but even there the limit does not fall (ratio 1.016). The limit falls on DSADS (0.883), CinC (0.955) and multi-mode TEP (0.984) without Δ rising with it (DSADS -0.008, CinC +0.007, multi-mode TEP -0.005).
+- The combination (+0.039 against VOUCH-2) is not considered: rule 3 combines only kept changes.
+- Measured false blame at the limit stays below the promise on six sets and rises a little with R4-A, most on the plant (multi-mode TEP -0.095 → -0.061); VTaC, one fold of the split version, is just above it for both (+0.016 and +0.006).
+- **Errors found:** code that only the locked run executes had never met an edge case. `copycheck.evidence` crashed on an ICU event with no channel at all, which VitalDB has (the one event left out of its test), so `caf/exp/icu_copy.py vitaldb` would have stopped there. Found by reading the code before E1R-2; fixed (NaN, no copy number, as for a missing channel) with a synthetic test, without opening VitalDB; no development number changes (§15, row 25).
+- Reports 3 and 4 are added below when they have run. Both changes are ablation rows of the paper (rule 7).
 
 ---
 
@@ -1286,6 +1334,8 @@ How the cases end at the promised limit (exactly right / nobody named / a health
 - **Not run (2026-12-24):** round 3 kept no change, so VOUCH-3 would be VOUCH-2 and E1R-2 would repeat E1R exactly (§5.11, rule 6).
 - **[FLAG] Second use of these sets.** Their E1R numbers are known. The paper reports E1 (first sets), E1R and E1R-2 side by side and names E1R-2 as a second use of the E1R sets; the choice of VOUCH-3 rests only on the rule of §5.11.
 - **Round 4 (2026-12-25).** If §5.13 keeps a change, VOUCH-3 = VOUCH-2 plus that change and this run happens once, with the same test. The copy numbers of the locked sets are computed by the same code inside the run (`caf/exp/icu_copy.py` for the VitalDB cases; the wearable and plant fields compute their own).
+- **Round 4 result (2026-12-25): R4-A is kept** (§5.13), so this run happens once: VOUCH-3 = `recipe.V3` at the tag `freeze-3`, the test unchanged. The copy numbers are computed inside the run: `caf/exp/icu_copy.py vitaldb` adds them to E1R's VitalDB case file and checks that nothing else in it changes; Luo and the hydraulic rig compute their own (`caf/exp/e1r2.py`, `get`). All three run here; only VOUCH runs, as in E1R.
+- **Forecast (Claude, written before the run):** no pass. On development data R4-A moved Δ by +0.015 to +0.055 per set; added to E1R's intervals, the plant stays below B4 (-0.084 [-0.113, -0.041] at E1R) and the intervals of wearables (+0.087 [-0.078, +0.168]) and the ICU (+0.002 [-0.090, +0.084]) still reach below 0. Wearables is the field most likely to pass. Expected change of VOUCH minus the best baseline against E1R: +0.02 to +0.05 per field.
 
 ### E2. Faults we did not make
 
@@ -1593,6 +1643,7 @@ D:\ijcai\
 | 22 | A feature that never moved in the training worlds got SD 1e-9: VOUCH's joint relation (`caf/fields/linear.py`) and the shared scaler of B1 to B4 and B7 (`caf/baselines/classic.py`). One healthy reading then counted as 1e8 SDs and set the limit (DSADS VOUCH: limits 5.6e7 and 2.3e8 in folds 0 and 5; REALDISP B1: 3.9e8 in 16 of 17 folds). Found after E1, by reading the limits fold by fold | Every SD has a floor: the feature's resolution (a share of samples moves one sample at a time), else 1e-3 of the median SD of its type. Tests. E1 redone with the frozen method wherever the fix changes a number (§10, E1, bug-fix rerun) |
 | 23 | ICU level and peak on a calm stretch made of gaps: the gaps are filled with the median, so the stretch is flat and its SD 1e-9; levels up to 8e10 in 61 VTaC windows (57 false alarms, which E8 uses, and 4 true alarms), and in CinC 2015 | Level and peak are missing where more than 20% of the calm stretch is missing, the rule every other inside number follows; VTaC and CinC cases rebuilt (2 windows above 1e3 remain, real offsets on a calm stretch that moves) |
 | 24 | First VOUCH-2 sweep: the evidence of a score far outside the healthy range underflowed (exp to 0, log of 0 = infinite). Found by a RuntimeWarning in the log (rule 20), before any number of that sweep was read | Evidence computed in logs; a test; the sweep deleted and redone |
+| 25 | Code that only the locked run executes had never met an edge case: the copy check crashed on an ICU event with no channel at all, which VitalDB has (round 4; found by reading the code before E1R-2, §5.13) | Every path that only a locked run reaches gets a synthetic test of its edge cases before the run |
 
 ---
 
@@ -1646,6 +1697,7 @@ D:\ijcai\
 | 2026-12-24 | Round 3 development sweeps | `dev2.py <data> r3a`, `r3b` (here and on GitHub, `dev2.yml`); `r3_select.py` | 2502a7d (rule written before), this commit | the seven development sets | No candidate kept: M1 kind -0.029, M1 hmp -0.015, M2 reliab -0.027, M3 quality +0.003, M4 cusum -0.022, M5 -0.040; VOUCH-2 stays (§5.11) |
 | 2026-12-24 | Round 4, step 1: failure diagnosis | `diag4.py <data>` (here and on GitHub runs 51610839636, 51610855180, `dev2.yml` what = diag4); `diag4_test.py` | 12c2f3f (written before), 948852d | the seven development sets | Unseen by every probe 0.20 / 0.43 / 0.34 (wearables / plant / ICU); decision steps together 0.065 to 0.116; agreement -0.006 to +0.063 at equal false blame; no proved rule beats VOUCH at the limit (§5.12) |
 | 2026-12-25 | Round 4, step 2: written down | none | this commit | none | R4-A (copy of own past) and R4-B (scales by context) defined with the rule of §5.11 before any code or sweep (§5.13) |
+| 2026-12-25 | Round 4, step 2: sweep and rule | `dev2.py <data> r4a` (here and on GitHub runs 51759033991, 51759043386, 51759053421, `dev2.yml`); `r4_select.py` | 1347eff (written before), 7068173, this commit | the seven development sets | R4-A kept: D̄ +0.037, worst field +0.0325; R4-B +0.003, not kept; without replay R4-A -0.038 (§5.13). VOUCH-3 = VOUCH-2 + copy, tag `freeze-3` |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1699,6 +1751,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-21 | Net right at the promised limit is the headline number; the curve is for comparing methods (§9.1) | Claude, from the review |
 | 2026-12-22 | Freeze at 56daa82 (tag `freeze-1`) | Pushkar |
 | 2026-12-25 | Round 4, step 2: R4-A (copy check) and R4-B (scales by context), judged by the rule of §5.11; Codex's U1, U4 and U5-A not taken | Claude proposed in chat, Pushkar approved |
+| 2026-12-25 | Round 4 result: R4-A kept by the rule of §5.11, so VOUCH-3 = VOUCH-2 + the copy check (tag `freeze-3`) and E1R-2 runs once; R4-B dropped | rule (§5.13) |
 
 ## Appendix C. Sources
 

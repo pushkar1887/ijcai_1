@@ -1,0 +1,57 @@
+Round 4, step 2 (plan 5.13): the rule of plan 5.11, unchanged, applied to sweep r4a on the development data, plus the reports fixed before
+
+Check: VOUCH-2 inside r4a against sweep s1
+  pamap2    8 folds: all equal to sweep s1
+  dsads     8 folds: all equal to sweep s1
+  realdisp  17 folds: all equal to sweep s1
+  tep       5 folds: all equal to sweep s1
+  plant     25 folds: all equal to sweep s1
+  cinc      5 folds: all equal to sweep s1
+  vtac      1 folds: all equal to sweep s1
+
+Delta per set (config minus best baseline at equal false blame = the promise), stuck left out (the E1 selection):
+  config                pamap2     dsads  realdisp       tep     plant      cinc      vtac      mean
+  I2+I3                 -0.014    +0.008    +0.020    +0.266    +0.251    +0.022    +0.016   +0.0812
+  V2 check              -0.014    +0.008    +0.020    +0.266    +0.251    +0.022    +0.016   +0.0812
+  R4A copy              +0.041    +0.035    +0.035    +0.321    +0.278    +0.071    +0.049   +0.1186
+  R4B context           +0.009    +0.000    +0.022    +0.266    +0.245    +0.029    +0.021   +0.0846
+  R4A+R4B               +0.044    +0.032    +0.046    +0.320    +0.282    +0.073    +0.044   +0.1202
+  best baseline     B4 0.639  B4 0.636  B4 0.741  B1 0.188  B1 0.144  B4 0.397  B7 0.517
+  false blame at the promised limit minus the promise:
+  I2+I3                 -0.121    -0.125    -0.058    -0.125    -0.095    -0.020    +0.016
+  V2 check              -0.121    -0.125    -0.058    -0.125    -0.095    -0.020    +0.016
+  R4A copy              -0.121    -0.125    -0.062    -0.115    -0.061    -0.009    +0.006
+  R4B context           -0.121    -0.125    -0.062    -0.125    -0.095    -0.009    +0.011
+  R4A+R4B               -0.121    -0.125    -0.062    -0.115    -0.062    -0.013    +0.011
+
+Rule 1, single changes against VOUCH-2:
+  R4A copy         vs I2+I3      on 7 sets: gain +0.0374 (needs >= +0.010), worst field +0.0325 (>= -0.020), false blame minus promise -0.0696 (<= 0) -> KEEP   [pamap2 +0.055, dsads +0.027, realdisp +0.015, tep +0.055, plant +0.027, cinc +0.049, vtac +0.033]
+  R4B context      vs I2+I3      on 7 sets: gain +0.0034 (needs >= +0.010), worst field -0.0026 (>= -0.020), false blame minus promise -0.0752 (<= 0) -> no   [pamap2 +0.023, dsads -0.008, realdisp +0.002, tep +0.000, plant -0.005, cinc +0.007, vtac +0.005]
+Kept single changes: R4A copy
+
+Rule 4, leave one development set out (largest mean Delta over the other six):
+  without pamap2   : I2+I3 +0.0970  R4A copy +0.1315   -> R4A copy
+  without dsads    : I2+I3 +0.0934  R4A copy +0.1325   -> R4A copy
+  without realdisp : I2+I3 +0.0915  R4A copy +0.1325   -> R4A copy
+  without tep      : I2+I3 +0.0504  R4A copy +0.0849   -> R4A copy
+  without plant    : I2+I3 +0.0530  R4A copy +0.0921   -> R4A copy
+  without cinc     : I2+I3 +0.0911  R4A copy +0.1265   -> R4A copy
+  without vtac     : I2+I3 +0.0920  R4A copy +0.1301   -> R4A copy
+  wins: I2+I3 0, R4A copy 7
+Final choice: R4A copy
+
+Reported, not part of the rule (plan 5.13):
+1. Without replay faults (stuck and replay left out):
+  I2+I3                 -0.009    +0.012    +0.024    +0.302    +0.285    +0.013    -0.005   +0.0889
+  V2 check              -0.009    +0.012    +0.024    +0.302    +0.285    +0.013    -0.005   +0.0889
+  R4A copy              -0.014    -0.007    +0.012    +0.225    +0.179    -0.002    -0.035   +0.0512
+  R4B context           +0.013    +0.004    +0.026    +0.302    +0.279    +0.015    -0.001   +0.0913
+  R4A+R4B               -0.011    -0.011    +0.024    +0.224    +0.184    +0.000    -0.041   +0.0527
+  R4A copy: D-bar change +0.0374 with replay, -0.0377 without
+  R4B context: D-bar change +0.0034 with replay, +0.0024 without
+  R4A+R4B: D-bar change +0.0390 with replay, -0.0362 without
+2. Limit at the promise over VOUCH-2's (mean over folds, both from r4a):
+  R4A copy               1.034     1.004     1.021     1.105     1.202     1.138     1.175
+  R4B context            1.016     0.883     1.026     1.007     0.984     0.955     1.009
+  R4A+R4B                1.050     0.885     1.046     1.104     1.181     1.129     1.175
+Final choice: R4A copy

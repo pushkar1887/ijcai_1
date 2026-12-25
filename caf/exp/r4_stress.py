@@ -66,7 +66,8 @@ def job(a):
         return f"{p.name} exists"
     t0, icu = time.time(), data == "cinc"
     if icu:                                                                 # the same records, fit and clean runs; the cases are the stress cases
-        B = S = bench.IcuBench(pickle.loads((ROOT / "data" / "proc" / "cinc2015" / "e0_stress_copy.pkl").read_bytes()))     # icu_copy.py --stress
+        B = bench.IcuBench(pickle.loads((ROOT / "data" / "proc" / "cinc2015" / "e0_stress_copy.pkl").read_bytes()))         # icu_copy.py --stress
+        S = Stress(B, lambda B, k: (c for c in bench.IcuBench.cases(B, k) if len(c["broken"])))     # all large: no batch of small ones
     else:
         B = dev2.get(data, 0, copy=True)
         S = Stress(B, imu_cases if data == "pamap2" else tep_cases)
