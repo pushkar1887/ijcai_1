@@ -27,9 +27,16 @@ def witnesses(G, target, ban, npart, nrel, owner_of=None):
     return np.concatenate(out)
 
 
+def _den(d):
+    """d floored at 1e-300, and 1 where that is not positive: in float32 the floor is 0, so an input that never moves (variance 0) divided
+    by zero and its NaN spread through the selection (found in E2 on LBNL, plan 15). Where d > 0, or in float64, exactly the old floor."""
+    d = np.maximum(d, 1e-300)
+    return np.where(d > 0, d, 1.0)
+
+
 def few(G, target, ban, npart, ridge=1e-6):
     """Each target column predicted from at most npart other inputs, greedy on the pooled second moments G (C, C), constant last.
-    Returns D (targets, C): error = row @ D.T."""
+    Returns D (targets, C): error = row @ D.T. An input whose remaining variance is not positive is never a partner."""
     c, J = G.shape[0] - 1, len(target)
     V = G[:c, :c] - np.outer(G[:c, c], G[:c, c]) / G[c, c]
     v0 = np.maximum(np.diag(V).copy(), 1e-300)
@@ -37,13 +44,13 @@ def few(G, target, ban, npart, ridge=1e-6):
     j, used, sel = np.arange(J), ban.copy(), []
     for _ in range(npart):
         dg = np.einsum("jqq->jq", V)
-        gain = np.where(used | (dg < 1e-9 * v0), -1.0, V[j, target] ** 2 / np.maximum(dg, 1e-300))
+        gain = np.where(used | (dg <= 0) | (dg < 1e-9 * v0), -1.0, V[j, target] ** 2 / _den(dg))
         q = gain.argmax(1)
         ok = gain[j, q] > 0
         sel.append(np.where(ok, q, -1))
         used[j, q] = True
         x = V[j, :, q]
-        V = V - np.where(ok, 1.0, 0.0)[:, None, None] * x[:, :, None] * x[:, None, :] / np.maximum(dg[j, q], 1e-300)[:, None, None]
+        V = V - np.where(ok, 1.0, 0.0)[:, None, None] * x[:, :, None] * x[:, None, :] / _den(dg[j, q])[:, None, None]
     D = np.zeros((J, c + 1))
     for a in range(J):
         S = np.array([s[a] for s in sel if s[a] >= 0] + [c])

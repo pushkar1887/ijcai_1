@@ -395,8 +395,12 @@ class LbnlBench:
         self.seed, self.folds = seed, range(3)
         cases = [("AHU", 0)] + [(f"{k}_{v}", 1 + 4 * a + b) for a, (k, vs) in enumerate(self.KINDS.items()) for b, v in enumerate(vs)] + [(n, 101 + b) for b, n in enumerate(self.BIAS)]
         Z, W, OK = [], [], []
+        import zipfile
+        files = zipfile.ZipFile(fresh.RAW / "lbnl" / "sdahu.zip").namelist()
         for name, w in cases:
-            x, on, _ = fresh.lbnl(f"LBNL_FDD_Dataset_SDAHU/{name}_annual.csv")
+            f = [n for n in files if n in (f"LBNL_FDD_Dataset_SDAHU/{name}_annual.csv", f"LBNL_FDD_Dataset_SDAHU/{name}_annual_short.csv")]
+            assert len(f) == 1, (name, f)                                   # damper_stuck_100 is the short file of 214 days (plan 7.4)
+            x, on, _ = fresh.lbnl(f[0])
             d, ok = plant.lbnl_days(x, on, self.H, fresh.LBNL["first"])
             Z.append(d.astype(np.float32)), OK.append(ok), W.append(np.full(len(d), w))
         Z, self.world, ok = np.concatenate(Z), np.concatenate(W), np.concatenate(OK)
