@@ -434,6 +434,54 @@ check("E2 old LBNL outputs kept apart", sorted(p.name for p in (ROOT / "data" / 
 has("15 row 27", "| 27 | Code that only the fresh run executes met two things it had never seen (E2)")
 has("E2 written down before the run", "**Written down on 2026-12-26, before any E2 run** (Pushkar's go \"start e2\"")
 
+# E2 diagnosis: rebuilt from caf/results/e2/diag_e2.txt
+dg = (R / "e2" / "diag_e2.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+dgH, dgL = dg.split("== LBNL")[0], dg.split("== LBNL")[1]
+st_ = lambda sec, lab: re.search(rf"    {re.escape(lab)}\s+(\d\.\d\d\d)", sec)[1]                   # noqa: E731
+for a, b, c in (("Seen by VOUCH-3 or its alarms", "seen by VOUCH-3 or its alarms", "seen by VOUCH-3 or its alarms"),
+                ("The unit that stands out is a broken one (no cut)", "the unit that stands out is a listed-broken one", "the sensor that stands out is the supply-air temperature"),
+                ("The gate lets a broken unit score (no cut)", "the gate lets a listed-broken unit score", "the gate lets the supply-air temperature score"),
+                ("A broken unit clears VOUCH-3's cut", "a listed-broken unit clears VOUCH-3's cut", "the supply-air temperature clears VOUCH-3's cut"),
+                ("Right, one fit", "right, one fit", "right, one fit"), ("Right, every fit (the E2 test's rule)", "right, every fit (VOUCH-3)", "right, every fit (VOUCH-3)"),
+                ("Right at the promised limit", "right at the promised limit", "right at the promised limit"),
+                ("Unseen by every probe (alarms, VOUCH-3, B1 to B7)", "unseen by every probe (alarms, VOUCH-3, B1 to B7)", "unseen by every probe (alarms, VOUCH-3, B1 to B7)")):
+    has(f"E2 diagnosis stage: {a}", f"| {a} | {st_(dgH, b)} | {st_(dgL, c)} |")
+check("E2 diagnosis: right every fit near the E2 test", abs(float(st_(dgH, "right, every fit (VOUCH-3)")) - float(E2EQ["HuGaDB"]["VOUCH"])) <= 0.002
+      and abs(float(st_(dgL, "right, every fit (VOUCH-3)")) - float(E2EQ["LBNL"]["VOUCH"])) <= 0.002)
+check("E2 diagnosis: right at the limit equals E2's", st_(dgH, "right at the promised limit") == E2H["VOUCH"][1])
+V5 = {h: re.search(rf"  {h} \(written rule[^\n]*-> (YES|no)", dg)[1] for h in ("H1", "H2", "H3", "H4", "H5")}
+check("E2 diagnosis verdicts H1-H4 no, H5 yes", V5 == {"H1": "no", "H2": "no", "H3": "no", "H4": "no", "H5": "YES"}, str(V5))
+for h, lab in (("H1", "H1, HuGaDB, the limit | no |"), ("H2", "H2, HuGaDB, the features | no |"), ("H3", "H3, HuGaDB, the labels | no |"),
+               ("H4", "H4, LBNL, the control loop | no |"), ("H5", "H5, LBNL, the limit | yes, for another reason |")):
+    has(f"E2 diagnosis verdict row {h}", lab)
+m = re.search(r"reaches the promised limit: (\d+) of (\d+)", dg)
+has("E2 diagnosis H1 counts", f"{m[1]} of {int(m[2]):,} healthy left-out recordings reach the promised limit")
+m = re.search(r"H2 \(written rule.*?\): (\S+) against (\S+) ->", dg)
+has("E2 diagnosis H2 numbers", f"best raw statistic (gyroscope saturation) {m[1]} against VOUCH's best number {m[2]}")
+m = re.search(r"acc mean y \(med\) (\d\.\d+); acc mean y \(p95\)", dg)
+has("E2 diagnosis H2 within position", f"{1 - float(m[1]):.3f} within each position")
+m = re.search(r"H3: outside .*?listed-broken (\S+), listed-healthy of the same recordings (\S+)", dg)
+has("E2 diagnosis H3 numbers", f"{float(m[1].rstrip(',')):.0%} of the listed-broken gyroscopes lie outside the healthy range of some statistic, but so do {float(m[2]):.0%}")
+m = re.search(r"each fold has K = ([\d, ]+) training worlds", dg)
+check("E2 diagnosis: K = 8 in every fold", [int(x) for x in m[1].split(",")] == [8, 8, 8])
+has("E2 diagnosis H5 reason", "K = 8 training worlds in each fold, and the limit of T1 needs 1/(K+1) ≤ 0.10, so K ≥ 9")
+check("E2 diagnosis: LBNL limits infinite", "promised limits per fold inf, inf, inf" in dg)
+m = re.search(r"    saturated listed-broken\s+n\s+(\d+): (\S+), (\S+), (\S+); (\S+); (\S+); (\S+)", dg)
+has("E2 diagnosis saturated gyroscopes", f"For saturated listed-broken gyroscopes ({m[1]}) its scaled errors barely pass the healthy scale (between {m[2].rstrip(',')}, inside {m[3].rstrip(',')}")
+has("E2 diagnosis saturated share above the limit", f"and {float(m[6].rstrip(';')):.1%} clear the limit")
+m = re.search(r"listed-broken units named (\d+) of (\d+); of those, the largest error is on the gyroscope in (\S+) \(axes x, y, z: (\d+), (\d+), (\d+)\); listed-healthy units named (\d+)", dg)
+check("E2 diagnosis: every B5 catch is on the gyroscope", m[3] == "1.000")
+has("E2 diagnosis B5", f"Every listed-broken unit that B5 names ({m[1]} of {m[2]}) is named through its gyroscope's own error (axes x {m[4]}, y {m[5]}, z {m[6]})")
+check("E2 diagnosis: the B5 rerun equals E2", "correlation with E2's B5 seed 0 1.0000, largest relative difference 0)" in dg)
+m = re.search(r"B7: listed-broken units named by at least 2 of its 3 seeds .*?: (\d+) of (\d+)", dg)
+has("E2 diagnosis B7", f"B7 names {m[1]} of {m[2]} (2 of its 3 seeds)")
+pt = {q: re.search(rf"    {q}\s+(\S+) \(\d+ days\) / (\S+) \(", dg).groups() for q in ("B3", "B4", "VOUCH-3")}
+has("E2 diagnosis LBNL pointing", f"({float(pt['B4'][0]):.0%} of bias days against {float(pt['B4'][1]):.0%} of equipment days; B3 {float(pt['B3'][0]):.0%} / "
+    f"{float(pt['B3'][1]):.0%}; VOUCH-3 {float(pt['VOUCH-3'][0]):.0%} / {float(pt['VOUCH-3'][1]):.0%})")
+check("E2 diagnosis: old B5 files kept apart", len(list((ROOT / "data" / "proc" / "diag_e2" / "bad_b5_unheld").glob("b5_*.pkl"))) == 11)
+check("E2 diagnosis commit 37353dc in the card and 17", plan.count("37353dc") >= 2)
+has("15 row 28", "| 28 | A test whose promise its own design cannot reach: E2's LBNL leaves 8 training worlds per fold")
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}

@@ -81,8 +81,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E1R-2, round-2 test sets again (25 Dec) | **No pass: no field of three.** Plant +0.003 [-0.032, +0.049] against B4 (a tie; -0.084 at E1R); wearables +0.143 [-0.022, +0.232] against B4 (p 0.044); ICU +0.040 [-0.060, +0.106] against B3 (§10, E1R-2). VOUCH-3 is ahead of VOUCH-2 on all three sets |
 | Round 4 reports (25 Dec) | Reports 1 to 4 of §5.13, development data: VOUCH-3's whole gain is replay; on the plant every other fault kind loses, at detection, because healthy copy evidence lifts the limit; a replay with fresh noise beats the copy check on the plant (TEP 0.281). [FLAG] On wearables the copy search's near ties are settled by the CPU's BLAS kernel; no number of the rule moves |
 | E2 (26 Dec, Pushkar's go) | **No pass.** HuGaDB -0.170 [-0.334, +0.018] against B7; LBNL -0.043 [-0.095, -0.010] against B3. VOUCH-3 names almost none of the faults nobody added; the copy check changes nothing there. Two bugs fixed before any score (§10, E2) |
-| E2 diagnosis (26 Dec, Pushkar's go) | Where VOUCH-3 loses HuGaDB's and LBNL's faults: five expected causes (H1 to H5) and the stage ladder, written down before it ran (§10, E2) |
-| Next | The E2 diagnosis, then stop for review with Pushkar. E8 must move to the new sets |
+| E2 diagnosis (26 Dec, Pushkar's go) | Of five expected causes only H5 holds, for another reason: LBNL's promised limit is infinite (8 training worlds, T1 needs 9). HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3's numbers barely see a saturated gyroscope, which B5 catches in the raw waveform (§10, E2) |
+| Next | Stop for review with Pushkar. E8 must move to the new sets |
 
 ---
 
@@ -1536,6 +1536,46 @@ REALDISP (description; development data since §7.5), share of two-minute runs w
 - **Stage ladder on the real labels** (`caf/diag.py`, as §5.12; the unit is the run, a recording or a day, as in the E2 test; cuts at measured false blame 0.10): seen (an alarm of `caf/diag.py` or VOUCH-3 fires), the unit that stands out is a listed-broken one, the gate lets a listed-broken unit score, its score clears the cut, right with one fit, right with every fit (the E2 number), right at the promised limit. Unseen = no probe sees it (the alarms, VOUCH-3, B1 to B7). First check: the diagnosis's VOUCH-3 equals E2's outcome files.
 - **Baselines:** B5 rerun with seed 0 on all 11 HuGaDB folds, keeping the error of every signal: which signal (accelerometer or gyroscope, which axis) carries its blame of a broken unit. B7 reads VOUCH's own numbers plus estimator residuals, so its catches are crossed with the H2 statistics, from E2's files. B3 and B4 (LBNL, from E2's files): the supply-air temperature's rank and share of the day's blame on bias days against equipment days; they read the 12 sensors only, no setpoint or command, unlike VOUCH's relations.
 
+**E2 diagnosis results** (2026-12-26; written down at 37353dc; `caf/exp/diag_e2.py <hugadb|lbnl|stats|b5>`, then `caf/exp/diag_e2_test.py` → `caf/results/e2/diag_e2.txt`; every fold's VOUCH-3 equals E2's outcome files, which the runner checks; the B5 rerun equals E2's B5 seed 0 exactly)
+
+| Stage (measured false blame at most 0.10 unless noted) | HuGaDB (182 mixed recordings) | LBNL (bias days) |
+|---|---|---|
+| Seen by VOUCH-3 or its alarms | 0.128 | 0.054 |
+| The unit that stands out is a broken one (no cut) | 0.436 | 0.116 |
+| The gate lets a broken unit score (no cut) | 0.614 | 0.557 |
+| A broken unit clears VOUCH-3's cut | 0.015 | 0.004 |
+| Right, one fit | 0.012 | 0.015 |
+| Right, every fit (the E2 test's rule) | 0.015 | 0.004 |
+| Right at the promised limit | 0.004 | 0.000 |
+| Unseen by every probe (alarms, VOUCH-3, B1 to B7) | 0.555 | 0.836 |
+
+| Expected cause | Verdict by the written rule | What the numbers say |
+|---|---|---|
+| H1, HuGaDB, the limit | no | 44 of 1,636 healthy left-out recordings reach the promised limit; 80% of them through the between relations, at the left foot (55%) and left thigh (36%); the inside ones are all spike checks. Feet do sit at full scale (median 5.8% of the samples, 52% of the recordings at least 5%), but that does not set the limit through range or flat top |
+| H2, HuGaDB, the features | no | best raw statistic (gyroscope saturation) 0.595 against VOUCH's best number 0.657 (the accelerometer's mean y, which mostly says where the unit sits: 0.594 within each position). Nothing separates listed-broken from listed-healthy gyroscopes well |
+| H3, HuGaDB, the labels | no | 71% of the listed-broken gyroscopes lie outside the healthy range of some statistic, but so do 56% of the listed-healthy gyroscopes of the same recordings |
+| H4, LBNL, the control loop | no | the valve command is a partner of the supply-air temperature in every fold, but its relation does move on bias days (median error 0.349 against 0.106 on healthy days, the largest of the 12 sensors); the reading minus its setpoint moves with the bias (-2.53, -1.15, +1.23, +2.39 °F for biases of -4, -2, +2, +4, against +0.43 in the healthy year), so the loop does not hide it |
+| H5, LBNL, the limit | yes, for another reason | the promised limit is infinite in every fold: K = 8 training worlds in each fold, and the limit of T1 needs 1/(K+1) ≤ 0.10, so K ≥ 9 |
+
+- [FLAG] **E2's LBNL design cannot reach its promise.** With 8 training worlds per fold the promised limit at 0.10 is infinite for every method, so E2's LBNL rows at the promised limit say nothing; its test at measured false blame 0.10 stands. Written down on 2026-12-22 without checking the number of worlds against the promise; DSADS got its promise of 0.125 for exactly this reason (7 worlds, §7.4).
+- [FLAG] **HuGaDB's labels do not mark broken and healthy gyroscopes apart well.** In mixed recordings 18% of the gyroscopes listed as healthy are saturated in at least 1% of their samples and 18% vary more than 99% of the same unit in healthy recordings, against 0.0% and 1.2% in healthy recordings (listed-broken: 33% and 37%). The listed-broken gyroscopes sit mostly on the right leg (336 of 487). E2's RIGHT counts a blame of such a "healthy" gyroscope as wrong.
+- **VOUCH-3 misses even the clearly broken ones, before any decision step.** For saturated listed-broken gyroscopes (159) its scaled errors barely pass the healthy scale (between 1.02, inside 1.09, against 0.71 and 0.89 for units of healthy recordings; 1 = the healthy 99% scale), and 0.6% clear the limit; saturated gyroscopes listed as healthy clear it 17% of the time. A gyroscope reaches VOUCH only through its motion energy and the turn check, and one clipped at its range keeps a plausible energy.
+- **B5 and B7 see the damage in the raw waveform.** Every listed-broken unit that B5 names (178 of 487) is named through its gyroscope's own error (axes x 76, y 23, z 79); they are the grossly broken ones (median axis SD 19.3 rad/s against 0.493, saturation 18% against 0%). B5 also names 102 listed-healthy units. B7 names 39 of 487 (2 of its 3 seeds), the same kind (SD 18, saturation 16%).
+- **LBNL: every method is nearly blind; B4 points at the supply-air temperature most often** (47% of bias days against 31% of equipment days; B3 24% / 21%; VOUCH-3 11% / 9%). The bias shows in the reading minus its setpoint, but the equipment faults move that difference far more (-4.32 to +13.55 °F), and neither of the supply-air temperature's relations uses its setpoint.
+- **What it points to, for the joint review (nothing changed):** on HuGaDB, a check of each sensor's raw waveform (clipping, wild variance), which VOUCH does not have; on LBNL, a relation of a controlled reading with its own setpoint; and both sets are weak tests as built (LBNL's promise is out of reach, HuGaDB's labels are noisy).
+- **Added after the first tables were read** (description, no rule): the position confound of H2, the label check, the table of saturated gyroscopes, and the reason for LBNL's infinite limit. The written rules were not changed.
+
+**Errors found:**
+
+| # | What | Found by | Fixed? |
+|---|---|---|---|
+| 1 | The B5 rerun took the raw largest window; E2's B5 zeroes windows nobody may judge and holds the score for 2 more windows, so the first rerun agreed with E2 at a correlation of 0.029 | the rerun's own comparison with E2 | yes: it repeats `bench.Method._s` and equals E2 exactly; the first files are kept apart in `data/proc/diag_e2/bad_b5_unheld/` |
+| 2 | The first diagnosis run lacked the alarms' left-out peaks, which their cut grids need | writing the tables | yes: added and run again before any table was read |
+| 3 | E2's LBNL has 8 training worlds per fold, too few for a promise of 0.10 (K ≥ 9) | this diagnosis | open: E2 stays as it ran; what to do is Pushkar's call (§15, row 28) |
+| 4 | H2's first comparison mixes unit positions, and the labels sit mostly on the right leg | reading the first tables | shown within each position too |
+
+**Next:** stop for review with Pushkar (one stage per go).
+
 ### E3. Other detectors with our steps
 
 - **Do.** Take the errors of PCA, GDN, the autoencoder (B5) and our old critic. Run each with its own threshold, and with steps 2 to 5 of VOUCH around it.
@@ -1826,6 +1866,7 @@ D:\ijcai\
 | 25 | Code that only the locked run executes had never met an edge case: the copy check crashed on an ICU event with no channel at all, which VitalDB has (round 4; found by reading the code before E1R-2, §5.13) | Every path that only a locked run reaches gets a synthetic test of its edge cases before the run |
 | 26 | Two GitHub runs of the same code disagreed: the copy check's float32 search lets the CPU's BLAS kernel settle near ties, so VOUCH-3's numbers on wearables depend on the machine (round 4, report 4; found because every diagnosis fold is checked against the sweep it repeats, §5.13) | Every run that repeats another is checked bit for bit, across machines too; a float32 step that picks a best match settles near ties exactly, or the machine is stated |
 | 27 | Code that only the fresh run executes met two things it had never seen (E2): a file name that the archive spells differently (a crash), and float32 moments with inputs that never move, where a floor of 1e-300 is 0, so the partner selection divided by zero and changed half of LBNL's relations. Found by the crash and by RuntimeWarnings in the log (rule 20), before any E2 number was read | Floors are written for the number type they meet; a fix of shared code is shown bit-identical wherever the old code did not fail, and every saved log is searched for the failure, so no earlier number changes unseen |
+| 28 | A test whose promise its own design cannot reach: E2's LBNL leaves 8 training worlds per fold, and the limit of T1 at 0.10 needs 9, so the promised limit was infinite for every method; written down and run without checking the number of worlds against the promise (found in the E2 diagnosis) | When a test is written down, every fold's number of worlds is checked against its promise (K ≥ 1/α - 1), or the promise is changed before the run |
 
 ---
 
@@ -1886,6 +1927,7 @@ D:\ijcai\
 | 2026-12-26 | E2: written down | none | this commit | none | VOUCH-3 on HuGaDB, LBNL, REALDISP with the test of 2026-12-22; copy numbers inside the run (HuGaDB's written for its bench); VOUCH-2 shown (§10, E2) |
 | 2026-12-26 | E2 | `e2.py <hugadb, lbnl, realdisp> <vouch, vouch2, classic, learned>` (LBNL again after the fixes); `e2_test.py` | 9da86b7 (written before), 3033301, 61804b6 | HuGaDB, LBNL (fresh); REALDISP self-placed and mutual | **No pass**: HuGaDB -0.170 [-0.334, +0.018] against B7, LBNL -0.043 [-0.095, -0.010] against B3; p 0.9989. Two bugs fixed before any score (§15, row 27) |
 | 2026-12-26 | E2 diagnosis: written down | none | this commit | none | H1 to H5, the stage ladder on the real labels and the baseline questions, before it ran (§10, E2) |
+| 2026-12-26 | E2 diagnosis | `diag_e2.py <hugadb, lbnl, stats, b5>` (B5 again after error 1); `diag_e2_test.py` | 37353dc (written before), this commit | HuGaDB, LBNL | H1 to H4 no; H5 yes because the LBNL limit is infinite (K = 8 < 9); HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3 barely sees saturated gyroscopes, B5 catches them in the raw waveform |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1945,6 +1987,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-26 | E2 runs with VOUCH-3 as frozen (no kernel fix); VOUCH-2 is shown beside it; HuGaDB gets the copy check written for its own bench | Pushkar's go ("start e2"), definitions by Claude (§10, E2) |
 | 2026-12-26 | E2: no pass (HuGaDB and LBNL below the best baseline); nothing is changed and run again on these sets; whether to study why is Pushkar's call | result (§10, E2) |
 | 2026-12-26 | Study E2's misses on HuGaDB and LBNL (no method change); their status is left to Pushkar for later; 3W stays closed | Pushkar's go, plan by Claude (§10, E2) |
+| 2026-12-26 | E2 diagnosis read: H1 to H4 rejected by their written rules, H5 holds through the infinite limit of LBNL; nothing is changed; the open points (raw-waveform check, setpoint relations, LBNL's world count, HuGaDB's labels) go to the joint review | result (§10, E2) |
 
 ## Appendix C. Sources
 

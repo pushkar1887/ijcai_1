@@ -1,0 +1,112 @@
+E2 diagnosis tables (plan 10, E2; written down on 2026-12-26 before it ran). Reads data/proc/diag_e2/ and data/proc/e2/ only.
+
+== HuGaDB: 11 people with mixed recordings; VOUCH-3 equal to E2's outcome files in every fold (the runner stops otherwise) ==
+  Stages, share of the 182 mixed recordings (mean over people), at measured false blame <= 0.10 unless noted:
+    seen by VOUCH-3 or its alarms                              0.128
+    seen: alarm                                                0.042
+    seen: stand-out alarm                                      0.121
+    seen: VOUCH-3 blames a unit                                0.087
+    the unit that stands out is a listed-broken one            0.436
+    the gate lets a listed-broken unit score                   0.614
+    a listed-broken unit clears VOUCH-3's cut                  0.015
+    right, one fit                                             0.012
+    right, every fit (VOUCH-3)                                 0.015
+    right at the promised limit                                0.004
+    unseen by every probe (alarms, VOUCH-3, B1 to B7)          0.555
+  H1: healthy left-out recordings whose peak reaches the promised limit: 44 of 1636; what sets them (largest part at the binding window):
+    kind between  0.795
+    kind inside   0.182
+    kind joint    0.023
+    unit: right foot 0.000, right shin 0.045, right thigh 0.023, left foot 0.545, left shin 0.023, left thigh 0.364
+    inside check (of the inside ones): spike 1.000
+    accelerometer at full scale (2 g), healthy recordings, per unit: median share of samples; share of recordings with at least 5%:
+    right foot 0.058 / 0.519; right shin 0.022 / 0.259; right thigh 0.012 / 0.204; left foot 0.058 / 0.506; left shin 0.018 / 0.302; left thigh 0.009 / 0.216
+  H1 (written rule: most top peaks set by the inside kind at a foot, range or flat top largest): share 0.000 -> no
+  H2: separation of 487 listed-broken from 551 listed-healthy gyroscope units of the same recordings (AUC = P(broken > healthy); against the 972 units of healthy recordings in brackets). Raw statistics of the unit:
+    g_sat                                0.595 (0.676)
+    g_sd_max                             0.565 (0.612)
+    g_sd_min                             0.563 (0.604)
+    g_flat                               0.533 (0.640)
+    g_rough_min                          0.515 (0.515)
+    g_rough_max                          0.493 (0.482)
+    g_sync                               0.502 (0.458)
+    a_full                               0.498 (0.515)
+    g_nan                                0.500 (0.500)
+    VOUCH's own numbers (median or 95% quantile over the recording), VOUCH-3's scaled errors and its score, best 10:
+    acc mean y (med)                     0.343 (0.466)
+    acc mean y (p95)                     0.346 (0.463)
+    log rotation energy (p95)            0.573 (0.618)
+    quiet (med)                          0.432 (0.383)
+    gravity (p95)                        0.441 (0.437)
+    log rotation energy (med)            0.558 (0.607)
+    quiet (p95)                          0.445 (0.380)
+    gravity (med)                        0.449 (0.481)
+    turn (p95)                           0.538 (0.567)
+    turn (med)                           0.536 (0.558)
+  H2 (written rule: best raw statistic separates by 0.10 or more better than VOUCH's best number): 0.595 against 0.657 -> no
+  H3: outside the healthy range (0.5% to 99.5%, same unit and activity) of any of 37 statistics: listed-broken 0.713, listed-healthy of the same recordings 0.559
+  H3 (written rule: at most half of the listed-broken outside): 0.713 -> no
+  Added after the first tables (description): listed-broken per unit [118, 96, 122, 48, 48, 55], listed-healthy per unit [55, 77, 51, 125, 125, 118] (units: right foot, right shin, right thigh, left foot, left shin, left thigh)
+    AUC within each unit position (pair-weighted), the best 3 of each family: g_sat 0.596; g_sd_max 0.564; g_sd_min 0.548; acc mean y (med) 0.406; acc mean y (p95) 0.422; log rotation energy (p95) 0.570
+    listed-broken                      gyroscope saturated in at least 1% of samples 0.326; largest axis SD above the 99% of healthy recordings (same unit) 0.374
+    listed-healthy, mixed recordings   gyroscope saturated in at least 1% of samples 0.181; largest axis SD above the 99% of healthy recordings (same unit) 0.181
+    healthy recordings                 gyroscope saturated in at least 1% of samples 0.000; largest axis SD above the 99% of healthy recordings (same unit) 0.012
+    VOUCH-3 per unit (95% quantile over the recording of the largest scaled error of the unit, 1 = healthy 99% scale), median: between, inside, copy; score / promised limit, median; share above the limit; share with the gate open
+    saturated listed-broken            n  159: 1.02, 1.09, 0.46; 0.088; 0.006; 0.723
+    other listed-broken                n  328: 0.92, 0.83, 0.48; 0.000; 0.000; 0.457
+    saturated listed-healthy, mixed    n  100: 1.62, 1.12, 0.53; 0.194; 0.170; 0.870
+    units of healthy recordings        n  876: 0.71, 0.89, 0.57; 0.041; 0.003; 0.630
+  B5 rerun (seed 0, every signal's error kept, held as E2; correlation with E2's B5 seed 0 1.0000, largest relative difference 0), at its most sensitive cut with false blame <= 0.10:
+    listed-broken units named 178 of 487; of those, the largest error is on the gyroscope in 1.000 (axes x, y, z: 76, 23, 79); listed-healthy units named 102, on the gyroscope in 1.000
+    medians, listed-broken named by B5 / not named: g_sat 0.181 / 0; g_sd_max 19.3 / 0.493; g_sd_min 7.77 / 0.223
+  B7: listed-broken units named by at least 2 of its 3 seeds at their most sensitive cut with false blame <= 0.10: 39 of 487
+    medians, named / not named: g_sat 0.161 / 0; g_sd_max 18 / 1.82; g_sd_min 7.6 / 0.603; acc mean y (med) -4.95 / 0.0415; acc mean y (p95) -4.14 / 0.498; log rotation energy (p95) 3.4 / 1.08
+
+== LBNL: 4 supply-air temperature bias cases (each scored by all 3 folds), 12 equipment-fault cases; VOUCH-3 equal to E2's outcome files in every fold ==
+  Stages, share of the bias days (days with at least 12 usable hours), at measured false blame <= 0.10 unless noted:
+    seen by VOUCH-3 or its alarms                              0.054
+    seen: alarm                                                0.000
+    seen: stand-out alarm                                      0.027
+    seen: VOUCH-3 blames a sensor                              0.036
+    the sensor that stands out is the supply-air temperature   0.116
+    the gate lets the supply-air temperature score             0.557
+    the supply-air temperature clears VOUCH-3's cut            0.004
+    right, one fit                                             0.015
+    right, every fit (VOUCH-3)                                 0.004
+    right at the promised limit                                0.000
+    unseen by every probe (alarms, VOUCH-3, B1 to B7)          0.836
+  H4 fold 0: partners of the supply-air temperature, level relation: SA_CFM, ZONE_TEMP_1, ZONE_TEMP_3, CHWC_VLV_DM; spread relation: MA_TEMP, RA_CFM, ZONE_TEMP_1, OA_DMPR_DM
+  H4 fold 1: partners of the supply-air temperature, level relation: OA_DMPR_DM, MA_TEMP (hour before), RA_CFM (hour before), CHWC_VLV_DM (hour before); spread relation: MA_TEMP, SA_SP, OA_DMPR_DM, CHWC_VLV_DM (hour before)
+  H4 fold 2: partners of the supply-air temperature, level relation: SA_CFM, ZONE_TEMP_1, CHWC_VLV_DM, MA_TEMP (hour before); spread relation: MA_TEMP, RA_CFM, ZONE_TEMP_1, OA_DMPR_DM
+  H4: day median of |scaled error| (1 = the healthy 99% scale) of each sensor's level relation, median over days: bias / equipment / healthy left-out
+    MA_TEMP      0.320 / 0.444 / 0.170
+    SA_TEMP      0.349 / 0.177 / 0.106
+    RA_TEMP      0.291 / 0.323 / 0.233
+    OA_TEMP      0.242 / 0.276 / 0.205
+    SA_CFM       0.246 / 0.166 / 0.145
+    RA_CFM       0.246 / 0.166 / 0.145
+    SA_SP        0.201 / 0.201 / 0.130
+    ZONE_TEMP_1  0.263 / 0.284 / 0.222
+    ZONE_TEMP_2  0.229 / 0.234 / 0.214
+    ZONE_TEMP_3  0.208 / 0.221 / 0.194
+    ZONE_TEMP_4  0.208 / 0.208 / 0.186
+    ZONE_TEMP_5  0.233 / 0.235 / 0.228
+    supply-air temperature: days with median above 1: bias 0.094, healthy 0.024
+  H4 (written rule: a loop signal is a partner in every fold, and the bias-day error stays in the healthy range while other relations move more): loop partner in every fold yes, bias-day median 0.349, largest other 0.320 -> no
+  H5: bias days whose supply-air temperature score stays below the promised limit 1.000; median score / limit 0.000 (largest sensor of the day: 0.000); promised limits per fold inf, inf, inf
+  H5 (written rule: on most bias days the supply-air temperature's score stays below the promised limit): 1.000 -> YES
+    Added after the first tables: the promised limit is infinite because each fold has K = 8, 8, 8 training worlds; the two-layer limit of T1 (caf/vouch.py) needs 1 / (K + 1) <= 0.10, so K >= 9. No method can blame at the promised limit on LBNL (E2's rows there say nothing)
+  Readings in their own units, mean over fan-on minutes (supply air minus its setpoint °F, cooling valve command, mixed air °F, zones °F):
+    AHU              +0.43  0.392  64.30  69.44
+    coi_bias_-4      -2.53  0.184  66.40  71.03
+    coi_bias_-2      -1.15  0.274  64.81  69.83
+    coi_bias_2       +1.23  0.486  64.01  68.98
+    coi_bias_4       +2.39  0.644  63.90  68.89
+    equipment cases: supply air minus setpoint -4.32 to +13.55
+  Which sensor a method points at (largest per-day peak, days with any score above 0): share of days on which it is the supply-air temperature, bias / equipment
+    B3       0.238 (1490 days) / 0.210 (1383 days)
+    B4       0.474 (1959 days) / 0.310 (1575 days)
+    B1       0.147 (3024 days) / 0.141 (2920 days)
+    B2       0.164 (2978 days) / 0.046 (2629 days)
+    VOUCH-3  0.112 (3024 days) / 0.089 (2920 days)
+
