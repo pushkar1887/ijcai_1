@@ -81,7 +81,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E1R-2, round-2 test sets again (25 Dec) | **No pass: no field of three.** Plant +0.003 [-0.032, +0.049] against B4 (a tie; -0.084 at E1R); wearables +0.143 [-0.022, +0.232] against B4 (p 0.044); ICU +0.040 [-0.060, +0.106] against B3 (§10, E1R-2). VOUCH-3 is ahead of VOUCH-2 on all three sets |
 | Round 4 reports (25 Dec) | Reports 1 to 4 of §5.13, development data: VOUCH-3's whole gain is replay; on the plant every other fault kind loses, at detection, because healthy copy evidence lifts the limit; a replay with fresh noise beats the copy check on the plant (TEP 0.281). [FLAG] On wearables the copy search's near ties are settled by the CPU's BLAS kernel; no number of the rule moves |
 | E2 (26 Dec, Pushkar's go) | **No pass.** HuGaDB -0.170 [-0.334, +0.018] against B7; LBNL -0.043 [-0.095, -0.010] against B3. VOUCH-3 names almost none of the faults nobody added; the copy check changes nothing there. Two bugs fixed before any score (§10, E2) |
-| Next | Stop for review with Pushkar. E8 must move to the new sets |
+| E2 diagnosis (26 Dec, Pushkar's go) | Where VOUCH-3 loses HuGaDB's and LBNL's faults: five expected causes (H1 to H5) and the stage ladder, written down before it ran (§10, E2) |
+| Next | The E2 diagnosis, then stop for review with Pushkar. E8 must move to the new sets |
 
 ---
 
@@ -1523,6 +1524,18 @@ REALDISP (description; development data since §7.5), share of two-minute runs w
 
 **Next:** stop for review with Pushkar (one stage per go). E8 must move to the new sets.
 
+**E2 diagnosis: where VOUCH-3 loses the faults nobody added** (Pushkar's go of 2026-12-26, after the proposal in chat; written down before it ran; `caf/exp/diag_e2.py`, `caf/exp/diag_e2_test.py` → `caf/results/e2/diag_e2.txt`)
+
+- **Status of the data:** HuGaDB and LBNL are examined here, after E2 and on its outputs. E2 stays as it ran. What these two sets count as from now on is Pushkar's to decide later. 3W stays closed (never opened for scoring); the locked sets of §7.5 are not read. Nothing here changes the method; there is no pass line.
+- **Expected causes, written before looking:**
+  - *H1, HuGaDB, the limit:* the accelerometers reach only 2 g (§7.4), so healthy feet sit at full scale while walking and running; VOUCH's inside checks (range, flat top) fire on that, those healthy peaks set the limit, and no broken gyroscope clears it. **Yes** if most of the healthy left-out peaks at or above the promised limit have their largest evidence in the inside kind at a foot unit, with range or flat top as its largest check, and the foot accelerometers sit at full scale in a clear share of healthy windows.
+  - *H2, HuGaDB, the features:* VOUCH sees a gyroscope through its motion energy and the turn check only, so a corruption that keeps the energy is invisible. **Yes** if the best of a few raw-signal statistics of the gyroscope separates listed-broken from listed-healthy gyroscopes clearly better (AUC higher by 0.10 or more) than the best of VOUCH's own numbers for that unit.
+  - *H3, HuGaDB, the labels:* some listed-broken gyroscopes look healthy, or are broken only part of the time. **Yes** if at most half of the listed-broken gyroscopes lie outside the healthy range (0.5% to 99.5%, same unit and activity) of any statistic; the same share is shown for the listed-healthy gyroscopes of the same recordings.
+  - *H4, LBNL, the control loop:* the supply-air temperature's relations may use the setpoints and commands as partners; the controller holds the biased reading at its setpoint, so its relation stays intact and the bias shows in the valve and the zones. **Yes** if its relations use a loop signal (setpoint or valve command) as a partner in every fold, and its relation error on bias days stays inside the healthy range while other relations move more.
+  - *H5, LBNL, the limit:* the worlds that set the limit are equipment faults, real changes larger than a 2 to 4 °F bias. **Yes** if on most bias days the supply-air temperature's VOUCH-3 score stays below the promised limit, which the left-out equipment-fault worlds set.
+- **Stage ladder on the real labels** (`caf/diag.py`, as §5.12; the unit is the run, a recording or a day, as in the E2 test; cuts at measured false blame 0.10): seen (an alarm of `caf/diag.py` or VOUCH-3 fires), the unit that stands out is a listed-broken one, the gate lets a listed-broken unit score, its score clears the cut, right with one fit, right with every fit (the E2 number), right at the promised limit. Unseen = no probe sees it (the alarms, VOUCH-3, B1 to B7). First check: the diagnosis's VOUCH-3 equals E2's outcome files.
+- **Baselines:** B5 rerun with seed 0 on all 11 HuGaDB folds, keeping the error of every signal: which signal (accelerometer or gyroscope, which axis) carries its blame of a broken unit. B7 reads VOUCH's own numbers plus estimator residuals, so its catches are crossed with the H2 statistics, from E2's files. B3 and B4 (LBNL, from E2's files): the supply-air temperature's rank and share of the day's blame on bias days against equipment days; they read the 12 sensors only, no setpoint or command, unlike VOUCH's relations.
+
 ### E3. Other detectors with our steps
 
 - **Do.** Take the errors of PCA, GDN, the autoencoder (B5) and our old critic. Run each with its own threshold, and with steps 2 to 5 of VOUCH around it.
@@ -1872,6 +1885,7 @@ D:\ijcai\
 | 2026-12-25 | Round 4, report 4: diagnosis of VOUCH-3 | `diag4.py <data> --v3` (here and on GitHub runs 51783940964, 51783945892, 51783950552, `dev2.yml` what = diag4v3); `diag4_test.py --v3`; `caf/checks/copy_kernel.py` (its first run lost its output to an open .npz on Windows, rerun) | 47446a6, this commit | the seven development sets | The gain is replay (right at the limit 0.00–0.57 → 0.78–1.00); on the plant every other kind loses at detection; agreement costs as before; [FLAG] the wearables' copy search depends on the BLAS kernel, no rule number moves (§5.13) |
 | 2026-12-26 | E2: written down | none | this commit | none | VOUCH-3 on HuGaDB, LBNL, REALDISP with the test of 2026-12-22; copy numbers inside the run (HuGaDB's written for its bench); VOUCH-2 shown (§10, E2) |
 | 2026-12-26 | E2 | `e2.py <hugadb, lbnl, realdisp> <vouch, vouch2, classic, learned>` (LBNL again after the fixes); `e2_test.py` | 9da86b7 (written before), 3033301, 61804b6 | HuGaDB, LBNL (fresh); REALDISP self-placed and mutual | **No pass**: HuGaDB -0.170 [-0.334, +0.018] against B7, LBNL -0.043 [-0.095, -0.010] against B3; p 0.9989. Two bugs fixed before any score (§15, row 27) |
+| 2026-12-26 | E2 diagnosis: written down | none | this commit | none | H1 to H5, the stage ladder on the real labels and the baseline questions, before it ran (§10, E2) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1930,6 +1944,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-25 | Report 4: the copy search on wearables depends on the CPU's BLAS kernel; `diag4_test.py` checks DSADS and REALDISP by the cases and the rule's two numbers (to 5·10⁻⁴) instead of bit for bit; VOUCH-3 is not changed without Pushkar's go | found in the check (§5.13) |
 | 2026-12-26 | E2 runs with VOUCH-3 as frozen (no kernel fix); VOUCH-2 is shown beside it; HuGaDB gets the copy check written for its own bench | Pushkar's go ("start e2"), definitions by Claude (§10, E2) |
 | 2026-12-26 | E2: no pass (HuGaDB and LBNL below the best baseline); nothing is changed and run again on these sets; whether to study why is Pushkar's call | result (§10, E2) |
+| 2026-12-26 | Study E2's misses on HuGaDB and LBNL (no method change); their status is left to Pushkar for later; 3W stays closed | Pushkar's go, plan by Claude (§10, E2) |
 
 ## Appendix C. Sources
 
