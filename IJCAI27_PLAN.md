@@ -82,7 +82,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 4 reports (25 Dec) | Reports 1 to 4 of §5.13, development data: VOUCH-3's whole gain is replay; on the plant every other fault kind loses, at detection, because healthy copy evidence lifts the limit; a replay with fresh noise beats the copy check on the plant (TEP 0.281). [FLAG] On wearables the copy search's near ties are settled by the CPU's BLAS kernel; no number of the rule moves |
 | E2 (26 Dec, Pushkar's go) | **No pass.** HuGaDB -0.170 [-0.334, +0.018] against B7; LBNL -0.043 [-0.095, -0.010] against B3. VOUCH-3 names almost none of the faults nobody added; the copy check changes nothing there. Two bugs fixed before any score (§10, E2) |
 | E2 diagnosis (26 Dec, Pushkar's go) | Of five expected causes only H5 holds, for another reason: LBNL's promised limit is infinite (8 training worlds, T1 needs 9). HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3's numbers barely see a saturated gyroscope, which B5 catches in the raw waveform (§10, E2) |
-| Next | Stop for review with Pushkar. E8 must move to the new sets |
+| E3 (27 Dec, Pushkar's go) | Steps 2 to 5 of VOUCH around B3, B4, B5 and B6 (B4 in place of the old critic), on E1's sets; exact test written down before the run (§10, E3) |
+| Next | E3, then stop for review with Pushkar. E8 next, after its move to the new sets is written down |
 
 ---
 
@@ -1581,6 +1582,15 @@ REALDISP (description; development data since §7.5), share of two-minute runs w
 - **Do.** Take the errors of PCA, GDN, the autoencoder (B5) and our old critic. Run each with its own threshold, and with steps 2 to 5 of VOUCH around it.
 - **Pass.** In at least three of four, false blame in unseen worlds falls to α while net right does not drop.
 - **Why it matters.** If our own relations turn out average, this is the contribution that remains.
+- **Exact test, written down on 2026-12-27 before any E3 run** (Pushkar's go "start e3"; `caf/fields/detector.py`, `caf/exp/e3.py`, `caf/exp/e3_test.py` → `caf/results/e3/e3.txt`):
+  - *Detectors:* B3 (PCA), B4 (regression, remove and re-test), B5 (autoencoder per signal), B6 (GDN). **B4 takes the place of "our old critic"**: the critic was dropped as a contribution on 2026-12-15 because it did not beat plain regression, its code serves only the old pipeline, and E1's card named B4 as the detector E3 needs (B3 or B4 was the best baseline in 9 of the 11 field comparisons of E1, E1R, E1R-2 and E2).
+  - *Data:* as E1 (DSADS, REALDISP, VTaC, multi-mode TEP; development data since §7.5), the same cases as E1 (checked against E1's outcome files): one broken sensor, medium and large faults, stuck left out; promises as E1 (DSADS 0.125, the others 0.10). B5 and B6 do not run on VTaC, whose bench keeps no raw samples (as in E1).
+  - *Step 1 replaced (§5.8):* a detector gives errors and, for every sensor, what that sensor alone can do to them. B3: the residual Φz of the standardized features (Φ its residual projector), sensor patterns = the columns of Φ for that sensor's features. B4: Φ^½z with Φ the inverse covariance, patterns = the columns of Φ^½ for that sensor's features, so a sensor's leftover is exactly B4's index after removing that sensor. B5, B6: their own error per signal before they take each sensor's largest (mean per window), one-sided, every signal belonging to its sensor; for GDN, which forecasts a signal from its neighbours, this keeps only a fault's effect on its own signals, as GDN itself does when it names a sensor.
+  - *Three arms per detector, sharing the same fits:* (1) **alone, own threshold**: its own score and decision; B3 and B4 their 99% control limit (score above 1), B5 and B6 the 99% quantile of their score over the healthy windows of the training worlds (pooled, every world the same weight); (2) **alone, world-wise limit**: the same score with the limit from left-out peaks, as every baseline had in E1 (step 5 only); (3) **VOUCH around it**: steps 2 to 5 with VOUCH-3's settings for the field (scales from left-out errors pooled at 0.99, explaining set with gate, clear and recheck, evidence added over windows 1, 4 and 8, the wait, the limit at which every fit must agree; ICU: split, as VOUCH); the copy kind is not used, it is a step-1 relation.
+  - *Fits:* B3 and B4 one per world left out, VOUCH's exact rule, so T1 holds. B5 and B6 (seed 0) one per left-out group of training worlds, E1's 4 groups for the learned baselines (one per world would take about 20 GPU-hours); their scales come from the errors of each fit's own worlds. With groups T1 is not proved here; E3 measures it.
+  - *Pass, per detector:* (a) the false blame of VOUCH around it at the promised limit is not above the promise beyond its 95% interval (10,000 resamples of worlds) in any dataset; (b) at equal measured false blame equal to the promise, its net right minus that of the detector alone, averaged over the detector's datasets (each the same weight), is at least -0.020 (the tolerance of §5.11). **E3 passes** if (a) and (b) hold for at least 3 of the 4 detectors.
+  - *Shown:* every arm's false blame and net right at its own operating point; the paired differences per dataset with their intervals; VOUCH-3 with its own relations on the same cases (sweep r4a), for scale.
+  - *Forecast (Claude, written before the run):* alone at their own threshold all four blame far more often than promised (0.3 to 1.0), because a 99% window limit is not a limit per run or per world; VOUCH around each brings false blame to the promise, so (a) holds for all four. For (b), B3 and B4 about equal (-0.03 to +0.03), since the explaining step repeats their own remove-and-retest and adds the gate; B5 and B6 gain (+0.02 to +0.10), since alone they only take the sensor with the largest error. E3 passes, 3 or 4 of 4, with B4 the doubtful one.
 
 ### E4. When does the promise hold?
 
@@ -1928,6 +1938,7 @@ D:\ijcai\
 | 2026-12-26 | E2 | `e2.py <hugadb, lbnl, realdisp> <vouch, vouch2, classic, learned>` (LBNL again after the fixes); `e2_test.py` | 9da86b7 (written before), 3033301, 61804b6 | HuGaDB, LBNL (fresh); REALDISP self-placed and mutual | **No pass**: HuGaDB -0.170 [-0.334, +0.018] against B7, LBNL -0.043 [-0.095, -0.010] against B3; p 0.9989. Two bugs fixed before any score (§15, row 27) |
 | 2026-12-26 | E2 diagnosis: written down | none | this commit | none | H1 to H5, the stage ladder on the real labels and the baseline questions, before it ran (§10, E2) |
 | 2026-12-26 | E2 diagnosis | `diag_e2.py <hugadb, lbnl, stats, b5>` (B5 again after error 1); `diag_e2_test.py` | 37353dc (written before), this commit | HuGaDB, LBNL | H1 to H4 no; H5 yes because the LBNL limit is infinite (K = 8 < 9); HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3 barely sees saturated gyroscopes, B5 catches them in the raw waveform |
+| 2026-12-27 | E3: written down | none | this commit | none | Detectors, arms, fits, pass line and forecast, before any E3 run (§10, E3) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -1988,6 +1999,8 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-26 | E2: no pass (HuGaDB and LBNL below the best baseline); nothing is changed and run again on these sets; whether to study why is Pushkar's call | result (§10, E2) |
 | 2026-12-26 | Study E2's misses on HuGaDB and LBNL (no method change); their status is left to Pushkar for later; 3W stays closed | Pushkar's go, plan by Claude (§10, E2) |
 | 2026-12-26 | E2 diagnosis read: H1 to H4 rejected by their written rules, H5 holds through the infinite limit of LBNL; nothing is changed; the open points (raw-waveform check, setpoint relations, LBNL's world count, HuGaDB's labels) go to the joint review | result (§10, E2) |
+| 2026-12-27 | E3 before E8; the improvements of the E2 diagnosis wait for Pushkar | Pushkar |
+| 2026-12-27 | E3: B4 in place of the old critic; B5 and B6 with group fits | Claude, written down before the run (§10, E3) |
 
 ## Appendix C. Sources
 
