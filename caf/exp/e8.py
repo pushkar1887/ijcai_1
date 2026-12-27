@@ -228,7 +228,9 @@ def plant(mode, reps=2, seed=0):
     from caf.bench_fresh import J, MmTepBench
     Bm = MmTepBench(mode)
     F = len(Bm.faults)
-    tr = list(Bm.faults)                                                    # the classifier knows every fault; the test runs are new
+    tr = [f for f in Bm.faults if f not in Bm.dropped]                      # the classifier knows every fault; the test runs are new. A fault with
+    #                                                                         no window to learn from is no world (E1's rule, bench_fresh.no_window:
+    #                                                                         mode 4, fault 7); found when mode 4 stopped on it in this run
     ref = Bm.pre[:, : Bm.TRAIN].reshape(-1, Bm.pre.shape[-1])
     mu, sd = ref.mean(0), ref.std(0)
     sd = np.where(sd > 1e-6, sd, 1.0)
