@@ -1,0 +1,80 @@
+E3 test (plan 10, written down on 2026-12-27 before any run). Reads data/proc/e3/ (and data/proc/dev2/ for VOUCH-3, shown for scale).
+
+== DSADS: promise 0.125 (one broken sensor, medium and large faults, stuck left out); linear 8 folds, learned 8 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.125
+  VOUCH-3 (its own relations, sweep r4a; folds of the linear run)                   | 0.671
+  B3 PCA            alone, its own threshold   0.008 [0.000, 0.019]          0.381     | 0.517
+  B3 PCA            alone, world-wise limit    0.005 [0.000, 0.011]          0.345     | 0.517
+  B3 PCA            VOUCH around it            0.000 [0.000, 0.000]          0.134     | 0.646
+                    VOUCH around it minus alone, at equal false blame: +0.129 [+0.069, +0.181]
+  B4 regression     alone, its own threshold   0.030 [0.008, 0.049]          0.549     | 0.636
+  B4 regression     alone, world-wise limit    0.003 [0.000, 0.008]          0.382     | 0.636
+  B4 regression     VOUCH around it            0.000 [0.000, 0.000]          0.145     | 0.683
+                    VOUCH around it minus alone, at equal false blame: +0.047 [-0.011, +0.083]
+  B5 autoencoder    alone, its own threshold   0.101 [0.052, 0.166]          0.249     | 0.249
+  B5 autoencoder    alone, world-wise limit    0.003 [0.000, 0.008]          0.125     | 0.248
+  B5 autoencoder    VOUCH around it            0.000 [0.000, 0.000]          0.153     | 0.296
+                    VOUCH around it minus alone, at equal false blame: +0.049 [+0.036, +0.070]
+  B6 GDN            alone, its own threshold   0.062 [0.038, 0.084]          0.122     | 0.133
+  B6 GDN            alone, world-wise limit    0.000 [0.000, 0.000]          0.104     | 0.133
+  B6 GDN            VOUCH around it            0.003 [0.000, 0.008]          0.056     | 0.189
+                    VOUCH around it minus alone, at equal false blame: +0.057 [+0.024, +0.087]
+
+== REALDISP: promise 0.1 (one broken sensor, medium and large faults, stuck left out); linear 17 folds, learned 17 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.1
+  VOUCH-3 (its own relations, sweep r4a; folds of the linear run)                   | 0.776
+  B3 PCA            alone, its own threshold   0.019 [0.003, 0.039]          0.440     | 0.519
+  B3 PCA            alone, world-wise limit    0.042 [0.004, 0.102]          0.470     | 0.519
+  B3 PCA            VOUCH around it            0.038 [0.010, 0.072]          0.456     | 0.705
+                    VOUCH around it minus alone, at equal false blame: +0.186 [+0.102, +0.243]
+  B4 regression     alone, its own threshold   0.017 [0.002, 0.040]          0.628     | 0.741
+  B4 regression     alone, world-wise limit    0.044 [0.017, 0.075]          0.710     | 0.741
+  B4 regression     VOUCH around it            0.040 [0.012, 0.077]          0.589     | 0.741
+                    VOUCH around it minus alone, at equal false blame: -0.000 [-0.067, +0.029]
+  B5 autoencoder    alone, its own threshold   0.139 [0.078, 0.211]          0.196     | 0.191
+  B5 autoencoder    alone, world-wise limit    0.053 [0.018, 0.098]          0.166     | 0.191
+  B5 autoencoder    VOUCH around it            0.031 [0.005, 0.065]          0.228     | 0.265
+                    VOUCH around it minus alone, at equal false blame: +0.074 [+0.064, +0.088]
+  B6 GDN            alone, its own threshold   0.099 [0.056, 0.155]          0.171     | 0.171
+  B6 GDN            alone, world-wise limit    0.042 [0.020, 0.065]          0.167     | 0.170
+  B6 GDN            VOUCH around it            0.008 [0.000, 0.024]          0.183     | 0.211
+                    VOUCH around it minus alone, at equal false blame: +0.042 [+0.030, +0.050]
+
+== VTaC: promise 0.1 (one broken sensor, medium and large faults, stuck left out); linear 1 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.1
+  VOUCH-3 (its own relations, sweep r4a; folds of the linear run)                   | 0.566
+  B3 PCA            alone, its own threshold   0.038 [0.003, 0.085]          0.338     | 0.528
+  B3 PCA            alone, world-wise limit    0.094 [0.039, 0.162]          0.526     | 0.529
+  B3 PCA            VOUCH around it            0.096 [0.039, 0.165]          0.553     | 0.559
+                    VOUCH around it minus alone, at equal false blame: +0.030 [-0.125, +0.119]
+  B4 regression     alone, its own threshold   0.010 [0.000, 0.027]          0.341     | 0.542
+  B4 regression     alone, world-wise limit    0.106 [0.046, 0.178]          0.549     | 0.542
+  B4 regression     VOUCH around it            0.086 [0.038, 0.144]          0.579     | 0.581
+                    VOUCH around it minus alone, at equal false blame: +0.039 [-0.050, +0.105]
+
+== multi-mode TEP: promise 0.1 (one broken sensor, medium and large faults, stuck left out); linear 25 folds, learned 25 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.1
+  VOUCH-3 (its own relations, sweep r4a; folds of the linear run)                   | 0.421
+  B3 PCA            alone, its own threshold   0.077 [0.021, 0.150]          0.083     | 0.094
+  B3 PCA            alone, world-wise limit    0.079 [0.020, 0.155]          0.075     | 0.094
+  B3 PCA            VOUCH around it            0.018 [0.002, 0.045]          0.113     | 0.207
+                    VOUCH around it minus alone, at equal false blame: +0.113 [+0.017, +0.171]
+  B4 regression     alone, its own threshold   0.155 [0.055, 0.277]          0.117     | 0.063
+  B4 regression     alone, world-wise limit    0.079 [0.005, 0.175]          0.039     | 0.052
+  B4 regression     VOUCH around it            0.063 [0.011, 0.136]          0.148     | 0.209
+                    VOUCH around it minus alone, at equal false blame: +0.157 [+0.010, +0.269]
+  B5 autoencoder    alone, its own threshold   0.286 [0.154, 0.429]          0.063     | 0.010
+  B5 autoencoder    alone, world-wise limit    0.050 [0.007, 0.107]          0.002     | 0.010
+  B5 autoencoder    VOUCH around it            0.021 [0.000, 0.064]          0.046     | 0.073
+                    VOUCH around it minus alone, at equal false blame: +0.063 [+0.035, +0.076]
+  B6 GDN            alone, its own threshold   0.142 [0.043, 0.258]          -0.001     | 0.000
+  B6 GDN            alone, world-wise limit    0.074 [0.014, 0.152]          -0.001     | 0.000
+  B6 GDN            VOUCH around it            0.000 [0.000, 0.000]          0.029     | 0.072
+                    VOUCH around it minus alone, at equal false blame: +0.072 [+0.057, +0.087]
+
+== Pass line, per detector ==
+  B3 PCA            (a) false blame at the promised limit within the promise: yes (DSADS 0.000, REALDISP 0.038, VTaC 0.096, multi-mode TEP 0.018); (b) mean gain at equal false blame +0.115 -> yes; alone at its own threshold: DSADS 0.008, REALDISP 0.019, VTaC 0.038, multi-mode TEP 0.077
+  B4 regression     (a) false blame at the promised limit within the promise: yes (DSADS 0.000, REALDISP 0.040, VTaC 0.086, multi-mode TEP 0.063); (b) mean gain at equal false blame +0.061 -> yes; alone at its own threshold: DSADS 0.030, REALDISP 0.017, VTaC 0.010, multi-mode TEP 0.155
+  B5 autoencoder    (a) false blame at the promised limit within the promise: yes (DSADS 0.000, REALDISP 0.031, multi-mode TEP 0.021); (b) mean gain at equal false blame +0.062 -> yes; alone at its own threshold: DSADS 0.101, REALDISP 0.139, multi-mode TEP 0.286
+  B6 GDN            (a) false blame at the promised limit within the promise: yes (DSADS 0.003, REALDISP 0.008, multi-mode TEP 0.000); (b) mean gain at equal false blame +0.057 -> yes; alone at its own threshold: DSADS 0.062, REALDISP 0.099, multi-mode TEP 0.142
+E3: 4 of 4 detectors pass (needs 3) -> PASS

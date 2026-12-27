@@ -82,8 +82,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 4 reports (25 Dec) | Reports 1 to 4 of §5.13, development data: VOUCH-3's whole gain is replay; on the plant every other fault kind loses, at detection, because healthy copy evidence lifts the limit; a replay with fresh noise beats the copy check on the plant (TEP 0.281). [FLAG] On wearables the copy search's near ties are settled by the CPU's BLAS kernel; no number of the rule moves |
 | E2 (26 Dec, Pushkar's go) | **No pass.** HuGaDB -0.170 [-0.334, +0.018] against B7; LBNL -0.043 [-0.095, -0.010] against B3. VOUCH-3 names almost none of the faults nobody added; the copy check changes nothing there. Two bugs fixed before any score (§10, E2) |
 | E2 diagnosis (26 Dec, Pushkar's go) | Of five expected causes only H5 holds, for another reason: LBNL's promised limit is infinite (8 training worlds, T1 needs 9). HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3's numbers barely see a saturated gyroscope, which B5 catches in the raw waveform (§10, E2) |
-| E3 (27 Dec, Pushkar's go) | Steps 2 to 5 of VOUCH around B3, B4, B5 and B6 (B4 in place of the old critic), on E1's sets; exact test written down before the run (§10, E3) |
-| Next | E3, then stop for review with Pushkar. E8 next, after its move to the new sets is written down |
+| E3 (27 Dec, Pushkar's go) | **Pass, 4 of 4.** VOUCH's steps 2 to 5 around B3, B4, B5 and B6 keep false blame within the promise and raise net right at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). [FLAG] Development data, on which the steps were chosen (§10, E3) |
+| Next | Stop for review with Pushkar. E8 next, after its move to the new sets is written down |
 
 ---
 
@@ -1592,6 +1592,60 @@ REALDISP (description; development data since §7.5), share of two-minute runs w
   - *Shown:* every arm's false blame and net right at its own operating point; the paired differences per dataset with their intervals; VOUCH-3 with its own relations on the same cases (sweep r4a), for scale.
   - *Forecast (Claude, written before the run):* alone at their own threshold all four blame far more often than promised (0.3 to 1.0), because a 99% window limit is not a limit per run or per world; VOUCH around each brings false blame to the promise, so (a) holds for all four. For (b), B3 and B4 about equal (-0.03 to +0.03), since the explaining step repeats their own remove-and-retest and adds the gate; B5 and B6 gain (+0.02 to +0.10), since alone they only take the sensor with the largest error. E3 passes, 3 or 4 of 4, with B4 the doubtful one.
 
+**Run card E3** (2026-12-27)
+
+- **Commits and commands:** test written down at 22441c4, code at 6c2f619, two fixes during the run at 5cdfce5 (errors 1 and 2 below), none before a number changed. `caf/exp/e3.py <dsads|realdisp|vtac|plant> <linear|learned>`, then `caf/exp/e3_test.py` (→ `caf/results/e3/e3.txt`). B3 and B4 on GitHub (`dev2.yml`, what = e3linear; runs 52028799749, 52028810399, 52028821093), except DSADS fold 0 and VTaC, which ran here; B5 and B6 all here on the RTX 4060 (a GitHub run of half the multi-mode TEP folds on CPU, 52040558186, was cancelled before any fold finished, so that every learned fold comes from one machine). Every fold holds E1's cases (`e3_test.py` checks all of them against E1's files), and in every learned fold the per-signal errors gave back the detector's own score exactly.
+- **Fits per fold:** B3 and B4 29 (DSADS), 137 (REALDISP), 354 (VTaC, split), 232 to 277 (multi-mode TEP, by the number of training faults); B5 and B6 5 each. **Seeds:** learned 0; resamples 0. **Time:** B3, B4 under 4 minutes per fold on GitHub; B5, B6 about 9 to 12 minutes per fold here, three or two at a time (about 4 hours in all).
+- **Warnings (rule 20):** only E1's known one for missing ICU channels (`caf/fields/icu.py`); none in any other log.
+- **Seen before the other folds ran:** the scorer was tried on DSADS fold 0 (one person) while the other folds were still to run; nothing was changed after it.
+
+Net right at equal measured false blame equal to the promise (one broken sensor, medium and large faults, stuck left out), the detector alone → VOUCH around it, the difference with its 95% interval (10,000 resamples of worlds):
+
+| Detector | DSADS (0.125) | REALDISP | VTaC | Multi-mode TEP | Mean difference |
+|---|---|---|---|---|---|
+| B3 PCA | 0.517 → 0.646 (+0.129 [+0.069, +0.181]) | 0.519 → 0.705 (+0.186 [+0.102, +0.243]) | 0.529 → 0.559 (+0.030 [-0.125, +0.119]) | 0.094 → 0.207 (+0.113 [+0.017, +0.171]) | **+0.115** |
+| B4 regression | 0.636 → 0.683 (+0.047 [-0.011, +0.083]) | 0.741 → 0.741 (-0.000 [-0.067, +0.029]) | 0.542 → 0.581 (+0.039 [-0.050, +0.105]) | 0.052 → 0.209 (+0.157 [+0.010, +0.269]) | **+0.061** |
+| B5 autoencoder | 0.248 → 0.296 (+0.049 [+0.036, +0.070]) | 0.191 → 0.265 (+0.074 [+0.064, +0.088]) | – | 0.010 → 0.073 (+0.063 [+0.035, +0.076]) | **+0.062** |
+| B6 GDN | 0.133 → 0.189 (+0.057 [+0.024, +0.087]) | 0.170 → 0.211 (+0.042 [+0.030, +0.050]) | – | 0.000 → 0.072 (+0.072 [+0.057, +0.087]) | **+0.057** |
+| VOUCH-3, its own relations | 0.671 | 0.776 | 0.566 | 0.421 | |
+
+False blame / net right at each arm's own operating point (VOUCH around it: at the promised limit, with the 95% interval of its false blame):
+
+| Detector, data | Alone, its own threshold | Alone, world-wise limit (E1) | VOUCH around it, promised limit |
+|---|---|---|---|
+| B3, DSADS | 0.008 / 0.381 | 0.005 / 0.345 | 0.000 [0.000, 0.000] / 0.134 |
+| B3, REALDISP | 0.019 / 0.440 | 0.042 / 0.470 | 0.038 [0.010, 0.072] / 0.456 |
+| B3, VTaC | 0.038 / 0.338 | 0.094 / 0.526 | 0.096 [0.039, 0.165] / 0.553 |
+| B3, Multi-mode TEP | 0.077 / 0.083 | 0.079 / 0.075 | 0.018 [0.002, 0.045] / 0.113 |
+| B4, DSADS | 0.030 / 0.549 | 0.003 / 0.382 | 0.000 [0.000, 0.000] / 0.145 |
+| B4, REALDISP | 0.017 / 0.628 | 0.044 / 0.710 | 0.040 [0.012, 0.077] / 0.589 |
+| B4, VTaC | 0.010 / 0.341 | 0.106 / 0.549 | 0.086 [0.038, 0.144] / 0.579 |
+| B4, Multi-mode TEP | 0.155 / 0.117 | 0.079 / 0.039 | 0.063 [0.011, 0.136] / 0.148 |
+| B5, DSADS | 0.101 / 0.249 | 0.003 / 0.125 | 0.000 [0.000, 0.000] / 0.153 |
+| B5, REALDISP | 0.139 / 0.196 | 0.053 / 0.166 | 0.031 [0.005, 0.065] / 0.228 |
+| B5, Multi-mode TEP | 0.286 / 0.063 | 0.050 / 0.002 | 0.021 [0.000, 0.064] / 0.046 |
+| B6, DSADS | 0.062 / 0.122 | 0.000 / 0.104 | 0.003 [0.000, 0.008] / 0.056 |
+| B6, REALDISP | 0.099 / 0.171 | 0.042 / 0.167 | 0.008 [0.000, 0.024] / 0.183 |
+| B6, Multi-mode TEP | 0.142 / -0.001 | 0.074 / -0.001 | 0.000 [0.000, 0.000] / 0.029 |
+
+**Pass line met? Yes: 4 of 4 detectors.** All four keep false blame at the promised limit within the promise on every set, and gain at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). The forecast held for the verdict and for (a); for (b) B5 and B6 gained as it said, while B3 and B4 gained more than it said (it expected -0.03 to +0.03). It was wrong about the detectors alone: B3 and B4 at their own threshold mostly stay within the promise already (their 99% control limit together with the wait is strict); only B5 on REALDISP and multi-mode TEP, and B4 and B6 on multi-mode TEP, blame more than promised (B6 on REALDISP sits at 0.099).
+
+- [FLAG] **Development data, and the steps were chosen on them.** E1's sets have been development data since §7.5, and VOUCH-2's and VOUCH-3's settings (scales pooled at 0.99, evidence added, gate and recheck) were chosen on them (§5.10 to §5.13). E3 shows that the steps carry over to other detectors on these sets; it is not a test on unseen data. The paper says so, and a run on untouched data (3W, or a further use of the locked sets) is Pushkar's call.
+- [FLAG] **At the promised limit the exact rule costs B3 and B4 on wearables.** With 7 or 16 training people, the limit at which every fit must agree is high: on DSADS VOUCH around B3 or B4 names 0.134 and 0.145 against 0.345 and 0.382 for the detector alone with E1's world-wise limit, on REALDISP around B4 0.589 against 0.710 (B6 on DSADS 0.056 against 0.104). That world-wise limit has no proof (Barber et al. show it can fail); here it stayed within the promise except for B4 on VTaC (0.106). Elsewhere VOUCH around the detector names as much or more at the limit too: on VTaC, multi-mode TEP, and for B5 on both wearable sets. The gain of the pass line is at equal false blame.
+- **Which step helps is not shown here.** Steps 2 to 5 come as one block (scales from left-out worlds, the explaining set with its gate, evidence over windows 1, 4 and 8, the limit); E5 removes parts one at a time, on development data.
+- **B5 and B6 used fits by groups of worlds**, so T1 is not proved for them; their measured false blame stays within the promise all the same.
+- **VOUCH-3 with its own relations, for scale:** ahead of every wrapped detector on REALDISP and multi-mode TEP (by 0.2 on the plant), level with VOUCH around B4 on DSADS and VTaC. Its copy kind and its own relations are not in the wrapped versions.
+
+**Errors found:**
+
+| # | What | Found by | Fixed? |
+|---|---|---|---|
+| 1 | ICU batches carry no `ok` mask; the detector field assumed one, so the first VTaC run stopped at once | the crash, before any output | yes (5cdfce5): mask only where a batch has one; the same lesson as §15 row 25 |
+| 2 | `fresh.frozen()` asked git once per file; on Windows each call costs about 60 ms, so loading DSADS here took 9 of a fold's 10 minutes (GitHub was 13 to 20 times faster) | timing the smoke runs, then a profile | yes (5cdfce5): a found tag is remembered; no number changes |
+| 3 | The scorer compared a run's folds with all of E1's folds and with all of sweep r4a's | trying it on the smoke fold | yes, before any full score: each fold is compared with the same fold |
+
+**Next:** stop for review with Pushkar (one stage per go). E8 next, once its move to the new sets is written down; the improvements of the E2 diagnosis wait for Pushkar.
+
 ### E4. When does the promise hold?
 
 - **Do.** (a) Use 5, 10, 20, ... training worlds. (b) Change the kind of newness: new person, new activity, new plant fault, new plant mode, new alarm record. (c) One fit against every fit.
@@ -1939,6 +1993,7 @@ D:\ijcai\
 | 2026-12-26 | E2 diagnosis: written down | none | this commit | none | H1 to H5, the stage ladder on the real labels and the baseline questions, before it ran (§10, E2) |
 | 2026-12-26 | E2 diagnosis | `diag_e2.py <hugadb, lbnl, stats, b5>` (B5 again after error 1); `diag_e2_test.py` | 37353dc (written before), this commit | HuGaDB, LBNL | H1 to H4 no; H5 yes because the LBNL limit is infinite (K = 8 < 9); HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3 barely sees saturated gyroscopes, B5 catches them in the raw waveform |
 | 2026-12-27 | E3: written down | none | this commit | none | Detectors, arms, fits, pass line and forecast, before any E3 run (§10, E3) |
+| 2026-12-27 | E3 | `e3.py <dsads, realdisp, vtac, plant> <linear, learned>` (linear on GitHub runs 52028799749, 52028810399, 52028821093, except DSADS fold 0 and VTaC); `e3_test.py` | 22441c4 (written before), 6c2f619, 5cdfce5 | DSADS, REALDISP, VTaC, multi-mode TEP (development) | **Pass, 4 of 4**: false blame within the promise everywhere; at equal false blame B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2001,6 +2056,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-26 | E2 diagnosis read: H1 to H4 rejected by their written rules, H5 holds through the infinite limit of LBNL; nothing is changed; the open points (raw-waveform check, setpoint relations, LBNL's world count, HuGaDB's labels) go to the joint review | result (§10, E2) |
 | 2026-12-27 | E3 before E8; the improvements of the E2 diagnosis wait for Pushkar | Pushkar |
 | 2026-12-27 | E3: B4 in place of the old critic; B5 and B6 with group fits | Claude, written down before the run (§10, E3) |
+| 2026-12-27 | E3 passes (4 of 4): the paper may say that VOUCH's steps carry over to other detectors, on development data; nothing is changed | result (§10, E3) |
 
 ## Appendix C. Sources
 

@@ -482,6 +482,61 @@ check("E2 diagnosis: old B5 files kept apart", len(list((ROOT / "data" / "proc" 
 check("E2 diagnosis commit 37353dc in the card and 17", plan.count("37353dc") >= 2)
 has("15 row 28", "| 28 | A test whose promise its own design cannot reach: E2's LBNL leaves 8 training worlds per fold")
 
+# E3 (VOUCH's steps around other detectors): rebuilt from caf/results/e3/e3.txt
+e3t = (R / "e3" / "e3.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+E3SEC = {m[1]: m[2] for m in re.finditer(r"== (DSADS|REALDISP|VTaC|multi-mode TEP): .*?==\n(.*?)(?=\n\n)", e3t, re.S)}
+check("E3 four datasets", set(E3SEC) == {"DSADS", "REALDISP", "VTaC", "multi-mode TEP"})
+E3SETS = [("DSADS", "DSADS"), ("REALDISP", "REALDISP"), ("VTaC", "VTaC"), ("multi-mode TEP", "Multi-mode TEP")]
+E3DETS = [("B3 PCA", "B3"), ("B4 regression", "B4"), ("B5 autoencoder", "B5"), ("B6 GDN", "B6")]
+E3A = {"DSADS": 0.125, "REALDISP": 0.10, "VTaC": 0.10, "multi-mode TEP": 0.10}
+E3R = {}
+for nm, _ in E3SETS:
+    for d, _ in E3DETS:
+        arms = {}
+        for arm, k in (("alone, its own threshold", "own"), ("alone, world-wise limit", "lim"), ("VOUCH around it", "vouch")):
+            m = re.search(rf"  {re.escape(d)}\s+{re.escape(arm)}\s+(\S+) \[(\S+), (\S+)\]\s+(\S+)\s+\| (\S+)", E3SEC[nm])
+            if m:
+                arms[k] = m.groups()
+        if arms:
+            dd = re.search(rf"  {re.escape(d)}\s+VOUCH around it\s+[^\n]+\n\s+VOUCH around it minus alone, at equal false blame: (\S+) \[(\S+), (\S+)\]", E3SEC[nm])
+            E3R[d, nm] = dict(arms=arms, diff=dd.groups())
+check("E3 runs: B3, B4 on four sets, B5, B6 on three (no VTaC)", len(E3R) == 14 and ("B5 autoencoder", "VTaC") not in E3R)
+E3P = {m[1]: m.groups() for m in re.finditer(r"  (B\d \S+)\s+\(a\) false blame at the promised limit within the promise: (yes|NO) \([^)]*\); \(b\) mean gain at equal false blame (\S+) -> (yes|NO)", e3t)}
+check("E3 verdict: 4 of 4", "E3: 4 of 4 detectors pass (needs 3) -> PASS" in e3t and all(v[1] == "yes" and v[3] == "yes" for v in E3P.values()) and len(E3P) == 4)
+has("E3 card verdict", "**Pass line met? Yes: 4 of 4 detectors.**")
+for d, _ in E3DETS:
+    cells = []
+    for nm, _ in E3SETS:
+        r = E3R.get((d, nm))
+        cells.append("–" if r is None else f"{r['arms']['lim'][4]} → {r['arms']['vouch'][4]} ({r['diff'][0]} [{r['diff'][1]}, {r['diff'][2]}])")
+    has(f"E3 table 1, {d}", f"| {d} | " + " | ".join(cells) + f" | **{E3P[d][2]}** |")
+    ds = [nm for nm, _ in E3SETS if (d, nm) in E3R]
+    check(f"E3 {d}: mean gain = mean of the set differences", abs(np.mean([float(E3R[d, nm]["diff"][0]) for nm in ds]) - float(E3P[d][2])) <= 0.0015)
+    check(f"E3 {d}: (a) by the written rule", all(float(E3R[d, nm]["arms"]["vouch"][1]) <= E3A[nm] for nm in ds))
+    for nm, lab in E3SETS:
+        r = E3R.get((d, nm))
+        if r:
+            o, l_, v = r["arms"]["own"], r["arms"]["lim"], r["arms"]["vouch"]
+            has(f"E3 table 2, {d}, {nm}", f"| {d.split()[0]}, {lab} | {o[0]} / {o[3]} | {l_[0]} / {l_[3]} | {v[0]} [{v[1]}, {v[2]}] / {v[3]} |")
+v3 = [re.search(r"VOUCH-3 \(its own relations.*?\|\s+(\d\.\d+)", E3SEC[nm])[1] for nm, _ in E3SETS]
+has("E3 VOUCH-3 row", "| VOUCH-3, its own relations | " + " | ".join(v3) + " | |")
+gains = ", ".join(f"{s_} {E3P[d][2]}" for d, s_ in E3DETS)
+check("E3 gains in the card, 0.3 and 17", plan.count(gains) >= 3, gains)
+g = lambda d, nm, k, i: E3R[d, nm]["arms"][k][i]                            # noqa: E731
+has("E3 card: DSADS at the limit", f"on DSADS VOUCH around B3 or B4 names {g('B3 PCA', 'DSADS', 'vouch', 3)} and {g('B4 regression', 'DSADS', 'vouch', 3)} against "
+    f"{g('B3 PCA', 'DSADS', 'lim', 3)} and {g('B4 regression', 'DSADS', 'lim', 3)}")
+has("E3 card: REALDISP B4 at the limit", f"on REALDISP around B4 {g('B4 regression', 'REALDISP', 'vouch', 3)} against {g('B4 regression', 'REALDISP', 'lim', 3)}")
+has("E3 card: B6 DSADS at the limit", f"(B6 on DSADS {g('B6 GDN', 'DSADS', 'vouch', 3)} against {g('B6 GDN', 'DSADS', 'lim', 3)})")
+has("E3 card: B4 VTaC world-wise limit", f"except for B4 on VTaC ({g('B4 regression', 'VTaC', 'lim', 0)})")
+check("E3 card: B4 on VTaC above the promise with E1's limit", float(g("B4 regression", "VTaC", "lim", 0)) > 0.10)
+has("E3 card: B6 REALDISP own threshold", f"(B6 on REALDISP sits at {g('B6 GDN', 'REALDISP', 'own', 0)})")
+over = sorted((d.split()[0], nm) for (d, nm), r in E3R.items() if float(r["arms"]["own"][0]) > E3A[nm])
+check("E3 card: who blames more than promised alone", over == [("B4", "multi-mode TEP"), ("B5", "REALDISP"), ("B5", "multi-mode TEP"), ("B6", "multi-mode TEP")], str(over))
+for c in ("22441c4", "6c2f619", "5cdfce5"):
+    check(f"E3 commit {c} in the card and 17", plan.count(c) >= 2)
+for x in ("52028799749", "52028810399", "52028821093"):
+    check(f"E3 GitHub run {x} in the card and 17", plan.count(x) >= 2)
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}
