@@ -8,6 +8,11 @@ version has one fit), limit at the dataset's promise. Faults start and end insid
                      mode. Plan 10 allowed one model on repaired inputs here; per-sensor classifiers keep every field on the frozen weight
                      rules (use A of plan 5.6), with no new method code after the freeze.
 
+VOUCH-3 (plan 10, E8, written down on 2026-12-27 before any E8 run): the trust comes from VOUCH-3 (recipe.V3, tag freeze-3) with its copy
+numbers (wearables Imu.copy, plant "copy" in the field's kinds, ICU the case files of caf/exp/icu_copy.py: e1_cases_copy.pkl for the fit,
+e8_cases_copy.pkl for the test alarms; development: e0_cases_copy.pkl). The classifiers' inputs do not change (Icu.flat and the plant's
+features read no copy number; the plant's classifier batches are built without them).
+
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e8.py <dsads|realdisp|vtac|plant> [--procs 2]     -> data/proc/e8/
 Table and test: caf/exp/e8_test.py. The ICU part needs faults on false alarms too: caf/exp/icu_cases.py --vtac --all (data/proc/vtac/e8_cases.pkl).
 """
@@ -106,8 +111,10 @@ def wearables(data, k, reps=4):
     A, y = np.concatenate([X[q][good[q]] for q in fit]), np.concatenate([Y[q][good[q]] for q in fit])
     bad = np.concatenate([broken_training(I, q, np.random.default_rng([31, k, q]))[good[q]] for q in fit])
     H = Heads(A, y, K, bad, X[val][good[val]], seed=k)
+    I.copy = True                                                           # VOUCH-3: the copy numbers (plan 5.13)
     fd = B.field(tr)
-    v = core.Vouch(fd, tr, replace(recipe.WEARABLES, wait=0))
+    o, fd.nrel = recipe.V3["wearables"]
+    v = core.Vouch(fd, tr, replace(o, wait=0))
     lim = core.trust_limit([f.score(fd.data[q]) for f, q in zip(v.fits, tr)], ALPHA[data], **recipe.TRUST)
     nr = I.runs(p)
     Yr, Xr = Y[p][: nr * BLOCK].reshape(nr, BLOCK), X[p][: nr * BLOCK].reshape(nr, BLOCK, I.M, -1)
@@ -138,7 +145,7 @@ def wearables(data, k, reps=4):
 # ------------------------------------------------------------------------------------------------ ICU (VTaC)
 def cinc_as_vtac():
     """Development data (CinC 2015) in the form of the VTaC cases, for a code test only: a fixed random split of the records."""
-    R = pickle.loads((ROOT / "data" / "proc" / "cinc2015" / "e0_cases.pkl").read_bytes())
+    R = pickle.loads((ROOT / "data" / "proc" / "cinc2015" / "e0_cases_copy.pkl").read_bytes())
     sp = np.random.default_rng(5).choice(["train", "val", "test"], len(R), p=[.7, .15, .15])
     for r, s in zip(R, sp):
         r.update(split=str(s), event=r["record"], cases=[c for c in r["cases"] if c["when"] == "alarm"])
@@ -148,31 +155,36 @@ def cinc_as_vtac():
 def vtac(k=0, dev=False):
     from caf.bench_fresh import VtacBench
     from caf.fields.icu import Icu
-    R = cinc_as_vtac() if dev else pickle.loads((ROOT / "data" / "proc" / "vtac" / "e8_cases.pkl").read_bytes())
-    Bv = VtacBench(R=[r for r in R if r["true"]] if dev else None)          # the E1 bench: fit and limit from training and validation records
+    R = cinc_as_vtac() if dev else pickle.loads((ROOT / "data" / "proc" / "vtac" / "e8_cases_copy.pkl").read_bytes())
+    fit = [r for r in R if r["true"]] if dev else pickle.loads((ROOT / "data" / "proc" / "vtac" / "e1_cases_copy.pkl").read_bytes())
+    Bv = VtacBench(R=fit)                                                   # the E1 bench with its copy numbers: fit and limit from training and validation records
     tr = Bv.tr
     fd = Bv.field(tr)
-    v = core.Vouch(fd, tr, recipe.ICU, split=True)
+    if "copy" not in fd.kinds:
+        raise SystemExit("VOUCH-3 needs the copy numbers of every training alarm")
+    v = core.Vouch(fd, tr, recipe.V3["icu"][0], split=True)
     second = tr[len(tr) // 2:]
     lim = core.trust_limit([v.one.score(fd.data[w]) for w in second], ALPHA["vtac"], **recipe.TRUST)
-    ev = lambda e, rel, ins: Bv.event(e, rel, ins)                          # noqa: E731
+    ev = lambda e, rel, ins, cp=None: Bv.event(e, rel, ins, cp)             # noqa: E731  cp: the copy numbers (VOUCH-3)
+    clean = lambda e: ev(e, *e["clean"]["alarm"], e.get("copy", {}).get("alarm"))           # noqa: E731
+    case = lambda e, c: ev(e, c["rel"], c["ins"], c.get("copy"))           # noqa: E731
     feat = lambda evs: Icu.flat(Icu.batch(evs))[:, 0].reshape(len(evs), 4, -1)          # noqa: E731  (N, 4 channels, 8)
     present = lambda e: np.isin(np.arange(4), e["have"])                    # noqa: E731
     by = {s: [e for e in R if e["split"] == s] for s in ("train", "val", "test")}
-    Xtr = feat([ev(e, *e["clean"]["alarm"]) for e in by["train"]])
+    Xtr = feat([clean(e) for e in by["train"]])
     ytr = np.array([int(e["true"]) for e in by["train"]])
     bad = Xtr.copy()                                                        # W6: a channel's features under a seen fault kind, where one exists
     for i, e in enumerate(by["train"]):
         for c in e["cases"]:
             if len(c["sensors"]) == 1 and c["size"] == "large" and c["names"][0] in SEEN:
-                bad[i, c["sensors"][0]] = feat([ev(e, c["rel"], c["ins"])])[0, c["sensors"][0]]
-    H = Heads(Xtr, ytr, 2, bad, feat([ev(e, *e["clean"]["alarm"]) for e in by["val"]]), seed=0)
+                bad[i, c["sensors"][0]] = feat([case(e, c)])[0, c["sensors"][0]]
+    H = Heads(Xtr, ytr, 2, bad, feat([clean(e) for e in by["val"]]), seed=0)
     out = dict(lim=lim, items=[], K=2)
     T = by["test"]
     rid = {r: i for i, r in enumerate(sorted({e["record"] for e in T}))}
-    xc = feat([ev(e, *e["clean"]["alarm"]) for e in T])[:, None]
+    xc = feat([clean(e) for e in T])[:, None]
     miss = np.stack([~present(e) for e in T])[:, None]
-    sc = v.scores(Icu.batch([ev(e, *e["clean"]["alarm"]) for e in T]), ("one",))["one"]
+    sc = v.scores(Icu.batch([clean(e) for e in T]), ("one",))["one"]
     lab = np.array([int(e["true"]) for e in T])[:, None]
     pr, lost = judge(H, xc, sc, sc, lim, None, None, miss)
     tru = lab[:, 0] == 1
@@ -182,7 +194,7 @@ def vtac(k=0, dev=False):
         rows = [(e, c) for e in T for c in e["cases"] if c["size"] == size]
         if not rows:
             continue
-        evs = [ev(e, c["rel"], c["ins"]) for e, c in rows]
+        evs = [case(e, c) for e, c in rows]
         brk = np.zeros((len(rows), 4), bool)
         for i, (_, c) in enumerate(rows):
             brk[i, list(c["sensors"])] = True
@@ -211,8 +223,9 @@ def plant(mode, reps=2, seed=0):
     run = np.r_[np.tile(np.arange(Bm.TRAIN), F), np.tile(np.arange(Bm.R), F)]
     live = np.r_[np.full(n0, 24), Bm.live.reshape(-1)]
     P = MmPlant(Z, world, np.arange(1, 24)[None] < live[:, None], HH, J, world == 0, edge=EDGE, live=live)
-    fd = P.field(tr, runs=run < Bm.TRAIN, kinds=recipe.PLANT.kinds)
-    v = core.Vouch(fd, tr, replace(recipe.PLANT, wait=0))
+    o, _ = recipe.V3["plant"]
+    fd = P.field(tr, runs=run < Bm.TRAIN, kinds=o.kinds)                   # VOUCH-3: "copy" among the kinds, so every batch carries it
+    v = core.Vouch(fd, tr, replace(o, wait=0))
     lim = core.trust_limit([f.score(fd.data[q]) for f, q in zip(v.fits, tr)], ALPHA["plant"], **recipe.TRUST)
     V = P.V
 
@@ -226,6 +239,7 @@ def plant(mode, reps=2, seed=0):
         return np.repeat(np.where(world[i] == 0, 0, world[i])[:, None], 23, 1)        # class 0 = normal running, else the fault
 
     trn = np.flatnonzero(run < Bm.TRAIN)
+    P.copy = False                                                          # the classifiers read no copy number: their batches go without
     bt = P.batch(trn)
     ok = bt["ok"]
     Xtr, ytr = feat(bt)[ok], lab(trn)[ok]
@@ -239,6 +253,7 @@ def plant(mode, reps=2, seed=0):
     bad = feat(P.batch(trn, {j: Zb[:, :, j] for j in range(J)}))[ok]
     val = np.flatnonzero((run == Bm.TRAIN - 1) & (world > 0))               # Sagha: the last training run of every fault
     H = Heads(Xtr, ytr, F + 1, bad, feat(P.batch(val))[P.ok[val]], seed=seed)
+    P.copy = True
     te = np.flatnonzero((run >= Bm.TRAIN) & (world > 0))
     out = dict(lim=lim, items=[], K=F + 1)
     bc = P.batch(te)
@@ -298,8 +313,8 @@ if __name__ == "__main__":
     ap.add_argument("--folds", type=int, nargs="*", default=[])
     ar = ap.parse_args()
     from caf.data import fresh
-    if not fresh.frozen():
-        raise SystemExit("no tag freeze-1")
+    if not (fresh.frozen() and fresh.frozen("freeze-3")):
+        raise SystemExit("no tag freeze-1 or freeze-3")
     KEEP.mkdir(parents=True, exist_ok=True)
     parts = {"dsads": range(8), "realdisp": range(17), "vtac": [0], "plant": ar.folds or [2, 3, 4, 5, 6], "pamap2": ar.folds or range(8), "cinc": [0]}[ar.data]
     J = [(ar.data, k) for k in parts]

@@ -11,7 +11,8 @@ fault per form (replay, replay_noise, replay_gain) on every channel with room, d
 seed of their own ("r4s" + record), with rel, ins and copy as for any case -> e0_stress_copy.pkl. No outcome is computed here.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\icu_copy.py cinc [--workers 8] [--limit 8] [--stress]
-        data/proc/cinc2015/e0_cases.pkl -> e0_cases_copy.pkl;  vtac: data/proc/vtac/e1_cases.pkl -> e1_cases_copy.pkl
+        data/proc/cinc2015/e0_cases.pkl -> e0_cases_copy.pkl;  vtac: data/proc/vtac/e1_cases.pkl -> e1_cases_copy.pkl;
+        vtac8: data/proc/vtac/e8_cases.pkl -> e8_cases_copy.pkl (E8)
         vitaldb (a locked test set): refused unless the tag freeze-3 exists.
 (-I: the CinC, VTaC and NSTDB files are untrusted downloads.)
 """
@@ -39,7 +40,8 @@ from caf.fields import copycheck  # noqa: E402
 FS = icu_cases.FS
 L, T0 = 16 * FS, 284 * FS                                                   # the decision window [284, 300) s
 OWNER = np.arange(4)
-FILES = {"cinc": ("cinc2015", "e0_cases"), "vtac": ("vtac", "e1_cases"), "vitaldb": ("vitaldb", "e1r_cases")}
+FILES = {"cinc": ("cinc2015", "e0_cases"), "vtac": ("vtac", "e1_cases"), "vitaldb": ("vitaldb", "e1r_cases"),
+         "vtac8": ("vtac", "e8_cases")}                                     # E8 (plan 10): VTaC with faults on false alarms too
 FORMS = ("replay", "replay_noise", "replay_gain")                           # report 3 of plan 5.13; the last two are in no menu
 
 
@@ -78,7 +80,7 @@ def raw(data, key):
     if data == "cinc":
         import study_icu
         return study_icu.raw4(key)
-    if data == "vtac":
+    if data in ("vtac", "vtac8"):
         from caf.data import fresh
         return fresh.vtac(*key)
     from caf.data import fresh, vitaldb
@@ -191,7 +193,7 @@ if __name__ == "__main__":
         from caf.data import fresh
         if not fresh.frozen("freeze-3"):
             raise SystemExit("VitalDB is a locked test set: no tag freeze-3 (plan 5.13)")
-    if ar.data == "vtac":
+    if ar.data in ("vtac", "vtac8"):
         from caf.data import fresh
         if not fresh.frozen():
             raise SystemExit("no tag freeze-1")
