@@ -15,7 +15,7 @@ on:
         options: [dsads, realdisp, plant]
         default: dsads
       what:
-        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3), or e3linear (caf/exp/e3.py <data> linear: E3, VOUCH's steps around B3 and B4)"
+        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3), or e3linear / e3learned (caf/exp/e3.py <data> linear|learned: E3, VOUCH's steps around B3, B4 / B5, B6; learned on CPU, 4 threads)"
         required: true
       folds:
         description: 'JSON list, one GitHub job each; an entry is a job number of dev2.jobs() or several joined by commas, e.g. ["0,1,2,3"]'
@@ -74,9 +74,9 @@ jobs:
           import dev2
           data, what = sys.argv[1], sys.argv[2]
           ks = [int(x) for x in str(sys.argv[3]).split(",") if x.strip()]
-          if what == "e3linear":
+          if what in ("e3linear", "e3learned"):
               import e3
-              J = e3.jobs(data, "linear")
+              J = e3.jobs(data, what[2:])
           else:
               J = dev2.jobs(data, "s1" if what in ("diag4", "diag4v3") else what)
           if not ks or not all(0 <= k < len(J) for k in ks):
@@ -86,7 +86,7 @@ jobs:
               if not hasattr(recipe, "V3"):
                   sys.exit("diag4v3 needs recipe.V3 in caf/recipe.py")
               print("VOUCH-3 kinds:", recipe.V3[dev2.FIELD[data]][0].kinds)
-          if what not in ("classic", "diag4", "diag4v3", "e3linear"):
+          if what not in ("classic", "diag4", "diag4v3", "e3linear", "e3learned"):
               try:
                   v = dev2.VARIANTS(what, data)
               except KeyError:
@@ -126,6 +126,10 @@ jobs:
           if [ "$what" = "diag4" ]; then
             python -I caf/exp/diag4.py "$data" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/diag4_${data}_${fold//,/-}.log"
             ls -la data/proc/diag4/
+          elif [ "$what" = "e3learned" ]; then
+            OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
+              python -I caf/exp/e3.py "$data" learned --folds "$fold" --procs "$procs" 2>&1 | tee "logs/e3_${data}_learned_${fold//,/-}.log"
+            ls -la data/proc/e3/
           elif [ "$what" = "e3linear" ]; then
             python -I caf/exp/e3.py "$data" linear --folds "$fold" --procs "$procs" 2>&1 | tee "logs/e3_${data}_linear_${fold//,/-}.log"
             ls -la data/proc/e3/
