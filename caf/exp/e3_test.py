@@ -65,7 +65,8 @@ def vouch3(data, ref):
 
 
 def main():
-    L = [__doc__.splitlines()[0], ""]
+    L = [("E3R test (plan 10, E3R, written down on 2026-12-27 before the run): E3's test on the locked round-2 sets. Reads data/proc/e3r/, "
+          "data/proc/e1r/ and data/proc/e1r2/." if LOCKED else __doc__.splitlines()[0]), ""]
     g = np.random.default_rng(0)
     res = {d: {} for d in DETS}
     for data in SETS:

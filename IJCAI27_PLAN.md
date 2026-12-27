@@ -83,8 +83,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E2 (26 Dec, Pushkar's go) | **No pass.** HuGaDB -0.170 [-0.334, +0.018] against B7; LBNL -0.043 [-0.095, -0.010] against B3. VOUCH-3 names almost none of the faults nobody added; the copy check changes nothing there. Two bugs fixed before any score (§10, E2) |
 | E2 diagnosis (26 Dec, Pushkar's go) | Of five expected causes only H5 holds, for another reason: LBNL's promised limit is infinite (8 training worlds, T1 needs 9). HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3's numbers barely see a saturated gyroscope, which B5 catches in the raw waveform (§10, E2) |
 | E3 (27 Dec, Pushkar's go) | **Pass, 4 of 4.** VOUCH's steps 2 to 5 around B3, B4, B5 and B6 keep false blame within the promise and raise net right at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). [FLAG] Development data, on which the steps were chosen (§10, E3) |
-| E3R (27 Dec, Pushkar's request) | E3's test, unchanged, on the three locked round-2 sets (a third use), written down before any of them is read for it (§10, E3R) |
-| Next | E3R, then stop for review with Pushkar. E8 next, after its move to the new sets is written down |
+| E3R (27 Dec, Pushkar's request) | **Pass, 3 of 4** on the locked round-2 sets (third use): B3 +0.029, B5 +0.075, B6 +0.040; B4 fails (-0.064). [FLAG] VitalDB's false blame at the limit 0.124 around B3 and B4 (§10, E3R) |
+| Next | Stop for review with Pushkar. E8 next, after its move to the new sets is written down |
 
 ---
 
@@ -1656,6 +1656,55 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Shown for scale:** VOUCH-3 with its own relations on the same cases (E1R-2's outcome files).
 - **Forecast (Claude, written before the run):** (a) holds for all four, as the exact and split rules held their promise on these sets in E1R-2 (0.028, 0.070, 0.089). (b) gains smaller than on development data: B3, B5 and B6 +0.02 to +0.08; B4 between -0.04 and +0.03, since it was already the best baseline here (0.792 on the rig, 0.571 on Luo). E3R passes, 3 of 4.
 
+**Run card E3R** (2026-12-27)
+
+- **Commit and commands:** code and test at c3dcc83, tag `e3r` (pushed before any of these sets was read for E3R); the runner checked the tag and that `caf/` was unchanged. `caf/exp/e3.py <hydraulic|vitaldb|luo> <linear|learned>`, all here (B3 and B4 on the CPU, B5 and B6 on the RTX 4060), then `caf/exp/e3_test.py --locked` (→ `caf/results/e3/e3r.txt`). Every fold holds E1R's cases, and in every learned fold the per-signal errors gave back the detector's own score.
+- **Fits per fold:** B3 and B4 466 (rig), 379 (Luo), 150 (VitalDB, split); B5 and B6 5 each. **Seeds:** learned 0; resamples 0. **Time:** B3 and B4 162 s (rig), 1,147 s (Luo), 9 s (VitalDB); B5 and B6 2,453 s (rig), 2,877 s (Luo).
+- **Warnings (rule 20):** only E1R's known one for missing ICU channels; none in any other log.
+- **Nothing else of these sets was computed or looked at.**
+
+Net right at equal measured false blame 0.10 (one broken sensor, medium and large faults, stuck left out), the detector alone → VOUCH around it, the difference with its 95% interval (10,000 resamples of worlds):
+
+| Detector | Luo 2020 | Hydraulic rig | VitalDB | Mean difference |
+|---|---|---|---|---|
+| B3 PCA | 0.457 → 0.460 (+0.003 [-0.120, +0.163]) | 0.679 → 0.757 (+0.078 [-0.031, +0.184]) | 0.429 → 0.436 (+0.007 [-0.062, +0.114]) | **+0.029** (passes) |
+| B4 regression | 0.571 → 0.434 (-0.137 [-0.190, +0.085]) | 0.792 → 0.766 (-0.026 [-0.049, +0.017]) | 0.429 → 0.401 (-0.027 [-0.156, +0.070]) | **-0.064** (fails (b)) |
+| B5 autoencoder | 0.286 → 0.310 (+0.024 [-0.002, +0.081]) | 0.485 → 0.611 (+0.126 [+0.085, +0.175]) | – | **+0.075** (passes) |
+| B6 GDN | 0.215 → 0.257 (+0.042 [-0.092, +0.124]) | 0.188 → 0.227 (+0.039 [+0.013, +0.076]) | – | **+0.040** (passes) |
+| VOUCH-3, its own relations (E1R-2) | 0.714 | 0.795 | 0.509 | |
+
+False blame / net right at each arm's own operating point (VOUCH around it: at the promised limit, with the 95% interval of its false blame):
+
+| Detector, data | Alone, its own threshold | Alone, world-wise limit (E1R) | VOUCH around it, promised limit |
+|---|---|---|---|
+| B3, Luo 2020 | 0.100 / 0.448 | 0.070 / 0.331 | 0.053 [0.011, 0.110] / 0.331 |
+| B3, Hydraulic rig | 0.000 / 0.466 | 0.106 / 0.653 | 0.033 [0.000, 0.094] / 0.642 |
+| B3, VitalDB | 0.010 / 0.219 | 0.124 / 0.465 | 0.124 [0.064, 0.193] / 0.467 |
+| B4, Luo 2020 | 0.079 / 0.505 | 0.070 / 0.392 | 0.063 [0.020, 0.121] / 0.379 |
+| B4, Hydraulic rig | 0.011 / 0.752 | 0.083 / 0.785 | 0.006 [0.000, 0.017] / 0.688 |
+| B4, VitalDB | 0.094 / 0.434 | 0.149 / 0.466 | 0.124 [0.064, 0.188] / 0.446 |
+| B5, Luo 2020 | 0.163 / 0.307 | 0.075 / 0.224 | 0.074 [0.014, 0.153] / 0.285 |
+| B5, Hydraulic rig | 0.083 / 0.465 | 0.078 / 0.454 | 0.028 [0.000, 0.083] / 0.564 |
+| B6, Luo 2020 | 0.075 / 0.188 | 0.075 / 0.189 | 0.064 [0.000, 0.148] / 0.132 |
+| B6, Hydraulic rig | 0.078 / 0.206 | 0.111 / 0.189 | 0.000 [0.000, 0.000] / 0.129 |
+
+**Pass line met? Yes: 3 of 4 detectors** (B3, B5, B6; B4 fails (b), -0.064). The forecast held for the verdict, for (a) and for B3, B5 and B6 (B3 +0.029, B5 +0.075, B6 +0.040, inside +0.02 to +0.08); B4 fell below the range it gave (-0.04 to +0.03).
+
+- [FLAG] **On VitalDB, false blame at the promised limit is above the promise** for VOUCH around B3 and B4 (0.124 and 0.124, intervals [0.064, 0.193] and [0.064, 0.188]). Rule (a) holds only because the intervals reach below 0.10. The detectors alone with E1R's world-wise limit are as high or higher (0.124, 0.149); VOUCH-3 with its own relations kept 0.089 there in E1R-2.
+- [FLAG] **Around the strongest detector the steps cost.** VOUCH around B4 loses on all three sets (Luo -0.137 [-0.190, +0.085], rig -0.026, VitalDB -0.027); on development data it gained +0.061, its intervals crossing 0 on three of four sets. Every one of these intervals reaches above 0 too, so the loss itself is not sure either.
+- **The gains are mostly smaller than on development data (B5's is a little larger), and only two are sure:** B5 on the rig +0.126 [+0.085, +0.175] and B6 on the rig +0.039 [+0.013, +0.076]; every other interval reaches below 0.
+- **VOUCH-3 with its own relations names more than any wrapped detector on all three sets** (0.714, 0.795, 0.509; the best wrapped ones 0.460, 0.766, 0.436).
+- **What it means for the paper:** on data that chose nothing, VOUCH's steps help the weaker detectors (B3, B5, B6) and not the strongest (B4). The fallback claim of §9.4 holds in 3 of 4 detectors, with most intervals crossing 0; the paper reports E3 and E3R side by side.
+
+**Errors found:**
+
+| # | What | Found by | Fixed? |
+|---|---|---|---|
+| 1 | The first Luo run of B5 and B6 with three workers would have run out of memory (1.8 GB free while they loaded, with the rig's two still running) | watching memory | stopped before any fold was written; run again with two workers after the rig (its log kept as `logs/e3r/stopped_luo_learned_memory.log`) |
+| 2 | `e3r.txt` carried E3's header line | reading the result | yes, after the run; scored again, the numbers are identical |
+
+**Next:** stop for review with Pushkar (one stage per go). E8 next, once its move to the new sets is written down.
+
 ### E4. When does the promise hold?
 
 - **Do.** (a) Use 5, 10, 20, ... training worlds. (b) Change the kind of newness: new person, new activity, new plant fault, new plant mode, new alarm record. (c) One fit against every fit.
@@ -2005,6 +2054,7 @@ D:\ijcai\
 | 2026-12-27 | E3: written down | none | this commit | none | Detectors, arms, fits, pass line and forecast, before any E3 run (§10, E3) |
 | 2026-12-27 | E3 | `e3.py <dsads, realdisp, vtac, plant> <linear, learned>` (linear on GitHub runs 52028799749, 52028810399, 52028821093, except DSADS fold 0 and VTaC); `e3_test.py` | 22441c4 (written before), 6c2f619, 5cdfce5 | DSADS, REALDISP, VTaC, multi-mode TEP (development) | **Pass, 4 of 4**: false blame within the promise everywhere; at equal false blame B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 |
 | 2026-12-27 | E3R: written down | none | this commit | none | E3's test on Luo 2020, the hydraulic rig and VitalDB (third use, Pushkar's request), before any of them is read for it (§10, E3R) |
+| 2026-12-27 | E3R | `e3.py <hydraulic, vitaldb, luo> <linear, learned>` (Luo's learned run again with two workers, error 1); `e3_test.py --locked` | c3dcc83 (tag e3r) | Luo 2020, hydraulic rig, VitalDB (locked round-2 sets, third use) | **Pass, 3 of 4**: B3 +0.029, B5 +0.075, B6 +0.040, B4 -0.064 (fails); false blame at the limit within the promise by the rule, VitalDB 0.124 around B3 and B4 |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2069,6 +2119,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-27 | E3: B4 in place of the old critic; B5 and B6 with group fits | Claude, written down before the run (§10, E3) |
 | 2026-12-27 | E3 passes (4 of 4): the paper may say that VOUCH's steps carry over to other detectors, on development data; nothing is changed | result (§10, E3) |
 | 2026-12-27 | E3 on the three locked round-2 sets (E3R), a third use of them | Pushkar |
+| 2026-12-27 | E3R passes (3 of 4; B4 fails): the steps carry over to the weaker detectors on untouched data, not to the strongest; nothing is changed | result (§10, E3R) |
 
 ## Appendix C. Sources
 

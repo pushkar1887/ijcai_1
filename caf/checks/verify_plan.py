@@ -537,6 +537,56 @@ for c in ("22441c4", "6c2f619", "5cdfce5"):
 for x in ("52028799749", "52028810399", "52028821093"):
     check(f"E3 GitHub run {x} in the card and 17", plan.count(x) >= 2)
 
+# E3R (E3 on the locked round-2 sets): rebuilt from caf/results/e3/e3r.txt
+e3rt = (R / "e3" / "e3r.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+E3RS = {m[1]: m[2] for m in re.finditer(r"== (Luo 2020|hydraulic rig|VitalDB): .*?==\n(.*?)(?=\n\n)", e3rt, re.S)}
+check("E3R three datasets", set(E3RS) == {"Luo 2020", "hydraulic rig", "VitalDB"})
+E3RSETS = [("Luo 2020", "Luo 2020"), ("hydraulic rig", "Hydraulic rig"), ("VitalDB", "VitalDB")]
+Q = {}
+for nm, _ in E3RSETS:
+    for d, _ in E3DETS:
+        arms = {}
+        for arm, k in (("alone, its own threshold", "own"), ("alone, world-wise limit", "lim"), ("VOUCH around it", "vouch")):
+            m = re.search(rf"  {re.escape(d)}\s+{re.escape(arm)}\s+(\S+) \[(\S+), (\S+)\]\s+(\S+)\s+\| (\S+)", E3RS[nm])
+            if m:
+                arms[k] = m.groups()
+        if arms:
+            dd = re.search(rf"  {re.escape(d)}\s+VOUCH around it\s+[^\n]+\n\s+VOUCH around it minus alone, at equal false blame: (\S+) \[(\S+), (\S+)\]", E3RS[nm])
+            Q[d, nm] = dict(arms=arms, diff=dd.groups())
+check("E3R runs: B3, B4 on three sets, B5, B6 on two (no VitalDB)", len(Q) == 10 and ("B5 autoencoder", "VitalDB") not in Q)
+QP = {m[1]: m.groups() for m in re.finditer(r"  (B\d \S+)\s+\(a\) false blame at the promised limit within the promise: (yes|NO) \([^)]*\); \(b\) mean gain at equal false blame (\S+) -> (yes|NO)", e3rt)}
+check("E3R verdict: 3 of 4, B4 fails (b)", "E3R: 3 of 4 detectors pass (needs 3) -> PASS" in e3rt and QP["B4 regression"][3] == "NO"
+      and all(QP[d][1] == "yes" for d in QP) and all(QP[d][3] == "yes" for d in QP if d != "B4 regression"))
+has("E3R card verdict", "**Pass line met? Yes: 3 of 4 detectors** (B3, B5, B6; B4 fails (b), " + QP["B4 regression"][2] + ")")
+for d, _ in E3DETS:
+    cells = []
+    for nm, _ in E3RSETS:
+        r = Q.get((d, nm))
+        cells.append("–" if r is None else f"{r['arms']['lim'][4]} → {r['arms']['vouch'][4]} ({r['diff'][0]} [{r['diff'][1]}, {r['diff'][2]}])")
+    ok_ = QP[d][1] == "yes" and QP[d][3] == "yes"
+    has(f"E3R table 1, {d}", f"| {d} | " + " | ".join(cells) + f" | **{QP[d][2]}** ({'passes' if ok_ else 'fails (b)'}) |")
+    ds = [nm for nm, _ in E3RSETS if (d, nm) in Q]
+    check(f"E3R {d}: mean gain = mean of the set differences", abs(np.mean([float(Q[d, nm]["diff"][0]) for nm in ds]) - float(QP[d][2])) <= 0.0015)
+    check(f"E3R {d}: (a) by the written rule", all(float(Q[d, nm]["arms"]["vouch"][1]) <= 0.10 for nm in ds))
+    for nm, lab in E3RSETS:
+        r = Q.get((d, nm))
+        if r:
+            o, l_, v = r["arms"]["own"], r["arms"]["lim"], r["arms"]["vouch"]
+            has(f"E3R table 2, {d}, {nm}", f"| {d.split()[0]}, {lab} | {o[0]} / {o[3]} | {l_[0]} / {l_[3]} | {v[0]} [{v[1]}, {v[2]}] / {v[3]} |")
+v3r = [re.search(r"VOUCH-3 \(its own relations.*?\|\s+(\d\.\d+)", E3RS[nm])[1] for nm, _ in E3RSETS]
+has("E3R VOUCH-3 row", "| VOUCH-3, its own relations (E1R-2) | " + " | ".join(v3r) + " | |")
+check("E3R VOUCH-3 row equals E1R-2's net right", [float(x) for x in v3r] == [float(NR2[d]["VOUCH"]) for d in ("luo", "hydraulic", "vitaldb")], str(v3r))
+qv = lambda d, nm, k, i: Q[d, nm]["arms"][k][i]                            # noqa: E731
+check("E3R VitalDB above the promise in point estimate", float(qv("B3 PCA", "VitalDB", "vouch", 0)) > 0.10 and float(qv("B4 regression", "VitalDB", "vouch", 0)) > 0.10)
+has("E3R card VitalDB flag", f"for VOUCH around B3 and B4 ({qv('B3 PCA', 'VitalDB', 'vouch', 0)} and {qv('B4 regression', 'VitalDB', 'vouch', 0)}, intervals "
+    f"[{qv('B3 PCA', 'VitalDB', 'vouch', 1)}, {qv('B3 PCA', 'VitalDB', 'vouch', 2)}] and [{qv('B4 regression', 'VitalDB', 'vouch', 1)}, {qv('B4 regression', 'VitalDB', 'vouch', 2)}])")
+sure = sorted((d.split()[0], nm) for (d, nm), r in Q.items() if float(r["diff"][1]) > 0)
+check("E3R: only B5 and B6 on the rig have intervals above 0", sure == [("B5", "hydraulic rig"), ("B6", "hydraulic rig")], str(sure))
+check("E3R: VOUCH-3 ahead of every wrapped detector", all(float(v3r[i]) > max(float(Q[d, nm]["arms"]["vouch"][4]) for d, _ in E3DETS if (d, nm) in Q) for i, (nm, _) in enumerate(E3RSETS)))
+gr = f"B3 {QP['B3 PCA'][2]}, B5 {QP['B5 autoencoder'][2]}, B6 {QP['B6 GDN'][2]}"
+check("E3R gains in the card, 0.3 and 17", plan.count(gr) >= 3, gr)
+check("E3R tag e3r at the commit in the card", plan.count("c3dcc83") >= 2 and "e3r" in [t_.strip() for t_ in __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--points-at", "c3dcc83"], capture_output=True, text=True).stdout.splitlines()])
+
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt
 dv = (R / "dev2" / "dev2.txt").read_text(encoding="utf-8")
 DV = {}

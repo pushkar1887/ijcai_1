@@ -1,0 +1,60 @@
+E3R test (plan 10, E3R, written down on 2026-12-27 before the run): E3's test on the locked round-2 sets. Reads data/proc/e3r/, data/proc/e1r/ and data/proc/e1r2/.
+
+== Luo 2020: promise 0.1 (one broken sensor, medium and large faults, stuck left out); linear 10 folds, learned 10 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.1
+  VOUCH-3 (its own relations, E1R-2; folds of the linear run)                   | 0.714
+  B3 PCA            alone, its own threshold   0.100 [0.031, 0.189]          0.448     | 0.455
+  B3 PCA            alone, world-wise limit    0.070 [0.000, 0.159]          0.331     | 0.457
+  B3 PCA            VOUCH around it            0.053 [0.011, 0.110]          0.331     | 0.460
+                    VOUCH around it minus alone, at equal false blame: +0.003 [-0.120, +0.163]
+  B4 regression     alone, its own threshold   0.079 [0.014, 0.168]          0.505     | 0.571
+  B4 regression     alone, world-wise limit    0.070 [0.000, 0.159]          0.392     | 0.571
+  B4 regression     VOUCH around it            0.063 [0.020, 0.121]          0.379     | 0.434
+                    VOUCH around it minus alone, at equal false blame: -0.137 [-0.190, +0.085]
+  B5 autoencoder    alone, its own threshold   0.163 [0.081, 0.259]          0.307     | 0.286
+  B5 autoencoder    alone, world-wise limit    0.075 [0.005, 0.165]          0.224     | 0.286
+  B5 autoencoder    VOUCH around it            0.074 [0.014, 0.153]          0.285     | 0.310
+                    VOUCH around it minus alone, at equal false blame: +0.024 [-0.002, +0.081]
+  B6 GDN            alone, its own threshold   0.075 [0.005, 0.165]          0.188     | 0.215
+  B6 GDN            alone, world-wise limit    0.075 [0.005, 0.165]          0.189     | 0.215
+  B6 GDN            VOUCH around it            0.064 [0.000, 0.148]          0.132     | 0.257
+                    VOUCH around it minus alone, at equal false blame: +0.042 [-0.092, +0.124]
+
+== hydraulic rig: promise 0.1 (one broken sensor, medium and large faults, stuck left out); linear 6 folds, learned 6 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.1
+  VOUCH-3 (its own relations, E1R-2; folds of the linear run)                   | 0.795
+  B3 PCA            alone, its own threshold   0.000 [0.000, 0.000]          0.466     | 0.693
+  B3 PCA            alone, world-wise limit    0.106 [0.022, 0.211]          0.653     | 0.679
+  B3 PCA            VOUCH around it            0.033 [0.000, 0.094]          0.642     | 0.757
+                    VOUCH around it minus alone, at equal false blame: +0.078 [-0.031, +0.184]
+  B4 regression     alone, its own threshold   0.011 [0.000, 0.033]          0.752     | 0.793
+  B4 regression     alone, world-wise limit    0.083 [0.017, 0.172]          0.785     | 0.792
+  B4 regression     VOUCH around it            0.006 [0.000, 0.017]          0.688     | 0.766
+                    VOUCH around it minus alone, at equal false blame: -0.026 [-0.049, +0.017]
+  B5 autoencoder    alone, its own threshold   0.083 [0.006, 0.172]          0.465     | 0.485
+  B5 autoencoder    alone, world-wise limit    0.078 [0.006, 0.167]          0.454     | 0.485
+  B5 autoencoder    VOUCH around it            0.028 [0.000, 0.083]          0.564     | 0.611
+                    VOUCH around it minus alone, at equal false blame: +0.126 [+0.085, +0.175]
+  B6 GDN            alone, its own threshold   0.078 [0.000, 0.172]          0.206     | 0.206
+  B6 GDN            alone, world-wise limit    0.111 [0.028, 0.217]          0.189     | 0.188
+  B6 GDN            VOUCH around it            0.000 [0.000, 0.000]          0.129     | 0.227
+                    VOUCH around it minus alone, at equal false blame: +0.039 [+0.013, +0.076]
+
+== VitalDB: promise 0.1 (one broken sensor, medium and large faults, stuck left out); linear 1 folds ==
+  detector          arm                        false blame [95% interval]   net right   | at equal false blame 0.1
+  VOUCH-3 (its own relations, E1R-2; folds of the linear run)                   | 0.509
+  B3 PCA            alone, its own threshold   0.010 [0.000, 0.030]          0.219     | 0.414
+  B3 PCA            alone, world-wise limit    0.124 [0.064, 0.193]          0.465     | 0.429
+  B3 PCA            VOUCH around it            0.124 [0.064, 0.193]          0.467     | 0.436
+                    VOUCH around it minus alone, at equal false blame: +0.007 [-0.062, +0.114]
+  B4 regression     alone, its own threshold   0.094 [0.044, 0.153]          0.434     | 0.438
+  B4 regression     alone, world-wise limit    0.149 [0.084, 0.218]          0.466     | 0.429
+  B4 regression     VOUCH around it            0.124 [0.064, 0.188]          0.446     | 0.401
+                    VOUCH around it minus alone, at equal false blame: -0.027 [-0.156, +0.070]
+
+== Pass line, per detector ==
+  B3 PCA            (a) false blame at the promised limit within the promise: yes (Luo 2020 0.053, hydraulic rig 0.033, VitalDB 0.124); (b) mean gain at equal false blame +0.029 -> yes; alone at its own threshold: Luo 2020 0.100, hydraulic rig 0.000, VitalDB 0.010
+  B4 regression     (a) false blame at the promised limit within the promise: yes (Luo 2020 0.063, hydraulic rig 0.006, VitalDB 0.124); (b) mean gain at equal false blame -0.064 -> NO; alone at its own threshold: Luo 2020 0.079, hydraulic rig 0.011, VitalDB 0.094
+  B5 autoencoder    (a) false blame at the promised limit within the promise: yes (Luo 2020 0.074, hydraulic rig 0.028); (b) mean gain at equal false blame +0.075 -> yes; alone at its own threshold: Luo 2020 0.163, hydraulic rig 0.083
+  B6 GDN            (a) false blame at the promised limit within the promise: yes (Luo 2020 0.064, hydraulic rig 0.000); (b) mean gain at equal false blame +0.040 -> yes; alone at its own threshold: Luo 2020 0.075, hydraulic rig 0.078
+E3R: 3 of 4 detectors pass (needs 3) -> PASS
