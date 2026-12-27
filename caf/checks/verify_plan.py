@@ -585,6 +585,22 @@ check("E3R: only B5 and B6 on the rig have intervals above 0", sure == [("B5", "
 check("E3R: VOUCH-3 ahead of every wrapped detector", all(float(v3r[i]) > max(float(Q[d, nm]["arms"]["vouch"][4]) for d, _ in E3DETS if (d, nm) in Q) for i, (nm, _) in enumerate(E3RSETS)))
 gr = f"B3 {QP['B3 PCA'][2]}, B5 {QP['B5 autoencoder'][2]}, B6 {QP['B6 GDN'][2]}"
 check("E3R gains in the card, 0.3 and 17", plan.count(gr) >= 3, gr)
+e8rt = (R / "e8" / "e8r.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+e8r0 = (ROOT / "data" / "proc" / "e8r" / "bad_nan_heads" / "e8r_first.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+F8 = {m[1]: m.groups() for m in re.finditer(r"FIELD (\w+): W8 minus W1 while broken (\S+) points \[(\S+), (\S+)\], one-sided p (\S+) -> (PASS|no pass); without faults (\S+) \[(\S+), (\S+)\]", e8rt)}
+L8 = {m[1]: m[2] for m in re.finditer(r"  (\w+): \d+ worlds, trust wrongly taken from healthy sensors (\S+) \(promise", e8rt)}
+check("E8R three fields pass, side conditions met", set(F8) == {"wearables", "icu", "plant"} and all(v[5] == "PASS" for v in F8.values())
+      and "E8R main test: PASS (3 of 3 fields; side conditions met)" in e8rt and all(float(v[6]) >= -0.5 for v in F8.values()) and all(float(x) <= 0.10 for x in L8.values()))
+check("E8R first scoring: 2 of 3, every ICU rule the same", "E8R main test: PASS (2 of 3 fields" in e8r0
+      and len({ln.split()[-6] for ln in e8r0.split("== icu ==")[1].split("FIELD")[0].splitlines() if ln.startswith("    W")}) == 1)
+for f, d, lab in (("wearables", "luo", "Wearables: Luo 2020, walking surface"), ("plant", "hydraulic", "Plant: hydraulic rig, valve condition"), ("icu", "vitaldb", "ICU: VitalDB, ventricular rhythm")):
+    x = F8[f]
+    has(f"E8R row {f}", f"| {x[1]} [{x[2]}, {x[3]}] | {x[6]} [{x[7]}, {x[8]}] | {L8[d]} |")
+has("E8R in 0.3", f"W8 minus W1 while broken {F8['wearables'][1]} (Luo), {F8['plant'][1]} (rig), {F8['icu'][1]} (VitalDB) points")
+check("E8R the rig's rerun identical (kept files)", all((ROOT / "data" / "proc" / "e8r" / "bad_nan_heads" / f"hydraulic_{k}.pkl").exists() for k in range(6)))
+has("15 row 29", "| 29 | A code test that passed without testing anything: E8's ICU classifiers saw only zeros")
+for t_ in ("e8r", "e8r-2"):
+    check(f"tag {t_} exists", __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--list", t_], capture_output=True, text=True).stdout.strip() == t_)
 check("E3R tag e3r at the commit in the card", plan.count("c3dcc83") >= 2 and "e3r" in [t_.strip() for t_ in __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--points-at", "c3dcc83"], capture_output=True, text=True).stdout.splitlines()])
 
 # Round 2 development numbers in 5.10, rebuilt from caf/results/dev2/dev2.txt

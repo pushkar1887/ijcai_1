@@ -84,7 +84,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E2 diagnosis (26 Dec, Pushkar's go) | Of five expected causes only H5 holds, for another reason: LBNL's promised limit is infinite (8 training worlds, T1 needs 9). HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3's numbers barely see a saturated gyroscope, which B5 catches in the raw waveform (§10, E2) |
 | E3 (27 Dec, Pushkar's go) | **Pass, 4 of 4.** VOUCH's steps 2 to 5 around B3, B4, B5 and B6 keep false blame within the promise and raise net right at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). [FLAG] Development data, on which the steps were chosen (§10, E3) |
 | E3R (27 Dec, Pushkar's request) | **Pass, 3 of 4** on the locked round-2 sets (third use): B3 +0.029, B5 +0.075, B6 +0.040; B4 fails (-0.064). [FLAG] VitalDB's false blame at the limit 0.124 around B3 and B4 (§10, E3R) |
-| E8 and E8R (27 Dec, Pushkar's go) | E8 with VOUCH-3 on its own sets (development data), and E8R on the locked round-2 sets (fourth use) with tasks chosen from documentation and training labels; written down before either runs (§10, E8, E8R) |
+| E8 and E8R (27 Dec, Pushkar's go) | **E8R passes, 3 of 3 fields** on the locked round-2 sets (fourth use): W8 minus W1 while broken +9.3 (Luo), +12.4 (rig), +3.7 (VitalDB) points, side conditions met. [FLAG] The ICU number comes after a bug fix found on the first scoring (§10, E8R). E8 on its own sets: see §10, E8 |
 | Next | E8 and E8R, then stop for review with Pushkar |
 
 ---
@@ -1767,6 +1767,36 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 - **Code:** `caf/exp/e8.py <luo|hydraulic|vitaldb>`, `caf/exp/e8_test.py --locked` (→ `caf/results/e8/e8r.txt`); the tag `e8r` before any of the sets is read for it; the runner refuses to start if `caf/` differs from it. No trial run on these sets: the new code is tested on made-up data, and the Luo part also on DSADS in folds of two people.
 - **Forecast (Claude, written before the run):** wearables pass (+3 to +10 points while broken); the plant passes (+2 to +8); the ICU does not (0 to +4); side conditions met on wearables and the plant, at risk in the ICU. E8R passes two fields; the side conditions decide it.
 
+**Run card E8R** (2026-12-27)
+
+- **Commits and commands:** tasks and code written down at 0be5d76 and 3993c32, tag `e8r` before any of the sets was read for E8R; `caf/exp/e8.py <vitaldb|luo|hydraulic>`, all here (classifiers and VOUCH-3 on this machine; the learned parts are the small per-sensor classifiers of E8), then `caf/exp/e8_test.py --locked` (→ `caf/results/e8/e8r.txt`). After error 1 below: tag `e8r-2` at 056414d, VitalDB and the rig run again (the rig's 6 folds came back identical to the first run, bit for bit; Luo was not run again, since its features are cleaned of missing values by `feats()` before anything else).
+- **Seeds:** classifiers k (wearables), 0 (plant, ICU); W6's faults 31, 43; resamples 0. **Time:** VitalDB 22 s (again 12 s), Luo 2,291 s, the rig 404 s (again 316 s).
+- **Warnings (rule 20):** only E1R's known one for missing ICU channels.
+
+Task score while a sensor is broken (medium and large faults, one and two broken), W8 (trust weights) minus W1 (equal weights) in points, 95% interval from 10,000 resamples of worlds:
+
+| Field | W8 minus W1 while broken | W8 minus W1 without faults | Trust wrongly taken (promise 0.10) | Others while broken: W7 removal / W6 trained with faults / W6+W8 / W9 knowing the broken sensor |
+|---|---|---|---|---|
+| Wearables: Luo 2020, walking surface (30 worlds) | +9.3 [+8.2, +10.5] | +0.2 [-0.1, +0.6] | 0.058 | +9.5 / +10.1 / +10.7 / +10.8 |
+| Plant: hydraulic rig, valve condition (36 worlds) | +12.4 [+7.5, +17.9] | -0.1 [-0.3, +0.1] | 0.031 | +13.5 / +8.4 / +12.5 / +15.5 |
+| ICU: VitalDB, ventricular rhythm (101 worlds) | +3.7 [+1.4, +6.1] | +0.4 [-3.2, +4.0] | 0.089 | +4.5 / +3.9 / +6.2 / +4.5 |
+
+**Pass line met? Yes: 3 of 3 fields, side conditions met; one-sided p of E8R = 0.0001.** The forecast held for wearables and the side conditions, underestimated the plant (it said +2 to +8) and was wrong about the ICU, which passes.
+
+- [FLAG] **The ICU result comes from a fix made after the first scoring.** The first scoring (2 of 3 fields, still a pass) had every rule give the same ICU score: E8's classifiers had seen only zeros there (error 1). The bug was found on that sign and diagnosed and fixed on CinC (development data) only; the fix changes nothing where no feature is missing (a test, and the rig's identical rerun). Both scorings are kept (`data/proc/e8r/bad_nan_heads/`); the paper reports the corrected one and says so.
+- [FLAG] **Fourth use of these sets**, at Pushkar's request; the tasks were chosen from documentation and training labels only.
+- **Trust weights do about as well as removing the blamed sensor** (W7), which uses the same VOUCH-3 scores, and less than training the classifiers with broken inputs and trust together (W6+W8) on wearables and in the ICU. Knowing the broken sensor (W9) bounds only what weighting fixed classifiers can gain: W6+W8 also retrains the classifiers and goes past it in the ICU.
+- **No cost without faults:** within 0.5 points everywhere; trust wrongly taken from healthy sensors stays within the promise in all three fields.
+- The ICU has one decision per event, so its "after recovery" phase is empty.
+
+**Errors found:**
+
+| # | What | Found by | Fixed? |
+|---|---|---|---|
+| 1 | E8's classifiers standardised each feature with the plain mean and SD. Every ICU feature column has a missing value somewhere (a channel absent from an alarm), so its mean was NaN and every standardised input became 0: the ICU classifiers learned nothing and every rule gave the same answer (in E8 on VTaC too; on CinC all 32 columns) | all E8R rules giving the same ICU score; then CinC (development) | yes (056414d): a column with a missing value uses the values it has; a column without one is computed exactly as before. VitalDB and VTaC run again; the rig run again and identical; the first files kept apart |
+
+**Next:** E8's own run (multi-mode TEP on GitHub), then stop for review with Pushkar.
+
 ---
 
 ## 11. Paper outline
@@ -2006,6 +2036,7 @@ D:\ijcai\
 | 26 | Two GitHub runs of the same code disagreed: the copy check's float32 search lets the CPU's BLAS kernel settle near ties, so VOUCH-3's numbers on wearables depend on the machine (round 4, report 4; found because every diagnosis fold is checked against the sweep it repeats, §5.13) | Every run that repeats another is checked bit for bit, across machines too; a float32 step that picks a best match settles near ties exactly, or the machine is stated |
 | 27 | Code that only the fresh run executes met two things it had never seen (E2): a file name that the archive spells differently (a crash), and float32 moments with inputs that never move, where a floor of 1e-300 is 0, so the partner selection divided by zero and changed half of LBNL's relations. Found by the crash and by RuntimeWarnings in the log (rule 20), before any E2 number was read | Floors are written for the number type they meet; a fix of shared code is shown bit-identical wherever the old code did not fail, and every saved log is searched for the failure, so no earlier number changes unseen |
 | 28 | A test whose promise its own design cannot reach: E2's LBNL leaves 8 training worlds per fold, and the limit of T1 at 0.10 needs 9, so the promised limit was infinite for every method; written down and run without checking the number of worlds against the promise (found in the E2 diagnosis) | When a test is written down, every fold's number of worlds is checked against its promise (K ≥ 1/α - 1), or the promise is changed before the run |
+| 29 | A code test that passed without testing anything: E8's ICU classifiers saw only zeros (the mean of a column with any missing value is NaN), so every rule gave the same answer, and the code test of 2026-12-22 printed no table that would show it. Found only when all E8R rules agreed | A code test also checks that the rules it compares can differ (here: different predictions), and missing values are handled by every standardisation |
 
 ---
 
@@ -2072,6 +2103,7 @@ D:\ijcai\
 | 2026-12-27 | E3R: written down | none | this commit | none | E3's test on Luo 2020, the hydraulic rig and VitalDB (third use, Pushkar's request), before any of them is read for it (§10, E3R) |
 | 2026-12-27 | E3R | `e3.py <hydraulic, vitaldb, luo> <linear, learned>` (Luo's learned run again with two workers, error 1); `e3_test.py --locked` | c3dcc83 (tag e3r) | Luo 2020, hydraulic rig, VitalDB (locked round-2 sets, third use) | **Pass, 3 of 4**: B3 +0.029, B5 +0.075, B6 +0.040, B4 -0.064 (fails); false blame at the limit within the promise by the rule, VitalDB 0.124 around B3 and B4 |
 | 2026-12-27 | E8 and E8R: written down | none | this commit | none | E8 with VOUCH-3 on E1's sets; E8R's tasks on Luo (surface), the rig (valve) and VitalDB (ventricular rhythm), before any E8 run (§10, E8, E8R) |
+| 2026-12-27 | E8R | `e8.py <vitaldb, luo, hydraulic>`; after the fix of error 1 VitalDB and the rig again; `e8_test.py --locked` | 3993c32 (tag e8r), 056414d (tag e8r-2) | Luo 2020, hydraulic rig, VitalDB (locked, fourth use) | **Pass, 3 of 3**: W8 minus W1 while broken +9.3, +12.4, +3.7 points; first scoring before the fix 2 of 3 (ICU degenerate) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2139,6 +2171,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-27 | E3R passes (3 of 4; B4 fails): the steps carry over to the weaker detectors on untouched data, not to the strongest; nothing is changed | result (§10, E3R) |
 | 2026-12-27 | E8 runs both on its own sets (development) and on the locked round-2 sets (E8R, a fourth use) | Pushkar |
 | 2026-12-27 | E8R tasks: Luo walking surface, the rig's valve condition, VitalDB ventricular rhythm | Claude, written down before the run (§10, E8R) |
+| 2026-12-27 | E8R passes, 3 of 3 fields, after the fix of the ICU classifiers' inputs (a bug, so fixed and run again by the house rule; both scorings kept) | result (§10, E8R) |
 
 ## Appendix C. Sources
 
