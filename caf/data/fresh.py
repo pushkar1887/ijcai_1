@@ -25,10 +25,19 @@ class Closed(RuntimeError):
     pass
 
 
+_FROZEN = set()                                                             # tags already found: a tag that exists stays (one git call per tag)
+
+
 def frozen(tag="freeze-1"):
-    """True once the git tag exists. freeze-1: the first fresh sets (plan 7.4); freeze-2: VOUCH-2 and the round-2 fresh sets (plan 7.5)."""
+    """True once the git tag exists. freeze-1: the first fresh sets (plan 7.4); freeze-2: VOUCH-2 and the round-2 fresh sets (plan 7.5).
+    A found tag is remembered: the loaders ask once per file, and on Windows each git call costs about 60 ms (9,120 DSADS files: 9 minutes)."""
+    if tag in _FROZEN:
+        return True
     r = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", tag], capture_output=True, text=True)
-    return r.returncode == 0 and r.stdout.strip() == tag
+    ok = r.returncode == 0 and r.stdout.strip() == tag
+    if ok:
+        _FROZEN.add(tag)
+    return ok
 
 
 def allowed(data, name):

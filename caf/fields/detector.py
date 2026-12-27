@@ -119,13 +119,12 @@ class DetectorField:
         return self.rec.score(self.base, model["m"], b)
 
     def _errors(self, model, b):
-        ok = b["ok"][..., None]
         if self.learned:
             x = self.per_signal(model, b)[..., self.cols]
-            return np.where(ok, x, np.nan)
-        m = model["m"]
-        z = np.nan_to_num((self.base.flat(b) - m["mu"]) / m["sd"])
-        return np.where(ok, z @ model["R"], np.nan)
+        else:
+            m = model["m"]
+            x = np.nan_to_num((self.base.flat(b) - m["mu"]) / m["sd"]) @ model["R"]       # missing readings 0, as the detector itself
+        return np.where(b["ok"][..., None], x, np.nan) if "ok" in b else x            # ICU batches judge every alarm window
 
     def errors(self, model, b):
         if self._mb is not b:                                               # the same batch under the fits of one model: compute once
