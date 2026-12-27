@@ -7,7 +7,10 @@ not above the promise beyond its 95% interval (10,000 resamples of worlds) in an
 to the promise, its net right minus the detector's alone, averaged over the detector's datasets (each the same weight), is at least -0.020.
 E3 passes if (a) and (b) hold for at least 3 of the 4 detectors.
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e3_test.py      -> caf/results/e3/e3.txt
+--locked: E3R (written down on 2026-12-27 before the run): the same test on the three locked round-2 sets (Luo 2020, the hydraulic rig,
+VitalDB; data/proc/e3r/), every fold checked against E1R's cases (data/proc/e1r/); VOUCH-3 for scale from E1R-2 (data/proc/e1r2/).
+
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e3_test.py [--locked]     -> caf/results/e3/e3.txt (e3r.txt)
 """
 import pickle
 import sys
@@ -20,12 +23,21 @@ import numpy as np  # noqa: E402
 from caf import bench  # noqa: E402
 import e1_test as t  # noqa: E402
 
-KEEP, DEV, OUT, B = ROOT / "data" / "proc" / "e3", ROOT / "data" / "proc" / "dev2", ROOT / "caf" / "results" / "e3" / "e3.txt", 10000
-E1DIR = ROOT / "data" / "proc" / "e1"
-SETS = ("dsads", "realdisp", "vtac", "plant")
-NAME = {"dsads": "DSADS", "realdisp": "REALDISP", "vtac": "VTaC", "plant": "multi-mode TEP"}
+LOCKED = "--locked" in sys.argv[1:]
+B = 10000
+if LOCKED:                                                                  # E3R: the locked round-2 sets, E1R's cases, VOUCH-3 of E1R-2
+    KEEP, DEV, E1DIR = ROOT / "data" / "proc" / "e3r", ROOT / "data" / "proc" / "e1r2", ROOT / "data" / "proc" / "e1r"
+    OUT, CTX = ROOT / "caf" / "results" / "e3" / "e3r.txt", (("vouch", "VOUCH"), "VOUCH-3 (its own relations, E1R-2")
+    SETS = ("luo", "hydraulic", "vitaldb")
+else:
+    KEEP, DEV, E1DIR = ROOT / "data" / "proc" / "e3", ROOT / "data" / "proc" / "dev2", ROOT / "data" / "proc" / "e1"
+    OUT, CTX = ROOT / "caf" / "results" / "e3" / "e3.txt", (("r4a", "R4A copy"), "VOUCH-3 (its own relations, sweep r4a")
+    SETS = ("dsads", "realdisp", "vtac", "plant")
+NAME = {"dsads": "DSADS", "realdisp": "REALDISP", "vtac": "VTaC", "plant": "multi-mode TEP", "luo": "Luo 2020", "hydraulic": "hydraulic rig",
+        "vitaldb": "VitalDB"}
+SPLIT = {"vtac", "vitaldb"}
 DETS = {"pca": "B3 PCA", "reg": "B4 regression", "ae": "B5 autoencoder", "gdn": "B6 GDN"}
-ALPHA = t.ALPHA
+ALPHA = t.ALPHA | {"luo": 0.10, "hydraulic": 0.10, "vitaldb": 0.10}
 TOL = -0.020
 
 
@@ -42,14 +54,14 @@ def load(data, what):
 
 
 def vouch3(data, ref):
-    """VOUCH-3 with its own relations on the same cases (sweep r4a, "R4A copy"), or None."""
-    fs = [DEV / f"{data}_r4a_{n}" for n in ref["names"]]
+    """VOUCH-3 with its own relations on the same cases (development: sweep r4a, "R4A copy"; E3R: E1R-2's outcome files), or None."""
+    fs = [DEV / f"{data}_{CTX[0][0]}_{n}" for n in ref["names"]]
     if not all(p.exists() for p in fs):
         return None
     o = bench.stack([pickle.loads(p.read_bytes()) for p in fs])
     if not ((o["meta"] == ref["meta"]).all() and (o["fam"] == ref["fam"]).all()):
         return None
-    return o, ("R4A copy", "one" if data in t.SPLIT else "all")
+    return o, (CTX[0][1], "one" if data in SPLIT else "all")
 
 
 def main():
@@ -64,7 +76,7 @@ def main():
             continue
         al = ALPHA[data]
         a = bench.ALPHAS.index(al)
-        rule = "one" if data in t.SPLIT else "all"
+        rule = "one" if data in SPLIT else "all"
         folds = ", ".join(f"{w} {o['nfold']} folds" for w, o in O.items())
         L.append(f"== {NAME[data]}: promise {al} (one broken sensor, medium and large faults, stuck left out); {folds} ==")
         L.append("  detector          arm                        false blame [95% interval]   net right   | at equal false blame " + f"{al}")
@@ -73,7 +85,7 @@ def main():
         if v3 is not None:
             n_ = len(np.unique(ref["world"]))
             Wv = t.per_world(*v3, bench.select(ref))
-            L.append(f"  VOUCH-3 (its own relations, sweep r4a; folds of {'the learned run' if ref is O.get('learned') else 'the linear run'})"
+            L.append(f"  {CTX[1]}; folds of {'the learned run' if ref is O.get('learned') else 'the linear run'})"
                      f"                   | {t.at_equal(*Wv, np.arange(n_), al):.3f}")
         for d, lab in DETS.items():
             o = next((o for w, o in O.items() if f"{d} alone" in {q[0] for q in o["code"]}), None)
@@ -116,7 +128,7 @@ def main():
         L.append(f"  {lab:17s} (a) false blame at the promised limit within the promise: {'yes' if ok_a else 'NO'} ({fbv}); "
                  f"(b) mean gain at equal false blame {md:+.3f} -> {'yes' if ok_b else 'NO'}; alone at its own threshold: {fbo}")
     done = all(res[d] for d in DETS)
-    L.append(f"E3: {npass} of 4 detectors pass (needs 3) -> {'PASS' if npass >= 3 else 'NO PASS' if done else 'not complete'}")
+    L.append(f"{'E3R' if LOCKED else 'E3'}: {npass} of 4 detectors pass (needs 3) -> {'PASS' if npass >= 3 else 'NO PASS' if done else 'not complete'}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))

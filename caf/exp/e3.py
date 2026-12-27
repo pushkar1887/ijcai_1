@@ -9,8 +9,12 @@ Every fold checks that its cases are E1's (data/proc/e1/<data>_vouch_<part>_<k>.
 and, for the learned detectors, that the per-signal errors give back the detector's own score. The linear folds of DSADS, REALDISP and
 multi-mode TEP may run on GitHub (.github/workflows/dev2.yml, what = e3linear).
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e3.py <dsads|realdisp|vtac|plant> <linear|learned> [--procs 3]   -> data/proc/e3/
-Tables: caf/exp/e3_test.py -> caf/results/e3/e3.txt
+E3R (plan 10, written down on 2026-12-27; Pushkar's request): the same on the three locked round-2 test sets of plan 7.5 (Luo 2020, VitalDB,
+the hydraulic rig), with E1R's benches and cases (caf/exp/e1r.py), outcomes into data/proc/e3r/. The runner refuses to start on them unless
+the tag e3r exists and caf/ is unchanged since it; nothing runs on these sets outside that one run.
+
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e3.py <dsads|realdisp|vtac|plant|luo|vitaldb|hydraulic> <linear|learned> [--procs 3]
+Tables: caf/exp/e3_test.py [--locked] -> caf/results/e3/e3.txt (e3r.txt)
 """
 from __future__ import annotations
 
@@ -34,25 +38,49 @@ from caf.fields import detector as det  # noqa: E402
 import e1  # noqa: E402
 
 KEEP, E1DIR = ROOT / "data" / "proc" / "e3", ROOT / "data" / "proc" / "e1"
-FIELD = {"dsads": "wearables", "realdisp": "wearables", "plant": "plant", "vtac": "icu"}
+KEEP_R, E1RDIR, TAG = ROOT / "data" / "proc" / "e3r", ROOT / "data" / "proc" / "e1r", "e3r"
+FIELD = {"dsads": "wearables", "realdisp": "wearables", "plant": "plant", "vtac": "icu", "luo": "wearables", "hydraulic": "plant", "vitaldb": "icu"}
+LOCKED, SPLIT = ("luo", "vitaldb", "hydraulic"), ("vtac", "vitaldb")
 DETS = {"linear": det.LINEAR, "learned": det.LEARNED}
 
 
 def jobs(data, what):
-    if what == "learned" and data == "vtac":
+    if what == "learned" and data in SPLIT:                                 # ICU benches keep no raw samples (as in E1 and E1R)
         return []
+    if data in LOCKED:
+        import e1r
+        return [(data, what, 0, k) for k in range(e1r.FOLDS[data])]
     return [(data, what, part, k) for _, _, part, k in e1.jobs(data, "vouch")]
+
+
+def bench_of(data, part, learned):
+    if data in LOCKED:
+        import e1r
+        return e1r.get(data, learned)
+    return e1.get(data, part, learned)
+
+
+def untouched():
+    """E3R: the tag e3r exists and caf/ is unchanged since it (tracked files)."""
+    import subprocess
+    from caf.data import fresh
+    if not fresh.frozen(TAG):
+        return False
+    return subprocess.run(["git", "-C", str(ROOT), "diff", "--quiet", TAG, "--", "caf"], capture_output=True).returncode == 0
 
 
 def job(a):
     data, what, part, k = a
-    p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
+    locked = data in LOCKED
+    p = (KEEP_R if locked else KEEP) / f"{data}_{what}_{part}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), e1.get(data, part, what == "learned")
+    if locked and not untouched():
+        raise SystemExit(f"{data}: no tag {TAG}, or caf/ differs from it; the locked sets are not read")
+    t0, B = time.time(), bench_of(data, part, what == "learned")
     tr, _ = B.worlds(k)
     fd = B.field(tr)
-    split = data == "vtac"
+    split = data in SPLIT
     opt = replace(recipe.V3[FIELD[data]][0], kinds=("det",))
     group = {w: i for i in range(4) for w in tr[i::4]} if what == "learned" else None
     M, chk = {}, []
@@ -68,13 +96,15 @@ def job(a):
             if chk[-1] > 1e-9:
                 raise SystemExit(f"{data} {part} {k} {d}: per-signal errors do not give the detector's score back ({chk[-1]:.3g})")
     r = bench.run(B, k, M)
-    f1 = E1DIR / f"{data}_vouch_{part}_{k}.pkl"
+    f1 = (E1RDIR if locked else E1DIR) / f"{data}_vouch_{part}_{k}.pkl"    # the cases of E1 (E1R on the locked sets)
     r["e1_checked"] = f1.exists()                                           # on GitHub E1's files are not there: e3_test.py checks them all here
     if f1.exists():
         o = pickle.loads(f1.read_bytes())
         same = len(o["meta"]) == len(r["meta"]) and all(np.array_equal(x, y) for x, y in zip(o["meta"], r["meta"]))
         if not (same and list(o["fam"]) == list(r["fam"]) and np.array_equal(o["world"], r["world"])):
-            raise SystemExit(f"{data} {part} {k}: the cases differ from E1's; stop")
+            raise SystemExit(f"{data} {part} {k}: the cases differ from E1's (E1R's); stop")
+    elif locked:
+        raise SystemExit(f"{data} {k}: E1R's outcome file is missing; stop")
     r["fits"] = {n: len(m.fd.cache) for n, m in M.items() if hasattr(m, "fd")}
     r["own"] = {n: m.own for n, m in M.items() if hasattr(m, "own")}
     p.write_bytes(pickle.dumps(r))
@@ -92,7 +122,9 @@ if __name__ == "__main__":
     from caf.data import fresh
     if not (fresh.frozen() and fresh.frozen("freeze-3")):
         raise SystemExit("no tag freeze-1 or freeze-3")
-    KEEP.mkdir(parents=True, exist_ok=True)
+    if ar.data in LOCKED and not untouched():
+        raise SystemExit(f"no tag {TAG}, or caf/ differs from it: the locked sets are not read")
+    (KEEP_R if ar.data in LOCKED else KEEP).mkdir(parents=True, exist_ok=True)
     J = jobs(ar.data, ar.what)
     if ar.folds.strip():
         J = [J[int(x)] for x in ar.folds.split(",") if x.strip()]

@@ -83,7 +83,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E2 (26 Dec, Pushkar's go) | **No pass.** HuGaDB -0.170 [-0.334, +0.018] against B7; LBNL -0.043 [-0.095, -0.010] against B3. VOUCH-3 names almost none of the faults nobody added; the copy check changes nothing there. Two bugs fixed before any score (§10, E2) |
 | E2 diagnosis (26 Dec, Pushkar's go) | Of five expected causes only H5 holds, for another reason: LBNL's promised limit is infinite (8 training worlds, T1 needs 9). HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3's numbers barely see a saturated gyroscope, which B5 catches in the raw waveform (§10, E2) |
 | E3 (27 Dec, Pushkar's go) | **Pass, 4 of 4.** VOUCH's steps 2 to 5 around B3, B4, B5 and B6 keep false blame within the promise and raise net right at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). [FLAG] Development data, on which the steps were chosen (§10, E3) |
-| Next | Stop for review with Pushkar. E8 next, after its move to the new sets is written down |
+| E3R (27 Dec, Pushkar's request) | E3's test, unchanged, on the three locked round-2 sets (a third use), written down before any of them is read for it (§10, E3R) |
+| Next | E3R, then stop for review with Pushkar. E8 next, after its move to the new sets is written down |
 
 ---
 
@@ -1646,6 +1647,15 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 
 **Next:** stop for review with Pushkar (one stage per go). E8 next, once its move to the new sets is written down; the improvements of the E2 diagnosis wait for Pushkar.
 
+### E3R. E3 on the locked round-2 test sets (written down on 2026-12-27, before any of them was read for it)
+
+- **Why.** E3 passed on development data, on which VOUCH's steps were chosen. Pushkar asked for the same run on the three sets of §7.5 ("run e3 on these datasets"), which chose nothing.
+- **[FLAG] Third use of these sets** (E1R, E1R-2, now E3R), at Pushkar's request. Their VOUCH and baseline numbers are known from E1R and E1R-2. E3R asks a question that neither answered (each detector with and without VOUCH's steps), and nothing in VOUCH, in the detectors or in E3's test was changed after E1R-2. Nothing else of these sets is looked at: no split by fault kind, no diagnosis.
+- **Exact test:** E3's, unchanged (§10, E3: detectors B3 to B6, three arms on the same fits, B3 and B4 one fit per world left out, B5 and B6 by E1R's 4 groups of training worlds, seed 0, VOUCH-3's settings without the copy kind, the same pass line), on Luo 2020 (10 folds), the hydraulic rig (6 folds) and VitalDB (split, 1 fold), with E1R's benches and cases (`caf/exp/e1r.py`; every fold checked against E1R's outcome files); promise 0.10 everywhere. B5 and B6 do not run on VitalDB (no raw samples, as in E1R).
+- **Code:** `caf/exp/e3.py` and `caf/exp/e3_test.py --locked`, extended only by these three benches. The tag `e3r` marks the code before any of the sets is read; the runner refuses to start if `caf/` differs from it. No trial run on these sets: Luo goes through the wearable bench, the rig through the plant bench and VitalDB through the ICU bench, the paths E3 ran on E1's sets, and the new lines are tested on made-up data only. All runs here (B5 and B6 on the RTX 4060). One run; no second run because a number looks bad.
+- **Shown for scale:** VOUCH-3 with its own relations on the same cases (E1R-2's outcome files).
+- **Forecast (Claude, written before the run):** (a) holds for all four, as the exact and split rules held their promise on these sets in E1R-2 (0.028, 0.070, 0.089). (b) gains smaller than on development data: B3, B5 and B6 +0.02 to +0.08; B4 between -0.04 and +0.03, since it was already the best baseline here (0.792 on the rig, 0.571 on Luo). E3R passes, 3 of 4.
+
 ### E4. When does the promise hold?
 
 - **Do.** (a) Use 5, 10, 20, ... training worlds. (b) Change the kind of newness: new person, new activity, new plant fault, new plant mode, new alarm record. (c) One fit against every fit.
@@ -1994,6 +2004,7 @@ D:\ijcai\
 | 2026-12-26 | E2 diagnosis | `diag_e2.py <hugadb, lbnl, stats, b5>` (B5 again after error 1); `diag_e2_test.py` | 37353dc (written before), this commit | HuGaDB, LBNL | H1 to H4 no; H5 yes because the LBNL limit is infinite (K = 8 < 9); HuGaDB's listed-healthy gyroscopes often look broken; VOUCH-3 barely sees saturated gyroscopes, B5 catches them in the raw waveform |
 | 2026-12-27 | E3: written down | none | this commit | none | Detectors, arms, fits, pass line and forecast, before any E3 run (§10, E3) |
 | 2026-12-27 | E3 | `e3.py <dsads, realdisp, vtac, plant> <linear, learned>` (linear on GitHub runs 52028799749, 52028810399, 52028821093, except DSADS fold 0 and VTaC); `e3_test.py` | 22441c4 (written before), 6c2f619, 5cdfce5 | DSADS, REALDISP, VTaC, multi-mode TEP (development) | **Pass, 4 of 4**: false blame within the promise everywhere; at equal false blame B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 |
+| 2026-12-27 | E3R: written down | none | this commit | none | E3's test on Luo 2020, the hydraulic rig and VitalDB (third use, Pushkar's request), before any of them is read for it (§10, E3R) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2057,6 +2068,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-27 | E3 before E8; the improvements of the E2 diagnosis wait for Pushkar | Pushkar |
 | 2026-12-27 | E3: B4 in place of the old critic; B5 and B6 with group fits | Claude, written down before the run (§10, E3) |
 | 2026-12-27 | E3 passes (4 of 4): the paper may say that VOUCH's steps carry over to other detectors, on development data; nothing is changed | result (§10, E3) |
+| 2026-12-27 | E3 on the three locked round-2 sets (E3R), a third use of them | Pushkar |
 
 ## Appendix C. Sources
 
