@@ -599,6 +599,21 @@ for f, d, lab in (("wearables", "luo", "Wearables: Luo 2020, walking surface"), 
 has("E8R in 0.3", f"W8 minus W1 while broken {F8['wearables'][1]} (Luo), {F8['plant'][1]} (rig), {F8['icu'][1]} (VitalDB) points")
 check("E8R the rig's rerun identical (kept files)", all((ROOT / "data" / "proc" / "e8r" / "bad_nan_heads" / f"hydraulic_{k}.pkl").exists() for k in range(6)))
 has("15 row 29", "| 29 | A code test that passed without testing anything: E8's ICU classifiers saw only zeros")
+# E8 on its own sets (development data, VOUCH-3): rebuilt from caf/results/e8/e8.txt
+e8t = (R / "e8" / "e8.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+F8d = {m[1]: m.groups() for m in re.finditer(r"FIELD (\w+): W8 minus W1 while broken (\S+) points \[(\S+), (\S+)\], one-sided p (\S+) -> (PASS|no pass); without faults (\S+) \[(\S+), (\S+)\]", e8t)}
+L8d = {m[1]: (m[2], m[3]) for m in re.finditer(r"  (\w+): \d+ worlds, trust wrongly taken from healthy sensors (\S+) \(promise (\S+)\)", e8t)}
+check("E8 all three fields gain, no pass on a side condition", set(F8d) == {"wearables", "icu", "plant"} and all(v[5] == "PASS" and float(v[6]) >= -0.5 for v in F8d.values())
+      and "E8 main test: NO PASS (3 of 3 fields; side conditions NOT met)" in e8t)
+check("E8 only VTaC above its promise", [d for d, (x, a_) in L8d.items() if float(x) > float(a_) + 1e-9] == ["vtac"], str(L8d))
+for f in ("wearables", "plant", "icu"):
+    x = F8d[f]
+    has(f"E8 row {f}", f"| {f} | {x[1]} [{x[2]}, {x[3]}] | {x[6]} [{x[7]}, {x[8]}] | ")
+has("E8 pass line", f"**trust wrongly taken from healthy sensors on VTaC's true alarms is {L8d['vtac'][0]}, against a promise of 0.1**")
+has("E8 in 0.3", f"(wearables {F8d['wearables'][1]}, plant {F8d['plant'][1]}, ICU {F8d['icu'][1]} points), but trust wrongly taken on VTaC's true alarms is {L8d['vtac'][0]}")
+check("E8 every result file", sorted(q.name for q in (ROOT / "data" / "proc" / "e8").glob("*.pkl")) == sorted(
+    [f"dsads_{k}.pkl" for k in range(8)] + [f"realdisp_{k}.pkl" for k in range(17)] + ["vtac_0.pkl"] + [f"plant_{m}.pkl" for m in range(2, 7)]))
+has("15 row 30", "| 30 | A rule fixed in one place but not where a second experiment builds its own list")
 for t_ in ("e8r", "e8r-2"):
     check(f"tag {t_} exists", __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--list", t_], capture_output=True, text=True).stdout.strip() == t_)
 check("E3R tag e3r at the commit in the card", plan.count("c3dcc83") >= 2 and "e3r" in [t_.strip() for t_ in __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--points-at", "c3dcc83"], capture_output=True, text=True).stdout.splitlines()])
