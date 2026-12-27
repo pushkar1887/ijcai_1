@@ -24,8 +24,11 @@ KEEP, OUT, B = ROOT / "data" / "proc" / "e8", ROOT / "caf" / "results" / "e8" / 
 if len(sys.argv) > 1 and sys.argv[1] == "--dev":                            # code test on development data (PAMAP2) only
     KEEP, OUT, B = KEEP / "dev", KEEP / "dev" / "e8_dev.txt", 200
     ALPHA0, FIELD0 = None, {"wearables": ("pamap2",), "icu": ("cinc",), "plant": ("plant",)}
-ALPHA = {"dsads": 0.125, "realdisp": 0.10, "vtac": 0.10, "plant": 0.10, "pamap2": 0.125, "cinc": 0.10}
-FIELD = {"wearables": ("dsads", "realdisp"), "icu": ("vtac",), "plant": ("plant",)}
+LOCKED = "--locked" in sys.argv[1:]                                        # E8R (plan 10): the locked round-2 sets, data/proc/e8r/
+if LOCKED:
+    KEEP, OUT = ROOT / "data" / "proc" / "e8r", ROOT / "caf" / "results" / "e8" / "e8r.txt"
+ALPHA = {"dsads": 0.125, "realdisp": 0.10, "vtac": 0.10, "plant": 0.10, "pamap2": 0.125, "cinc": 0.10, "luo": 0.10, "hydraulic": 0.10, "vitaldb": 0.10}
+FIELD = {"wearables": ("luo",), "icu": ("vitaldb",), "plant": ("hydraulic",)} if LOCKED else {"wearables": ("dsads", "realdisp"), "icu": ("vtac",), "plant": ("plant",)}
 if "FIELD0" in globals():
     FIELD = FIELD0
 PHASES = ("broken", "broken, one", "broken, two", "after", "no fault")
@@ -70,7 +73,8 @@ def confusions(data):
 
 
 def main():
-    L = [__doc__.splitlines()[0], ""]
+    L = [("E8R test (plan 10, E8R, written down on 2026-12-27 before the run): E8's test on the locked round-2 sets (Luo walking surface, the "
+          "rig's valve condition, VitalDB ventricular rhythm; macro-F1). Reads data/proc/e8r/." if LOCKED else __doc__.splitlines()[0]), ""]
     g, verdict, P, side = np.random.default_rng(0), {}, {}, []
     D = {d: confusions(d) for f in FIELD.values() for d in f if list(KEEP.glob(f"{d}_*.pkl"))}
     for field, ds in FIELD.items():
@@ -119,7 +123,7 @@ def main():
     if len(verdict) == 3:
         ps = sorted(P.values())
         ok = sum(verdict.values()) >= 2 and all(side)
-        L.append(f"E8 main test: {'PASS' if ok else 'NO PASS'} ({sum(verdict.values())} of 3 fields; side conditions {'met' if all(side) else 'NOT met'}); one-sided p {ps[1]:.4f}")
+        L.append(f"{'E8R' if LOCKED else 'E8'} main test: {'PASS' if ok else 'NO PASS'} ({sum(verdict.values())} of 3 fields; side conditions {'met' if all(side) else 'NOT met'}); one-sided p {ps[1]:.4f}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))

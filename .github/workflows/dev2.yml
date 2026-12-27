@@ -15,7 +15,7 @@ on:
         options: [dsads, realdisp, plant]
         default: dsads
       what:
-        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3), or e3linear / e3learned (caf/exp/e3.py <data> linear|learned: E3, VOUCH's steps around B3, B4 / B5, B6; learned on CPU, 4 threads)"
+        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3), or e3linear / e3learned (caf/exp/e3.py <data> linear|learned: E3, VOUCH's steps around B3, B4 / B5, B6; learned on CPU, 4 threads), or e8 (caf/exp/e8.py <data> --folds <job>: dsads, realdisp folds; plant modes 2 to 6)"
         required: true
       folds:
         description: 'JSON list, one GitHub job each; an entry is a job number of dev2.jobs() or several joined by commas, e.g. ["0,1,2,3"]'
@@ -74,19 +74,22 @@ jobs:
           import dev2
           data, what = sys.argv[1], sys.argv[2]
           ks = [int(x) for x in str(sys.argv[3]).split(",") if x.strip()]
-          if what in ("e3linear", "e3learned"):
+          if what == "e8":
+              J = {"dsads": list(range(8)), "realdisp": list(range(17)), "plant": [2, 3, 4, 5, 6]}[data]
+              J = {j: j for j in J}
+          elif what in ("e3linear", "e3learned"):
               import e3
               J = e3.jobs(data, what[2:])
           else:
               J = dev2.jobs(data, "s1" if what in ("diag4", "diag4v3") else what)
-          if not ks or not all(0 <= k < len(J) for k in ks):
+          if not ks or not all((k in J) if isinstance(J, dict) else (0 <= k < len(J)) for k in ks):
               sys.exit(f"{data} has jobs 0 to {len(J) - 1}, not {ks}")
           if what == "diag4v3":
               from caf import recipe
               if not hasattr(recipe, "V3"):
                   sys.exit("diag4v3 needs recipe.V3 in caf/recipe.py")
               print("VOUCH-3 kinds:", recipe.V3[dev2.FIELD[data]][0].kinds)
-          if what not in ("classic", "diag4", "diag4v3", "e3linear", "e3learned"):
+          if what not in ("classic", "diag4", "diag4v3", "e3linear", "e3learned", "e8"):
               try:
                   v = dev2.VARIANTS(what, data)
               except KeyError:
@@ -102,7 +105,11 @@ jobs:
           if [ "$data" = "plant" ]; then
             # multi-mode TEP (Reinartz et al. 2021, CC0): only the operating modes of this job's folds, read in pieces from the source by
             # the project's own downloader; then every file must hold the same numbers as on the local machine (content sha256).
-            modes=$(python -I -c "import sys; M=(2,3,4,5,6); print(' '.join(sorted({str(M[int(j)//5]) for j in sys.argv[1].split(',')})))" "$fold")
+            if [ "$what" = "e8" ]; then
+              modes="${fold//,/ }"                                             # E8: the job number is the operating mode itself
+            else
+              modes=$(python -I -c "import sys; M=(2,3,4,5,6); print(' '.join(sorted({str(M[int(j)//5]) for j in sys.argv[1].split(',')})))" "$fold")
+            fi
             echo "modes: $modes"
             python -I caf/data/get_mmtep.py data/raw/mmtep --modes $modes --runs 16
             python -I caf/checks/mmtep_content.py check data/raw/mmtep caf/checks/mmtep_content_sha256.txt --modes $modes
@@ -126,6 +133,9 @@ jobs:
           if [ "$what" = "diag4" ]; then
             python -I caf/exp/diag4.py "$data" --folds "$fold" --procs "$procs" 2>&1 | tee "logs/diag4_${data}_${fold//,/-}.log"
             ls -la data/proc/diag4/
+          elif [ "$what" = "e8" ]; then
+            python -I caf/exp/e8.py "$data" --folds ${fold//,/ } --procs "$procs" 2>&1 | tee "logs/e8_${data}_${fold//,/-}.log"
+            ls -la data/proc/e8/
           elif [ "$what" = "e3learned" ]; then
             OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
               python -I caf/exp/e3.py "$data" learned --folds "$fold" --procs "$procs" 2>&1 | tee "logs/e3_${data}_learned_${fold//,/-}.log"
@@ -151,6 +161,7 @@ jobs:
             data/proc/dev2/*.pkl
             data/proc/diag4/*.pkl
             data/proc/e3/*.pkl
+            data/proc/e8/*.pkl
             logs/*.log
           retention-days: 7
           if-no-files-found: warn

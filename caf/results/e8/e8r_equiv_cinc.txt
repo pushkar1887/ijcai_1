@@ -1,0 +1,1 @@
+cinc: E8R's code path gives E8's outputs (3 items, trust limit 8.01124, trust lost 0.109960)

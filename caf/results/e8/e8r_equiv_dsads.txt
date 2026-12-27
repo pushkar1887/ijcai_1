@@ -1,0 +1,1 @@
+dsads: E8R's code path gives E8's outputs (31 items, trust limit 135.695, trust lost 0.000435)
