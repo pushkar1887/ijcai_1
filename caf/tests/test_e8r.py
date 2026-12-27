@@ -33,5 +33,21 @@ def test_valve_labels_window_t_is_cycle_t_plus_1():
 
 def test_ventricular_and_guards():
     import e8
-    assert set(e8.VENTRICULAR) == {"VT", "Patterned Ventricular Ectopy"} and e8.TAG == "e8r" and set(e8.LOCKED) == {"luo", "hydraulic", "vitaldb"}
+    assert set(e8.VENTRICULAR) == {"VT", "Patterned Ventricular Ectopy"} and e8.TAG == "e8r-2" and set(e8.LOCKED) == {"luo", "hydraulic", "vitaldb"}
     assert all(e8.ALPHA[d] == 0.10 for d in e8.LOCKED) and isinstance(e8.untouched(), bool)
+
+
+def test_standardiser_is_unchanged_without_missing_values_and_uses_what_exists_otherwise():
+    import e8
+    g = np.random.default_rng(0)
+    X = g.normal(size=(50, 4, 3)) * [1, 2, 3] + 5
+    mu, sd = e8.standardiser(X)
+    assert np.array_equal(mu, X.mean(0)) and np.array_equal(sd, X.std(0) + 1e-6)      # bit for bit as before
+    Y = X.copy()
+    Y[::3, 1, 2] = np.nan                                                   # a channel missing from some rows
+    Y[:, 2, 0] = np.nan                                                     # a feature never observed
+    m2, s2 = e8.standardiser(Y)
+    keep = ~np.isnan(Y).any(0)
+    assert np.array_equal(m2[keep], Y.mean(0)[keep]) and np.isclose(m2[1, 2], np.nanmean(Y[:, 1, 2])) and np.isnan(m2[2, 0])
+    z = np.clip(np.nan_to_num((Y - m2) / s2), -10, 10)
+    assert z[:, 1, 2].std() > 0.5 and (z[:, 2, 0] == 0).all()             # the old code made the whole column 0

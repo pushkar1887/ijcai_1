@@ -49,12 +49,25 @@ RULES = ("W1 equal", "W2 certainty", "W3 QMF", "W4 PDF", "W5 Sagha", "W6 trained
 
 
 # ------------------------------------------------------------------------------------------------ shared
+def standardiser(X):
+    """Mean and SD (+1e-6) per sensor and feature over the training rows. A column with a missing value (ICU: a channel absent from an alarm)
+    uses the mean and SD of the values it has; found in E8 (plan 10): the plain mean of such a column is NaN, which nan_to_num made 0 for every
+    row, so the ICU classifiers saw only zeros. A column without a missing value is computed exactly as before."""
+    import warnings
+    nan = np.isnan(X).any(0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)                     # a column that is never observed stays NaN, then 0
+        mu = np.where(nan, np.nanmean(X, 0), X.mean(0))
+        sd = np.where(nan, np.nanstd(X, 0), X.std(0)) + 1e-6
+    return mu, sd
+
+
 class Heads:
     """The four classifier sets of E0 (plain, QMF, PDF, trained with broken inputs) on standardised per-sensor features, and Sagha on a
     validation set."""
 
     def __init__(self, X, y, K, bad, Xval, seed):
-        self.mu, self.sd = X.mean(0), X.std(0) + 1e-6                        # per sensor and feature
+        self.mu, self.sd = standardiser(X)                                  # per sensor and feature
         n = np.bincount(y, minlength=K)
         w = (len(y) / K / np.maximum(n, 1))[y]
         self.net = {m: weights.train_heads(self.z(X), y, w, K, m, seed=seed, bad=self.z(bad) if m == "broken" else None) for m in ("plain", "qmf", "pdf", "broken")}
@@ -296,7 +309,7 @@ def plant(mode, reps=2, seed=0):
     return out
 
 # ------------------------------------------------------------------------------------------------ E8R (plan 10): the locked round-2 sets
-LOCKED, TAG = ("luo", "hydraulic", "vitaldb"), "e8r"
+LOCKED, TAG = ("luo", "hydraulic", "vitaldb"), "e8r-2"                     # e8r-2 = e8r with the fix of standardiser() (plan 10, E8R)
 KEEP_R = ROOT / "data" / "proc" / "e8r"
 SURFACES = ("flat even", "cobblestone", "upstairs", "downstairs", "slope up", "slope down", "bank left", "bank right", "grass")
 VALVE = (100, 90, 80, 73)                                                   # valve condition in %, profile.txt (UCI 447)
