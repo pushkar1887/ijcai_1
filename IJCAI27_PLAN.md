@@ -1586,7 +1586,7 @@ The combination minus VOUCH-3, on the same cases and the same machine (shown, no
 
 **Errors found:** one in the test, not in a number. Its check that "V3 check" repeats E1R-2 compared the cut values bit for bit, so a CPU's last digits counted as a difference ("0 of 10" and "0 of 6" folds); fixed to compare the outcome tables the test reads and to show the largest difference of the cut values, and the test run again (§15, row 32). No number of the test changes.
 
-**Next:** stop for review with Pushkar; which method the paper names is his decision. Round 5's E3 line is still running (§5.14).
+**Decision (2026-12-30, Pushkar):** VOUCH-3 stays the method of the paper; R5C and R5J are not adopted, and no further work on E1 or E2 is done. E1R-2 stays E1's locked result; E1R-3 is reported as a variant tried on the fifth use of these sets, with the [FLAG]s above. E3 and E3R are unaffected (their arms around a detector use neither change). Round 5's E3 line is still running (§5.14).
 
 ### E2. Faults we did not make
 
@@ -2387,6 +2387,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-29 | Pass lines in three levels (§9.5): an experiment passes when VOUCH is at least as good as the method it is compared with, however small the lead; a loss is close or a fail, never a pass, and the size of close is Pushkar's to set; intervals, p-values and side conditions are shown as levels 2 and 3; set after E1 to E8 had run, their earlier verdicts kept | Pushkar |
 | 2026-12-29 | E1R-3: VOUCH-3 with R5C and R5J together on the locked sets (fifth use), VOUCH-3 again beside it on the same cases; written down before the run (§10) | Pushkar ("run the e1 and R5C and R5J combi is on test set") |
 | 2026-12-29 | E1R-3 passes level 1, 3 of 3 (level 3, 2 of 3); against VOUCH-3 it gains on the ICU only (+0.029, interval above 0). Which method the paper names waits for Pushkar | result (§10, E1R-3) |
+| 2026-12-30 | VOUCH-3 stays the method of the paper; R5C and R5J are not adopted; no further improvement work on E1 or E2. E1R-3 is reported as a variant (§10, E1R-3) | Pushkar ("i will skip the imrpovemnt for e1 adn e2 / keep vouch 3") |
 
 ## Appendix C. Sources
 
