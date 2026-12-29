@@ -85,7 +85,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E3 (27 Dec, Pushkar's go) | **Pass, 4 of 4.** VOUCH's steps 2 to 5 around B3, B4, B5 and B6 keep false blame within the promise and raise net right at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). [FLAG] Development data, on which the steps were chosen (§10, E3) |
 | E3R (27 Dec, Pushkar's request) | **Pass, 3 of 4** on the locked round-2 sets (third use): B3 +0.029, B5 +0.075, B6 +0.040; B4 fails (-0.064). [FLAG] VitalDB's false blame at the limit 0.124 around B3 and B4 (§10, E3R) |
 | E8 and E8R (27 Dec, Pushkar's go) | **E8R passes, 3 of 3 fields** on the locked round-2 sets (fourth use): W8 minus W1 while broken +9.3 (Luo), +12.4 (rig), +3.7 (VitalDB) points, side conditions met. [FLAG] The ICU number comes after a bug fix found on the first scoring (§10, E8R). E8 on its own sets (development data): **no pass**: all 3 fields gain while broken (wearables +6.5, plant +0.7, ICU +4.5 points), but trust wrongly taken on VTaC's true alarms is 0.104 against the promise 0.10 (§10, E8) |
-| Next | Stop for review with Pushkar |
+| Round 5 (29 Dec, Pushkar's go) | One E3 error fixed (B5 and B6 could not name the plant's 7 boundary sensors), four test measures corrected, then three changes on the seven development sets by rules fixed before any code: VOUCH's checks inside E3's wrapper; the ICU joint relation fitted on windows; the copy kind as its own branch (§5.14) |
+| Next | Round 5's runs, then review with Pushkar on 30 December |
 
 ---
 
@@ -699,6 +700,65 @@ The plant's other fault kinds, right at equal false blame (in brackets: seen by 
 - The largest block of lost faults is still the faults that no probe sees, 0.176 / 0.401 / 0.296 (wearables / plant / ICU): misplaced IMUs, the plant's slow kinds (bias, drift, gain), and in the ICU baseline wander, electrode motion, muscle noise, the PPG faults, spikes and gains, as in §5.12.
 - [FLAG] **On wearables VOUCH-3's numbers depend on the CPU.** The check that every fold of this report repeats sweep r4a failed on DSADS (2 of 8 folds) and REALDISP (12 of 17); both sets ran on GitHub for the sweep and again for this report, on different runners. Cause (`caf/checks/copy_kernel.py` → `caf/results/diag4/copy_kernel.txt`; development data, the healthy recordings of DSADS persons 1 and 2): on wearables the copy search runs on float32 dot products over a person's whole recording (`copycheck._fast`), and where two stretches match almost equally well, as in a periodic movement, the CPU's matrix-product kernel decides which one is the best match; the second match, the synchronisation and the evidence follow it. With this machine's OpenBLAS kernel twice nothing changes; with the Sandybridge kernel the best match changes for 0.8% to 1.2% of windows and signals and the evidence for 1.2% to 1.3%, by at most 0.250 (the cap is 6.908). The plant searches its short runs in float64 and agreed across machines to 10⁻¹¹; PAMAP2 and the ICU ran here both times. On r4a's cuts, 19 of 513,828 case outcomes differ on DSADS and 30 of 1,033,508 on REALDISP; net right at equal false blame is 0.6712 / 0.6712 and 0.7760 / 0.7761, false blame at the limit the same: no number of the rule moves at the fourth decimal. `diag4_test.py` keeps the bit-for-bit check on the other five sets; on these two it checks the cases and those two numbers to 5·10⁻⁴ instead, and prints the difference; this report's DSADS and REALDISP rows are those of the report-4 runs. The ICU searches in float32 as the wearables do, so E1R-2's Luo and VitalDB numbers are this machine's (§10, E1R-2). The fix, ranking near ties again in float64 so that no kernel can decide, changes VOUCH-3 and waits for Pushkar's go.
 - **Errors found:** the kernel dependence above, by the check that each fold repeats the sweep (§15, row 26).
+
+### 5.14 Round 5: evidence for the wrapper and for VOUCH (written down on 2026-12-29, before any code or sweep of round 5)
+
+> **In plain words.** Pushkar's go of 2026-12-29 ("Approve round 5"), after the chat of 2026-12-28 with Codex's two reviews. E3, VOUCH's steps around any detector, is the main contribution. First one E3 error is fixed and four test measures are corrected. Then three changes are tried on the seven development sets only, each judged by a rule fixed here. Nothing is called VOUCH-4 unless a change passes. The three locked sets, HuGaDB, LBNL and 3W are not used.
+
+**Why** (development data; scratch checks on saved outputs, chat of 2026-12-28):
+- **E3's wrapper fails by naming nobody, not by blaming the wrong sensor.** At equal false blame, VOUCH around a detector names nobody in 0.23 to 0.87 of the faults and a healthy sensor in 0.03 to 0.06. Its only evidence is the detector's own (`caf/fields/detector.py`, kind `det`), so it misses what VOUCH-3's own checks catch: replay (wrapped 0.00 to 0.67, VOUCH-3 0.97 to 0.98), signal loss (B5 and B6 0.00 to 0.03; VOUCH-3 0.91 to 0.96), spikes and clipping (B5 and B6 near 0). The stronger the detector, the smaller E3's gain (B4: +0.047, 0.000, +0.039 on DSADS, REALDISP, VTaC).
+- **VOUCH-3's ICU joint relation is fitted on one row per patient** (each patient's mean features, `caf/fields/icu.py`), so its covariance is between patients; the wearable joint relation and B4 are fitted on windows, every world the same weight. VOUCH around B4 names VTaC's waveform faults far more often than VOUCH-3: ECG baseline wander 0.45 against 0.04, electrode motion 0.44 against 0.07, muscle noise 0.48 against 0.14, PPG on the forearm 0.78 against 0.22.
+- **The copy kind adds its healthy evidence to every sensor's sum and lifts the limit** (§5.13, report 2: ×1.202 on multi-mode TEP). On multi-mode TEP every other kind lost against VOUCH-2 at equal false blame: bias 0.13 → 0.06, gain 0.42 → 0.25, noise 0.50 → 0.33, spike 0.60 → 0.38 (§5.13).
+
+**Step 0a. An E3 error, fixed first** (§15, row 31). E3's wrapper gave its kind `det` the boundary rule of the between relations. That is right for B3 and B4, whose errors relate sensors, and wrong for B5 and B6, whose errors are each signal's own (an inside kind, by the file's own description; VOUCH's inside kinds may blame boundary sensors). On multi-mode TEP, 7 of 41 sensors could never be named by VOUCH around B5 or B6. Fix: the boundary rule for linear detectors only. E3's plant runs of B5 and B6 are run again inside round 5's E3 runs (their arms "alone" and "VOUCH around" unchanged otherwise); every other E3 file is unaffected (wearables and the ICU have no boundary sensors), and so is E3R (none of the three locked sets has one, §7.5).
+
+**Step 0b. Four test corrections** (measures only; every verdict written down earlier stays as it was):
+1. **E8, trust wrongly taken per world, as T4 defines it** (mean over a world's runs, then over worlds), next to the mean over runs. DSADS, REALDISP and multi-mode TEP have the same number of runs in every world, so both are equal there; VTaC: 0.108 per record against 0.104 per alarm, both above 0.10, so E8's verdict stays. `caf/exp/e8.py` keeps each run's trust lost (VTaC run again for it, nothing else changes) and `caf/exp/e8_test.py` shows both. E8R only on Pushkar's word, since it touches a locked result.
+2. **Every registered test is checked for K ≥ 1/α − 1 training worlds in every fold** (`caf/checks/k_alpha.py`, run by `caf/checks/verify_plan.py`). E2's LBNL is the one that fails (K = 8 at α = 0.10).
+3. **LBNL at a promise it can reach:** 0.125 (the smallest stored promise at or above 1/9), from E2's saved files, labelled as added afterwards. E2's test at measured false blame 0.10 stands.
+4. **HuGaDB per unit with the authors' labels.** A gyroscope listed as healthy stays healthy in every main number (Codex: a check that uses saturation must not decide which units count against it); a label audit can only be a separate sensitivity table.
+
+**Step 1. Arms.**
+
+*E3 line* (`caf/exp/e3.py`, set `r5`; E3's folds and cases on E1's four sets, round 2's on PAMAP2, TEP and CinC 2015):
+
+| Arm | What |
+|---|---|
+| X alone | The detector at its own threshold, and with the world-wise limit, as in E3 |
+| VOUCH around X | As in E3, with step 0a |
+| VOUCH around X + checks | The field's inside kinds as further parts next to `det` (wearables `inside`; ICU `inside`; plant `floor`, `shape`), in the same evidence sum, explaining set and limit |
+| VOUCH around X + checks + copy | Also the copy kind |
+| Checks alone; checks + copy alone | VOUCH's steps on those kinds only, no detector (controls, one per fold) |
+
+Settings: VOUCH-3's settings of the field (`recipe.V3`) with these kinds. B3 and B4 on all seven sets (every fit agrees; ICU split); B5 and B6 on DSADS, REALDISP, multi-mode TEP, PAMAP2 and TEP (the ICU benches keep no raw samples), with E1's 4 groups, and, as E3 did for `det`, every part's scales from the errors of each fit's own worlds (T1 was not proved for them in E3 either). On E1's four sets the arms "alone" and "VOUCH around" must repeat E3's files exactly (except B5 and B6 around the detector on the plant, step 0a).
+
+*VOUCH line* (`caf/exp/dev2.py`, set `r5`, on VOUCH-3):
+
+| Arm | Where | What |
+|---|---|---|
+| V3 check | all | VOUCH-3 again; must repeat sweep r4a's "R4A copy" on every fold (on wearables up to the CPU effect of §5.13) |
+| R5J joint windows | ICU | The joint relation fitted on windows, every patient the same total weight, as the wearable joint relation and B4, instead of one row per patient |
+| R5C copy branch | all | The copy kind as a branch of its own: score = the larger of (evidence added over the other parts) and (evidence added over the copy parts), instead of one sum |
+| R5J+R5C | ICU | Both |
+
+Every arm is a fixed score of the fit's own worlds and the limit is unchanged, so T1 holds as before for the linear detectors and for VOUCH.
+
+**Rules, fixed now.**
+
+*E3 line.* G(A, X, d) = net right at equal measured false blame = the promise (E3's cases: one broken sensor, medium and large faults, stuck left out) of arm A around detector X on set d, minus that of "VOUCH around X" on d.
+1. An arm A (+ checks, or + checks + copy) is kept as E3's wrapper if (i) the mean over the four detectors (each the same weight) of the mean of G over each detector's sets (each the same weight) is at least +0.010; (ii) no detector's mean G is below −0.020; (iii) at the promised limit its measured false blame is not above the promise beyond its 95% interval (10,000 resamples of worlds) on any set; (iv) the detector still adds something: for at least 3 of the 4 detectors, A's net right at equal false blame minus that of its control (checks alone, or checks + copy alone), averaged over the detector's sets, is above 0; (v) (i) recomputed without replay faults is at least 0.
+2. If both arms pass, the one with the larger mean in (i) is kept; within 0.005 of each other, the simpler one (+ checks).
+3. If neither passes, E3's wrapper stays as it is.
+
+*VOUCH line.* Rules 1 and 3 to 7 of §5.11 unchanged, with VOUCH-3 as the reference in place of VOUCH-2; R5J exists only in the ICU and is judged on CinC and VTaC (rule 5). Added: (8) the chosen recipe's D̄ without replay faults is not below VOUCH-2's (r4a's "V2 check", the same folds). If nothing is kept, VOUCH-3 stays.
+
+*Both.* A kept change gets a name (VOUCH-4, E3's wrapper 2) only after this rule; then Pushkar decides whether and where to confirm it (a fifth use of the locked sets, or 3W, with its definitions written first). Until then E3, E3R, E8 and E8R describe VOUCH-3 and E3's wrapper as they ran.
+
+**Reported, not part of the rules:** per fault kind, with and without replay; false blame and the height of the limit at the promise against E3 and VOUCH-3; on the plant, faults of the 7 boundary sensors named or not; E3's corrected plant rows (B5 and B6) as E3's card update; time per fold.
+
+**Where:** B3 and B4 and the VOUCH line on GitHub (`dev2.yml`, what = `e3r5linear` and `r5`); B5 and B6 here on the RTX 4060. Scoring: `caf/exp/e3_r5_test.py` and `caf/exp/r5_select.py`. All defaults of `caf/core.py`, `caf/fields/` and `caf/fields/detector.py` keep VOUCH-3 and E3 bit for bit (tests).
+
+**Forecast (Claude, written before the run):** + checks + copy passes the E3 line (mean G +0.03 to +0.08, largest for B5 and B6 and on the plant; smallest for B4 on REALDISP); + checks alone passes too but gains less; (iv) holds for B3 and B4, and is at risk for B6, whose own evidence is weak. R5J gains on VTaC (+0.02 to +0.06) and little on CinC; R5C recovers part of the plant's non-replay loss and costs a little replay at the limit; whether either clears the +0.010 of rule 1 is a coin toss.
 
 ---
 
@@ -2071,6 +2131,7 @@ D:\ijcai\
 | 28 | A test whose promise its own design cannot reach: E2's LBNL leaves 8 training worlds per fold, and the limit of T1 at 0.10 needs 9, so the promised limit was infinite for every method; written down and run without checking the number of worlds against the promise (found in the E2 diagnosis) | When a test is written down, every fold's number of worlds is checked against its promise (K ≥ 1/α - 1), or the promise is changed before the run |
 | 29 | A code test that passed without testing anything: E8's ICU classifiers saw only zeros (the mean of a column with any missing value is NaN), so every rule gave the same answer, and the code test of 2026-12-22 printed no table that would show it. Found only when all E8R rules agreed | A code test also checks that the rules it compares can differ (here: different predictions), and missing values are handled by every standardisation |
 | 30 | A rule fixed in one place but not where a second experiment builds its own list: E1's "a fault with no usable window is no world" lives in `MmTepBench.worlds`, while E8's plant made its own list of worlds from all faults, so mode 4 stopped on GitHub (before any number) | An experiment takes its worlds from the bench (`worlds`, `dropped`), never from the raw list; a code test runs every mode or part, not one |
+| 31 | A rule inherited from the host method without checking what the plugged-in part produces: E3's wrapper gave B5's and B6's own per-signal errors the boundary rule of VOUCH's between relations, so on the plant 7 of 41 sensors could never be named by them (found by Codex, 2026-12-28) | When a part is plugged into VOUCH, each rule of the host (boundary, one-sidedness, scales, refits) is checked against the kind of evidence the part gives |
 
 ---
 
@@ -2209,6 +2270,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-27 | E8R passes, 3 of 3 fields, after the fix of the ICU classifiers' inputs (a bug, so fixed and run again by the house rule; both scorings kept) | result (§10, E8R) |
 | 2026-12-27 | E8's plant: a fault with no usable window is no world, as in E1 (mode 4, fault 7); a bug, fixed before any number | bug fix (§10, E8, error 2) |
 | 2026-12-27 | E8 does not pass on its own sets: all 3 fields gain, but VTaC's trust wrongly taken (0.104) is above the promise; nothing is changed or run again | result (§10, E8) |
+| 2026-12-29 | Round 5: fix E3's boundary rule for B5 and B6, correct four test measures, try VOUCH's checks inside E3's wrapper, the ICU joint relation on windows and the copy kind as its own branch, on development data only (§5.14) | Pushkar's go, after Claude's and Codex's reviews |
 
 ## Appendix C. Sources
 
