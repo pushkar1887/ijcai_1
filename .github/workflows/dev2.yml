@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       data:
-        description: "dsads, realdisp or plant (multi-mode TEP)"
+        description: "dsads, realdisp, plant (multi-mode TEP) or tep (Rieth et al. 2017, training files only)"
         required: true
         type: choice
-        options: [dsads, realdisp, plant]
+        options: [dsads, realdisp, plant, tep]
         default: dsads
       what:
-        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3), or e3linear / e3learned (caf/exp/e3.py <data> linear|learned: E3, VOUCH's steps around B3, B4 / B5, B6; learned on CPU, 4 threads), or e8 (caf/exp/e8.py <data> --folds <job>: dsads, realdisp folds; plant modes 2 to 6), or e3r5linear (caf/exp/e3.py <data> linear --r5: round 5, plan 5.14), or r5 (round 5's VOUCH line, a variant set)"
+        description: "variant set of VARIANTS in caf/exp/dev2.py, or classic, or diag4 (caf/exp/diag4.py, the round-4 diagnosis of VOUCH-2), or diag4v3 (the same for VOUCH-3, diag4.py --v3), or e3linear / e3learned (caf/exp/e3.py <data> linear|learned: E3, VOUCH's steps around B3, B4 / B5, B6; learned on CPU, 4 threads), or e8 (caf/exp/e8.py <data> --folds <job>: dsads, realdisp folds; plant modes 2 to 6), or e3r5linear / e3r5learned (caf/exp/e3.py <data> linear|learned --r5: round 5, plan 5.14; learned on CPU, 4 threads), or r5 (round 5's VOUCH line, a variant set)"
         required: true
       folds:
         description: 'JSON list, one GitHub job each; an entry is a job number of dev2.jobs() or several joined by commas, e.g. ["0,1,2,3"]'
@@ -86,9 +86,9 @@ jobs:
           elif what in ("e3linear", "e3learned"):
               import e3
               J = e3.jobs(data, what[2:])
-          elif what == "e3r5linear":
+          elif what in ("e3r5linear", "e3r5learned"):
               import e3
-              J = e3.jobs_r5(data, "linear")
+              J = e3.jobs_r5(data, what[4:])
           else:
               J = dev2.jobs(data, "s1" if what in ("diag4", "diag4v3") else what)
           if not ks or not all((k in J) if isinstance(J, dict) else (0 <= k < len(J)) for k in ks):
@@ -98,7 +98,7 @@ jobs:
               if not hasattr(recipe, "V3"):
                   sys.exit("diag4v3 needs recipe.V3 in caf/recipe.py")
               print("VOUCH-3 kinds:", recipe.V3[dev2.FIELD[data]][0].kinds)
-          if what not in ("classic", "diag4", "diag4v3", "e3linear", "e3learned", "e8", "e3r5linear"):
+          if what not in ("classic", "diag4", "diag4v3", "e3linear", "e3learned", "e8", "e3r5linear", "e3r5learned"):
               try:
                   v = dev2.VARIANTS(what, data)
               except KeyError:
@@ -122,6 +122,37 @@ jobs:
             echo "modes: $modes"
             python -I caf/data/get_mmtep.py data/raw/mmtep --modes $modes --runs 16
             python -I caf/checks/mmtep_content.py check data/raw/mmtep caf/checks/mmtep_content_sha256.txt --modes $modes
+            exit 0
+          fi
+          if [ "$data" = "tep" ]; then
+            # Rieth et al. 2017 TEP (Harvard Dataverse doi:10.7910/DVN/6C3JR1): the two training files, which are all that round 2's
+            # TEP bench reads (caf/exp/study_tep.py, load). MD5 as Dataverse lists it and as the local copies have it; then converted by the
+            # project's own code (caf/data/tep.py) and the arrays must equal the local data/proc/tep/train.npz (sha256 of each array).
+            mkdir -p data/raw/tep_rieth data/proc/tep
+            for f in "3031241 TEP_FaultFree_Training.RData ec126484534331f85001d8c4ebce6d17" "3031242 TEP_Faulty_Training.RData c5f594d54c47e620ff877feb58407fda"; do
+              set -- $f
+              curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors --connect-timeout 60 -w "$2: %{size_download} bytes in %{time_total} s\n" \
+                -o "data/raw/tep_rieth/$2" "https://dataverse.harvard.edu/api/access/datafile/$1"
+              echo "$3  data/raw/tep_rieth/$2" | md5sum -c -
+            done
+            pip install -q "pyreadr==0.5.9" "polars==2.0.0"
+            python -I - <<'EOF'
+          import hashlib, os, sys
+          import numpy as np
+          sys.path.insert(0, os.getcwd())
+          from caf.data import tep as E
+          X, fault, run, onset = E.convert_split("data/raw/tep_rieth", "train", n_runs=50)
+          np.savez_compressed("data/proc/tep/train.npz", X=X, fault=fault, run=run, onset=onset)
+          d = np.load("data/proc/tep/train.npz")
+          want = {"X": "ba0c09b3067f41d40a976a98ed3e6eaae2fdee695343ba319694787093be3e78",
+                  "fault": "8fbccf1a020961bd4d161a8f9a3b90aaac56f883688d6bd2c27b3a87a419d109",
+                  "run": "62eea9b70627a613d5b286b9796569376b2fc5a8973e30ade3467ce24a61a857",
+                  "onset": "0c27700c82d333aa295692f1814040a962d7bc530253af661d97635dd5ed7af9"}
+          got = {k: hashlib.sha256(np.ascontiguousarray(d[k]).tobytes()).hexdigest() for k in want}
+          print({k: (d[k].dtype, d[k].shape, got[k] == want[k]) for k in want})
+          sys.exit(0 if got == want else "the converted TEP arrays differ from the local machine's")
+          EOF
+            rm -f data/raw/tep_rieth/*.RData
             exit 0
           fi
           case "$data" in
@@ -149,6 +180,10 @@ jobs:
             OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
               python -I caf/exp/e3.py "$data" learned --folds "$fold" --procs "$procs" 2>&1 | tee "logs/e3_${data}_learned_${fold//,/-}.log"
             ls -la data/proc/e3/
+          elif [ "$what" = "e3r5learned" ]; then
+            OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
+              python -I caf/exp/e3.py "$data" learned --r5 --folds "$fold" --procs "$procs" 2>&1 | tee "logs/e3r5_${data}_learned_${fold//,/-}.log"
+            ls -la data/proc/e3r5/
           elif [ "$what" = "e3r5linear" ]; then
             python -I caf/exp/e3.py "$data" linear --r5 --folds "$fold" --procs "$procs" 2>&1 | tee "logs/e3r5_${data}_linear_${fold//,/-}.log"
             ls -la data/proc/e3r5/
