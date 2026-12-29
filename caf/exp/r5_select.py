@@ -53,6 +53,30 @@ def table(drop=("stuck",)):
     return D, best
 
 
+def per_kind():
+    """Net right at equal false blame = the promise per fault kind and set, for VOUCH-2, VOUCH-3, R5C and (ICU) R5J+R5C. Reported only."""
+    show = [V2, REF, C, BOTH]
+    L = []
+    for d in SETS:
+        M, ref = d2.methods(d)
+        if ref is None:
+            continue
+        al = d2.ALPHA[d]
+        ks = [f"V2 {c}" for c in show if f"V2 {c}" in M]                   # in the order of show; BOTH only in the ICU
+        L.append(f"  {d}: " + " / ".join(k[3:] for k in ks))
+        for f in sorted(set(ref["fam"]) - {"stuck"}):
+            s = bench.select(ref, drop=("stuck",), only=(f,))
+            if not s.any():
+                continue
+            v = []
+            for k in ks:
+                W = [t.per_world(o, q, s) for o, q in M[k]]
+                v.append(t.value(W, np.arange(W[0][0].shape[1]), al))
+            L.append(f"    {f:12s} " + "  ".join(f"{x:.3f}" for x in v)
+                     + f"   V3-V2 {v[1] - v[0]:+.3f}  R5C-V3 {v[2] - v[1]:+.3f}" + (f"  both-V3 {v[3] - v[1]:+.3f}" if len(v) > 3 else ""))
+    return L
+
+
 def same_as_r4a(L):
     """VOUCH-3 in r5 against VOUCH-3 in r4a, fold by fold. Plant and ICU must be equal; wearables may differ by the CPU's kernel (plan 5.13)."""
     ok = True
@@ -172,6 +196,9 @@ def main():
                     v.append(o["cuts"][c, u][a] / o["cuts"][REF, u][a])
             r.append(f"{np.mean(v):10.3f}" if v else f"{'':>10s}")
         L.append(f"  {c:18s}" + "".join(r))
+    L += ["", "Per fault kind (reported, plan 5.14): net right at equal false blame = the promise, VOUCH-2 / VOUCH-3 / R5C (ICU: and R5J+R5C);",
+          "  the false blame curve is the whole set's, only the faults counted change:"]
+    L += per_kind()
     L.append(f"Final choice: {final}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(L) + "\n", encoding="utf-8")

@@ -21,9 +21,9 @@ TESTS = [
     ("E2", "HuGaDB", 12, 0.10, "the 12 other people with healthy recordings (E2's exact test)"),
     ("E2", "REALDISP (ideal recordings)", 16, 0.10, "17 people, one left out"),
     ("E2", "LBNL", 8, 0.10, "8 training worlds per fold (E2 diagnosis, H5)"),
-    ("E1R, E1R-2, E3R, E8R", "Luo 2020", 27, 0.10, "10 folds of 3 people, 27 learn (plan 7.5)"),
-    ("E1R, E1R-2, E3R, E8R", "hydraulic rig", 30, 0.10, "6 folds over 36 worlds, 30 learn (plan 7.5)"),
-    ("E1R, E1R-2, E3R, E8R", "VitalDB (split)", 150, 0.10, "half of the 300 training and validation cases (plan 7.5)"),
+    ("E1R, E1R-2, E1R-3, E3R, E8R", "Luo 2020", 27, 0.10, "10 folds of 3 people, 27 learn (plan 7.5)"),
+    ("E1R, E1R-2, E1R-3, E3R, E8R", "hydraulic rig", 30, 0.10, "6 folds over 36 worlds, 30 learn (plan 7.5)"),
+    ("E1R, E1R-2, E1R-3, E3R, E8R", "VitalDB (split)", 150, 0.10, "half of the 300 training and validation cases (plan 7.5)"),
 ]
 KNOWN = {("E2", "LBNL")}                                                    # found by the E2 diagnosis; E2 stays as it ran (plan 15, row 28)
 
@@ -39,6 +39,6 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     rows, fine = check()
     for (t, d, K, a, ok), (*_, src) in zip(rows, TESTS):
-        print(f"{'ok ' if ok else 'BAD'}  {t:26s} {d:28s} K = {K:4d}  alpha {a:<6}  1/(K+1) = {1 / (K + 1):.3f}  ({src})")
+        print(f"{'ok ' if ok else 'BAD'}  {t:30s} {d:28s} K = {K:4d}  alpha {a:<6}  1/(K+1) = {1 / (K + 1):.3f}  ({src})")
     print("only the known case fails (E2, LBNL)" if fine else "a new test cannot reach its promise")
     raise SystemExit(0 if fine else 1)

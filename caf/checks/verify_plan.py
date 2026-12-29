@@ -739,6 +739,22 @@ check("9.5 one level-1 line under each of the 9 run cards", plan.count("**Level 
 has("9.5 in 0.3", "| Pass lines (29 Dec, Pushkar's decision) | **Level 1 decides every experiment (§9.5)")
 has("9.5 in Appendix B", "| 2026-12-29 | Pass lines in three levels (§9.5)")
 
+# ---- E1R-3, written down on 2026-12-29 before the run: the card, and the round-5 numbers it quotes, from r5_select.txt
+r5s = (R / "dev2" / "r5_select.txt").read_text(encoding="utf-8")
+_d5 = r5s.split("Delta per set")[1].split("false blame at the promised limit")[0]
+_v3 = re.search(r"^  V3 check\s+.*$", _d5, re.M)[0].split()
+_jc = re.search(r"^  R5J\+R5C\s+(\S+)\s+(\S+)\s*$", _d5, re.M)
+has("E1R-3 card written before the run", "### E1R-3. VOUCH-3 with round 5's two changes on the same locked test sets (written down on 2026-12-29, before the run)")
+_g5c = re.search(r"R5C copy branch  vs V3 check .*?gain (\S+)", r5s)[1]
+_g5j = re.search(r"R5J joint windows vs V3 check .*?gain (\S+)", r5s)[1]
+has("E1R-3 why: R5C rule 1 gain", f"R5C passed rules 1 to 4 ({_g5c} over VOUCH-3")
+_r8 = re.search(r"Rule 8, R5C copy branch: D-bar without replay (\S+) against VOUCH-2's (\S+)", r5s)
+has("E1R-3 why: rule 8", f"(D̄ without replay {_r8[1]} against VOUCH-2's {_r8[2]})")
+has("E1R-3 why: R5J", f"R5J added {_g5j} (rule 1 needs +0.010)")
+has("E1R-3 why: the ICU combination", f"CinC {_jc[1]} and VTaC {_jc[2]} against the best baseline, VOUCH-3 {_v3[-3]} and {_v3[-2]})")
+has("E1R-3 in 0.3", "| E1R-3 (29 Dec, Pushkar's word) |")
+has("E1R-3 in Appendix B", "| 2026-12-29 | E1R-3: VOUCH-3 with R5C and R5J together on the locked sets (fifth use)")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)
