@@ -72,6 +72,22 @@ def confusions(data):
     return C, worlds, [r["lost"] for r in R]
 
 
+def per_world_lost(d):
+    """Trust wrongly taken averaged per world (mean over a world's runs, then over worlds), as T4 defines it. Where each run's loss is kept
+    (VTaC; ICU: true alarms only), from those; where every world has the same number of runs without faults, it equals the mean over runs."""
+    R = [pickle.loads(p.read_bytes()) for p in sorted(KEEP.glob(f"{d}_*.pkl"))]
+    if all("lost_run" in r for r in R):
+        v = []
+        for r in R:
+            t, w, x = r["lost_true"], r["lost_record"], r["lost_run"]
+            v += [x[t & (w == u)].mean() for u in np.unique(w[t])]
+        return f"{np.mean(v):.4f} over {len(v)} worlds (mean over runs {np.mean([r['lost'] for r in R]):.4f})"
+    n = [np.unique(np.concatenate([np.asarray(it["world"]) for it in r["items"] if it["size"] == "none"]), return_counts=True)[1] for r in R]
+    if all(c.min() == c.max() for c in n):
+        return "equal to the mean over runs (every world has the same number of runs without faults)"
+    return "not computable from the saved files"
+
+
 def main():
     L = [("E8R test (plan 10, E8R, written down on 2026-12-27 before the run): E8's test on the locked round-2 sets (Luo walking surface, the "
           "rig's valve condition, VitalDB ventricular rhythm; macro-F1). Reads data/proc/e8r/." if LOCKED else __doc__.splitlines()[0]), ""]
@@ -88,6 +104,7 @@ def main():
             C, worlds, lost = D[d]
             icu = d in ("vtac", "cinc")
             L.append(f"  {d}: {len(worlds)} worlds, trust wrongly taken from healthy sensors {np.mean(lost):.3f} (promise {ALPHA[d]})")
+            L.append(f"    per world, as T4 (plan 5.14, step 0b-1; shown, not the written test): {per_world_lost(d)}")
             side.append(np.mean(lost) <= ALPHA[d] + 1e-9)
             L.append(f"    {'rule':26s}" + "".join(f"{ph:>22s}" for ph in PHASES))
             base = score(C["W1 equal"].sum(0), icu)

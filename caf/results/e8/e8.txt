@@ -2,6 +2,7 @@ E8 test (plan 10, written down before the run). Reads data/proc/e8/ only.
 
 == wearables ==
   dsads: 8 worlds, trust wrongly taken from healthy sensors 0.000 (promise 0.125)
+    per world, as T4 (plan 5.14, step 0b-1; shown, not the written test): equal to the mean over runs (every world has the same number of runs without faults)
     rule                                      broken           broken, one           broken, two                 after              no fault
     W1 equal                     0.711 ( +0.0)         0.738 ( +0.0)         0.597 ( +0.0)         0.887 ( +0.0)         0.891 ( +0.0)      
     W2 certainty                 0.714 ( +0.3)         0.741 ( +0.2)         0.603 ( +0.6)         0.891 ( +0.4)         0.893 ( +0.2)      
@@ -15,6 +16,7 @@ E8 test (plan 10, written down before the run). Reads data/proc/e8/ only.
     W6+W8                        0.881 (+17.0)         0.884 (+14.6)         0.868 (+27.1)         0.894 ( +0.8)         0.901 ( +1.0)      
     W9 known                     0.876 (+16.4)         0.880 (+14.1)         0.860 (+26.3)         0.887 ( +0.0)         0.891 ( +0.0)      
   realdisp: 17 worlds, trust wrongly taken from healthy sensors 0.026 (promise 0.1)
+    per world, as T4 (plan 5.14, step 0b-1; shown, not the written test): equal to the mean over runs (every world has the same number of runs without faults)
     rule                                      broken           broken, one           broken, two                 after              no fault
     W1 equal                     0.889 ( +0.0)         0.902 ( +0.0)         0.838 ( +0.0)         0.966 ( +0.0)         0.961 ( +0.0)      
     W2 certainty                 0.853 ( -3.7)         0.867 ( -3.5)         0.794 ( -4.4)         0.964 ( -0.2)         0.958 ( -0.3)      
@@ -31,6 +33,7 @@ E8 test (plan 10, written down before the run). Reads data/proc/e8/ only.
 
 == icu ==
   vtac: 226 worlds, trust wrongly taken from healthy sensors 0.104 (promise 0.1)
+    per world, as T4 (plan 5.14, step 0b-1; shown, not the written test): 0.1082 over 71 worlds (mean over runs 0.1035)
     rule                                      broken           broken, one           broken, two                 after              no fault
     W1 equal                     0.459 ( +0.0)         0.470 ( +0.0)         0.387 ( +0.0)         0.000 ( +0.0)         0.613 ( +0.0)      
     W2 certainty                 0.453 ( -0.6)         0.465 ( -0.6)         0.382 ( -0.4)         0.000 ( +0.0)         0.611 ( -0.2)      
@@ -47,6 +50,7 @@ E8 test (plan 10, written down before the run). Reads data/proc/e8/ only.
 
 == plant ==
   plant: 28 worlds, trust wrongly taken from healthy sensors 0.007 (promise 0.1)
+    per world, as T4 (plan 5.14, step 0b-1; shown, not the written test): equal to the mean over runs (every world has the same number of runs without faults)
     rule                                      broken           broken, one           broken, two                 after              no fault
     W1 equal                     0.639 ( +0.0)         0.647 ( +0.0)         0.624 ( +0.0)         0.671 ( +0.0)         0.676 ( +0.0)      
     W2 certainty                 0.581 ( -5.8)         0.604 ( -4.2)         0.535 ( -9.0)         0.700 ( +2.9)         0.712 ( +3.6)      

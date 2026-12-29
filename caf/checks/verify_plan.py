@@ -614,6 +614,14 @@ has("E8 in 0.3", f"(wearables {F8d['wearables'][1]}, plant {F8d['plant'][1]}, IC
 check("E8 every result file", sorted(q.name for q in (ROOT / "data" / "proc" / "e8").glob("*.pkl")) == sorted(
     [f"dsads_{k}.pkl" for k in range(8)] + [f"realdisp_{k}.pkl" for k in range(17)] + ["vtac_0.pkl"] + [f"plant_{m}.pkl" for m in range(2, 7)]))
 has("15 row 30", "| 30 | A rule fixed in one place but not where a second experiment builds its own list")
+# Round 5 (plan 5.14), step 0b: every registered test reaches its promise (only E2's LBNL does not), and the corrections are in place
+sys.path.insert(0, str(ROOT / "caf" / "checks"))
+import k_alpha  # noqa: E402
+_rows, _fine = k_alpha.check()
+check("every registered test has K >= 1/alpha - 1 except E2's LBNL (k_alpha)", _fine, str([r for r in _rows if not r[-1]]))
+has("15 row 31", "| 31 | A rule inherited from the host method without checking what the plugged-in part produces")
+has("5.14 written before", "### 5.14 Round 5: evidence for the wrapper and for VOUCH (written down on 2026-12-29, before any code or sweep of round 5)")
+check("E8 VTaC per world as T4 (0.1082)", "0.1082 over 71 worlds (mean over runs 0.1035)" in (R / "e8" / "e8.txt").read_text(encoding="utf-8"))
 for t_ in ("e8r", "e8r-2"):
     check(f"tag {t_} exists", __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--list", t_], capture_output=True, text=True).stdout.strip() == t_)
 check("E3R tag e3r at the commit in the card", plan.count("c3dcc83") >= 2 and "e3r" in [t_.strip() for t_ in __import__("subprocess").run(["git", "-C", str(ROOT), "tag", "--points-at", "c3dcc83"], capture_output=True, text=True).stdout.splitlines()])

@@ -1,0 +1,12 @@
+Plan 5.14, step 0b-3, added after E2 and its diagnosis (not part of E2's test, which stays as it ran): LBNL at a promise its folds can
+
+== LBNL at the promise 0.125 (added afterwards): 12 equipment-fault cases, 4 supply-air bias cases ==
+  VOUCH                                promised limit 0.125: false blame 0.047, right 0.001   (at 0.10, E2: false blame 0.000, right 0.000)
+  VOUCH-2                              promised limit 0.125: false blame 0.059, right 0.000   (at 0.10, E2: false blame 0.000, right 0.000)
+  B1 simple checks                     promised limit 0.125: false blame 0.073, right 0.001   (at 0.10, E2: false blame 0.000, right 0.000)
+  B2 count rule                        promised limit 0.125: false blame 0.293, right 0.005   (at 0.10, E2: false blame 0.000, right 0.000)
+  B3 PCA + reconstruction              promised limit 0.125: false blame 0.025, right 0.005   (at 0.10, E2: false blame 0.000, right 0.000)
+  B4 regression, remove and re-test    promised limit 0.125: false blame 0.037, right 0.002   (at 0.10, E2: false blame 0.000, right 0.000)
+  B5 autoencoder per sensor            promised limit 0.125: false blame 0.064, right 0.000   (at 0.10, E2: false blame 0.000, right 0.000)
+  B6 GDN                               promised limit 0.125: false blame 0.071, right 0.000   (at 0.10, E2: false blame 0.000, right 0.000)
+  B7 estimators + classifier           promised limit 0.125: false blame 0.241, right 0.138   (at 0.10, E2: false blame 0.000, right 0.000)

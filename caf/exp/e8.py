@@ -206,6 +206,8 @@ def vtac(k=0, dev=False):
     pr, lost = judge(H, xc, sc, sc, lim, None, None, miss)
     tru = lab[:, 0] == 1
     out["lost"], out["lost_false_alarms"] = float(lost[tru].mean()), float(lost[~tru].mean())      # the promise is about true-alarm records
+    out["lost_run"], out["lost_true"] = np.asarray(lost, float), tru        # plan 5.14, step 0b-1: each alarm's trust lost and its record,
+    out["lost_record"] = np.array([rid[e["record"]] for e in T])            # so the scorer can also average per record, as T4 does
     out["items"].append(item(pr, lab, np.zeros_like(lab, bool), np.zeros_like(lab, bool), np.zeros(len(T)), np.full(len(T), "none"), [rid[e["record"]] for e in T], "none"))
     for size in ("large", "small"):
         rows = [(e, c) for e in T for c in e["cases"] if c["size"] == size]
