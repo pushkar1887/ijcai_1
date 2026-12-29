@@ -40,6 +40,12 @@ def VARIANTS(name, data):
         cp = v2.kinds + ("copy",)                                           # again (must equal sweep s1), and the combination (rule 3 only)
         return {"V2 check": (v2, 1), "R4A copy": (R(v2, kinds=cp), 1), "R4B context": (R(v2, context=5), 1),
                 "R4A+R4B": (R(v2, kinds=cp, context=5), 1)}
+    if name == "r5":                                                        # round 5 (plan 5.14): each change on VOUCH-3, VOUCH-3 itself again
+        v3 = recipe.V3[f][0]                                                # (must repeat r4a's "R4A copy"), and the ICU's combination
+        out = {"V3 check": (v3, 1), "R5C copy branch": (R(v3, branch=("copy",)), 1)}
+        if f == "icu":
+            out |= {"R5J joint windows": (v3, 1), "R5J+R5C": (R(v3, branch=("copy",)), 1)}
+        return out
     sets = {
         "s1": {"frozen": (b, 1), "I2 window": (R(b, shape="window"), 1), "I3 fisher": (R(b, combine="fisher"), 1),
                "I2+I3": (R(b, shape="window", combine="fisher"), 1)},
@@ -59,6 +65,7 @@ def VARIANTS(name, data):
     return sets[name]
 
 
+JOINT_ROWS = {"R5J joint windows": "window", "R5J+R5C": "window"}           # R5J: the ICU field fits its joint relation on windows
 _B = {}
 
 
@@ -100,7 +107,7 @@ def job(a):
     p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), get(data, part, copy=what == "r4a")
+    t0, B = time.time(), get(data, part, copy=what in ("r4a", "r5"))
     tr, _ = B.worlds(k)
     fd = B.field(tr)
     icu = FIELD[data] == "icu"
@@ -112,8 +119,9 @@ def job(a):
         M = {}
         for name, (opt, nrel) in VARIANTS(what, data).items():
             fd.nrel = nrel                                                  # only fit() reads it; the models keep their relations
+            fd.joint_rows = JOINT_ROWS.get(name, "patient")                 # likewise (ICU only; other fields do not read it)
             M[name] = bench.VouchMethod(fd, tr, opt, split=icu, uses=("all",))
-            fd.nrel = 1
+            fd.nrel, fd.joint_rows = 1, "patient"
         if not M:
             return f"{p.name}: no variant for {data}"
     r = bench.run(B, k, M)

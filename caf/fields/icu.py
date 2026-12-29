@@ -73,6 +73,16 @@ class Icu:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             floor = np.nan_to_num(np.nanmedian([self.mad[w] for w in worlds], 0)) + 1e-3
+            if getattr(self, "joint_rows", "patient") == "window":         # R5J (plan 5.14): every window a row, every patient the same
+                X = [self.flat(self.data[w]) for w in worlds]               # total weight, as the wearable joint relation and B4
+                X = [x.reshape(-1, x.shape[-1]) for x in X]
+                mu = np.nan_to_num(np.nanmean([np.nanmean(x, 0) for x in X], 0))
+                sd = np.nan_to_num(np.sqrt(np.nanmean([np.nanmean((x - mu) ** 2, 0) for x in X], 0))) + 1e-3
+                C = 0.0
+                for x in X:
+                    z = np.nan_to_num((x - mu) / sd)
+                    C = C + z.T @ z / len(z)
+                return floor, mu, sd, root_inverse(C / len(X), 1e-2)
             x = np.array([np.nanmean(self.flat(self.data[w]), (0, 1)) for w in worlds])                 # one row per patient
             mu, sd = np.nan_to_num(np.nanmean(x, 0)), np.nan_to_num(np.nanstd(x, 0)) + 1e-3
         z = np.nan_to_num((x - mu) / sd)

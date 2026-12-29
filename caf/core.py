@@ -52,6 +52,8 @@ class Options:
     cusum: bool = False                                                     # evidence builds up over time (Page 1954) instead of having to hold for `wait`
     # Round 4 (2026-12-25, plan 5.13). 0 keeps VOUCH-1 and VOUCH-2 exactly.
     context: int = 0                                                        # R4-B: number of context categories with their own scale (round 4: 5)
+    # Round 5 (2026-12-29, plan 5.14). () keeps VOUCH-1 to VOUCH-3 exactly.
+    branch: tuple = ()                                                      # R5C: kinds that add their evidence apart; the larger of the two sums counts
 
     def __post_init__(self):
         if self.context and self.shape != "window":
@@ -336,6 +338,10 @@ def combine(parts, raws, opt):
     if opt.combine == "max":
         return np.max([r / p.g for p, r in zip(parts, raws)], 0)
     ev = [p.evidence(r) for p, r in zip(parts, raws)]
+    if opt.combine == "fisher" and opt.branch:                              # R5C (plan 5.14): the branch kinds add up apart from the rest,
+        a = [e if p.w == 1.0 else p.w * e for p, e in zip(parts, ev) if p.kind not in opt.branch]      # and the larger sum counts, so a
+        b = [e if p.w == 1.0 else p.w * e for p, e in zip(parts, ev) if p.kind in opt.branch]          # branch's healthy evidence no
+        return np.maximum(np.sum(a, 0) if a else 0.0, np.sum(b, 0) if b else 0.0)                     # longer adds to every sensor's sum
     if opt.combine == "fisher":                                             # evidence adds up over the parts (Fisher 1932); added in part
         out = ev[0] * parts[0].w if parts[0].w != 1.0 else ev[0]            # order, as in VOUCH-2, so its scores stay bit for bit the same
         for p, e in zip(parts[1:], ev[1:]):

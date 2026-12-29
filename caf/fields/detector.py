@@ -50,7 +50,10 @@ class DetectorField:
         self.onesided = ("det",) if self.learned else ()
         self.floor = {"det": 0.02 if self.learned else 1e-6}               # as the wearable field: inside 0.02, between 1e-6
         may = getattr(base, "may", {}) or {}
-        self.may = {"det": np.asarray(may["between"], bool)} if "between" in may else {}
+        # The boundary rule of the between relations fits B3 and B4, whose errors relate sensors. B5's and B6's errors are each signal's own
+        # (an inside kind), which VOUCH's boundary rule never restricts (plan 5.14, step 0a; plan 15, row 31: before, on the plant the 7
+        # boundary sensors could never be named by VOUCH around B5 or B6).
+        self.may = {"det": np.asarray(may["between"], bool)} if "between" in may and not self.learned else {}
         self.refit = not self.learned                                       # learned: scales from the errors of each fit's own worlds
         self.group = dict(group or {})
         if self.group and not self.learned:
@@ -205,3 +208,57 @@ class VouchAround:
 
     def cut(self, alpha, use):
         return self.v.cut(alpha, use)
+
+
+# ---------------------------------------------------------------------------------------------- round 5 (plan 5.14), E3 line
+class FitCache:
+    """The base field with its fits kept by their worlds, so every arm of one fold (the wrapper with checks around each detector, and the
+    controls without a detector) uses the same base fits. Everything else is the base field's."""
+
+    def __init__(self, base):
+        self._b, self._c = base, {}
+
+    def __getattr__(self, a):
+        return getattr(self._b, a)
+
+    def fit(self, W):
+        key = tuple(sorted(W))
+        if key not in self._c:
+            self._c[key] = self._b.fit(list(key))
+        return self._c[key]
+
+
+class WithChecks:
+    """VOUCH around a detector with some of the base field's own kinds as further parts (round 5, plan 5.14): VOUCH's inside checks
+    (wearables "inside", ICU "inside", plant "floor" and "shape") and, if asked, the copy kind. They enter the same evidence sum, explaining
+    set and limit as the detector's kind "det". A model is the pair (detector model, base model). Refits follow the detector (fdD.refit):
+    the learned detectors take every part's scales from the errors of each fit's own worlds, as E3 did for "det"."""
+
+    def __init__(self, fdD, own, base=None):
+        b = fdD.base if base is None else base
+        miss = [k for k in own if k not in b.kinds]
+        if miss:
+            raise ValueError(f"the base field has no kinds {miss} (copy: does the bench compute the copy numbers?)")
+        self.det, self.base, self.own = fdD, b, tuple(own)
+        self.kinds = ("det",) + self.own
+        self.M, self.data, self.refit, self.learned = fdD.M, fdD.data, fdD.refit, fdD.learned
+        self.onesided = tuple(fdD.onesided) + tuple(k for k in self.own if k in b.onesided)
+        self.floor = {**{k: v for k, v in b.floor.items() if k in self.own}, **fdD.floor}
+        bm = getattr(b, "may", {}) or {}
+        self.may = {**{k: np.asarray(bm[k], bool) for k in self.own if k in bm}, **fdD.may}
+        self.common = tuple(k for k in getattr(b, "common", ()) if k in self.own)
+
+    def fit(self, W):
+        return self.det.fit(W), self.base.fit(W)
+
+    def errors(self, model, b):
+        out = dict(self.det.errors(model[0], b))
+        e = self.base.errors(model[1], b)
+        out.update({k: e[k] for k in self.own})
+        return out
+
+    def patterns(self, model):
+        out = dict(self.det.patterns(model[0]))
+        p = self.base.patterns(model[1])
+        out.update({k: p[k] for k in self.own})
+        return out
