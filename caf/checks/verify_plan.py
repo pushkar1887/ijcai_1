@@ -753,6 +753,25 @@ has("E1R-3 why: rule 8", f"(D̄ without replay {_r8[1]} against VOUCH-2's {_r8[2
 has("E1R-3 why: R5J", f"R5J added {_g5j} (rule 1 needs +0.010)")
 has("E1R-3 why: the ICU combination", f"CinC {_jc[1]} and VTaC {_jc[2]} against the best baseline, VOUCH-3 {_v3[-3]} and {_v3[-2]})")
 has("E1R-3 in 0.3", "| E1R-3 (29 Dec, Pushkar's word) |")
+# ---- E1R-3's result, from caf/results/e1r3/e1r3.txt
+e13 = (R / "e1r3" / "e1r3.txt").read_text(encoding="utf-8").replace("\u2212", "-")
+F13 = {m[1]: m.groups()[1:] for m in re.finditer(r"FIELD (\w+): VOUCH minus best baseline (\S+) \[(\S+), (\S+)\], one-sided p (\S+)", e13)}
+_n13 = list(re.finditer(r"^  (hydraulic|luo|vitaldb): \d+ unseen worlds.*\n    (.*?)   best baseline (B\d)", e13, re.M))
+N13, B13 = {m[1]: m[2].split() for m in _n13}, {m[1]: m[3] for m in _n13}
+C13 = {m[1]: m.groups()[1:] for m in re.finditer(r"^  (\w+) \(\w+\): combination (\S+), VOUCH-3 (\S+), difference (\S+) \[(\S+), (\S+)\], one-sided p (\S+); "
+                                                  r"false blame at the promised limit (\S+) against (\S+)", e13, re.M)}
+L13 = re.search(r"E1R-3, level 1: (\d) of 3 fields -> (\w+)", e13)
+check("E1R-3 level 1 passes 3 of 3 in the result file", L13 and L13.groups() == ("3", "PASS"), str(L13 and L13.groups()))
+for f, lab, d in (("plant", "Plant", "hydraulic"), ("wearables", "Wearables", "luo"), ("icu", "ICU", "vitaldb")):
+    v, lo, hi, p = F13[f]
+    has(f"E1R-3 field {f}", f"| {lab} | {v} [{lo}, {hi}] against {B13[d]} | {p} |")
+    c = C13[f]
+    has(f"E1R-3 against VOUCH-3, {f}", f"| {lab} | {c[2]} [{c[3]}, {c[4]}] | {c[5]} | {c[6]} / {c[7]} |")
+for d, lab in (("hydraulic", "Hydraulic rig"), ("luo", "Luo 2020"), ("vitaldb", "VitalDB")):
+    x = dict(zip(N13[d][0::2], N13[d][1::2]))
+    c = C13[{"hydraulic": "plant", "luo": "wearables", "vitaldb": "icu"}[d]]
+    has(f"E1R-3 table row {d}", f"| **{x['VOUCH']}** | {c[1]} | {x['B1']} | {x['B2']} | {x['B3']} | {x['B4']} |")
+has("9.5 row E1R-3", f"| E1R-3 (29 Dec) | best of B1 to B7 | plant {F13['plant'][0]}, wearables {F13['wearables'][0]}, ICU {F13['icu'][0]} | **PASS, 3 of 3** | pass, 2 of 3 |")
 has("E1R-3 in Appendix B", "| 2026-12-29 | E1R-3: VOUCH-3 with R5C and R5J together on the locked sets (fifth use)")
 
 # ------------------------------------------------------------------------------------- structure

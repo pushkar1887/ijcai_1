@@ -52,19 +52,24 @@ def check_files():
 
 
 def repeat_e1r2():
-    """Does "V3 check" repeat E1R-2's VOUCH-3, fold by fold (every outcome, cut and false-blame table)?"""
+    """Does "V3 check" repeat E1R-2's VOUCH-3, fold by fold? The outcome tables (code, null, delay, false) of the versions the test reads
+    ("all"; VitalDB "one") must be equal; the cut values are compared to the largest relative difference (a CPU's last digits)."""
     L = []
     for data, n in e1r.FOLDS.items():
-        same = 0
+        use = "one" if data in t.SPLIT else "all"
+        same, rel, plus = 0, 0.0, [0, 0]
         for k in range(n):
             a = pickle.loads((NEW / f"{data}_vouch_0_{k}.pkl").read_bytes())
             b = pickle.loads((E1R2 / f"{data}_vouch_0_{k}.pkl").read_bytes())
-            ok = True
-            for qa in [q for q in a["code"] if q[0] == "V3 check"]:
-                qb = ("VOUCH", qa[1])
-                ok &= qb in b["code"] and all(np.array_equal(np.asarray(a[x][qa]), np.asarray(b[x][qb])) for x in ("code", "null", "delay", "cuts", "false"))
-            same += ok
-        L.append(f"  {data}: {same} of {n} folds equal to E1R-2's VOUCH-3" + ("" if same == n else " (the CPU kernel of plan 5.13 where they differ)"))
+            qa, qb = ("V3 check", use), ("VOUCH", use)
+            same += all(np.array_equal(a[x][qa], b[x][qb]) for x in ("code", "null", "delay", "false"))
+            ca, cb = np.asarray(a["cuts"][qa], float), np.asarray(b["cuts"][qb], float)
+            rel = max(rel, float(np.max(np.abs(ca - cb) / np.maximum(np.abs(cb), 1e-12))))
+            if ("V3 check", "plus") in a["code"]:                           # a version the test does not read
+                plus[0] += int((a["code"][("V3 check", "plus")] != b["code"][("VOUCH", "plus")]).sum())
+                plus[1] += a["code"][("V3 check", "plus")].size
+        L.append(f"  {data}: outcomes of '{use}' equal to E1R-2's VOUCH-3 on {same} of {n} folds; cut values: largest relative difference {rel:.1e}"
+                 + (f"; version 'plus' (not read by the test): {plus[0]} of {plus[1]} outcome codes differ" if plus[1] else ""))
     return L
 
 
@@ -117,7 +122,7 @@ def main():
              + ["The line 'E1 main test' above is level 3: the line written before E1R (the 95% interval above 0), shown, not deciding.", "",
                 "Shown, written down before the run: the combination minus VOUCH-3 on the same cases and machine (arm V3 check), 10,000 resamples"]
              + compare("VOUCH")
-             + ["", "Does V3 check repeat E1R-2 (every outcome, cut and false-blame table)?"] + repeat_e1r2())
+             + ["", "Does V3 check repeat E1R-2 (outcome tables equal; cut values to their last digits)?"] + repeat_e1r2())
     out = "\n".join(head) + "\n\n" + body + "\n".join(extra) + "\n"
     t.OUT.write_text(out, encoding="utf-8")
     print("\n".join(head + [""] + extra))

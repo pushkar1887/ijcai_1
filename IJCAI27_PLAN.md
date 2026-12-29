@@ -55,7 +55,7 @@
 
 These are hypotheses until the fresh-data runs of §13. If one fails, we report it and do not claim it.
 
-**By the pass lines of §9.5 (2026-12-29):** the first half of C1 holds at level 1 on the locked sets with VOUCH-3 (E1R-2, 3 of 3 fields; at level 3 the lead is significant in none); its second half, faults we did not create, does not (E2, 0 of 2).
+**By the pass lines of §9.5 (2026-12-29):** the first half of C1 holds at level 1 on the locked sets with VOUCH-3 (E1R-2, 3 of 3 fields; at level 3 the lead is significant in none); its second half, faults we did not create, does not (E2, 0 of 2). With round 5's two changes added (E1R-3, run on the locked sets after round 5's rule had rejected them), level 1 holds in 3 of 3 fields and the interval clears 0 in 2 of 3 (wearables, ICU).
 
 ### 0.3 Where we stand (2026-12-22, Stage 1 finished, E1 run)
 
@@ -89,7 +89,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E8 and E8R (27 Dec, Pushkar's go) | **E8R passes, 3 of 3 fields** on the locked round-2 sets (fourth use): W8 minus W1 while broken +9.3 (Luo), +12.4 (rig), +3.7 (VitalDB) points, side conditions met. [FLAG] The ICU number comes after a bug fix found on the first scoring (§10, E8R). E8 on its own sets (development data): **no pass**: all 3 fields gain while broken (wearables +6.5, plant +0.7, ICU +4.5 points), but trust wrongly taken on VTaC's true alarms is 0.104 against the promise 0.10 (§10, E8) |
 | Round 5 (29 Dec, Pushkar's go) | One E3 error fixed (B5 and B6 could not name the plant's 7 boundary sensors), four test measures corrected, then three changes on the seven development sets by rules fixed before any code: VOUCH's checks inside E3's wrapper; the ICU joint relation fitted on windows; the copy kind as its own branch (§5.14) |
 | Pass lines (29 Dec, Pushkar's decision) | **Level 1 decides every experiment (§9.5): VOUCH at least as good as the method it is compared with, however small the lead; a loss never passes.** E1R-2 passes 3 of 3 and E1R 2 of 3; E1 does not after its bug fix (1 of 3: ICU 0.013 below; 2 of 3 as first run); E2 does not (0 of 2); E3 4 of 4, E3R 3 of 4, E8 and E8R 3 of 3 pass. The pass lines written before the runs are kept as level 3, with their results. [FLAG] Set after these runs (§9.5) |
-| E1R-3 (29 Dec, Pushkar's word) | Written down before the run (§10, E1R-3): VOUCH-3 + R5C, and R5J in the ICU, on the locked sets (fifth use), next to VOUCH-3 on the same cases; level 1 of §9.5 decides. [FLAG] Neither change passed round 5's rule on development data |
+| E1R-3 (29 Dec, Pushkar's word) | **Level 1 passes, 3 of 3** with VOUCH-3 + R5C, and R5J in the ICU, on the locked sets (fifth use): plant +0.003 [-0.032, +0.050] against B4 (a tie), wearables +0.166 [+0.009, +0.248] against B4, ICU +0.068 [+0.004, +0.141] against B3; the line written before E1R passes in 2 of 3. Against VOUCH-3 on the same cases: -0.000, +0.023, +0.029 (only the ICU's interval above 0). [FLAG] Neither change passed round 5's rule on development data (§10, E1R-3) |
 | Next | Round 5's runs, then review with Pushkar on 30 December |
 
 ---
@@ -1162,6 +1162,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E1 bug-fix rerun (23–24 Dec) | best of B1 to B7 | plant +0.189, wearables -0.067, ICU -0.013 | no pass, 1 of 3 | no pass, 1 of 3 |
 | E1R (24 Dec) | best of B1 to B7 | plant -0.084, wearables +0.087, ICU +0.002 | **PASS, 2 of 3** | no pass, 0 of 3 |
 | E1R-2 (25 Dec) | best of B1 to B7 | plant +0.003, wearables +0.143, ICU +0.040 | **PASS, 3 of 3** | no pass, 0 of 3 |
+| E1R-3 (29 Dec) | best of B1 to B7 | plant +0.003, wearables +0.166, ICU +0.068 | **PASS, 3 of 3** | pass, 2 of 3 |
 | E2 (26 Dec) | best of B1 to B7 | HuGaDB -0.170, LBNL -0.043 | no pass, 0 of 2 | no pass, 0 of 2 |
 | E3 (27 Dec) | the detector alone | B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 | **PASS, 4 of 4** | pass, 4 of 4 |
 | E3R (27 Dec) | the detector alone | B3 +0.029, B4 -0.064, B5 +0.075, B6 +0.040 | **PASS, 3 of 4** | pass, 3 of 4 |
@@ -1545,6 +1546,47 @@ At the promised limit, VOUCH-3 false blame / net right without stuck: hydraulic 
 - **[FLAG] Fifth use of these sets, with a method the development rule rejected.** Their E1R, E1R-2, E3R and E8R numbers are known. If the combination were adopted because it does better here, the locked sets would have chosen the method; the paper would have to say so, and E1R-2 (VOUCH-3, chosen on development data only) stays the clean result. Which method the paper names is Pushkar's decision after this run.
 - **[FLAG] Two machines.** E1R-2 ran here; this run's hydraulic and Luo arms run on GitHub. The comparison with VOUCH-3 uses "V3 check" from the same job, so it is on one machine; the comparison with the baselines is as in E1R, whose classic baselines ran on GitHub and learned ones here.
 - **Forecast (Claude, written before the run):** level 1 passes, 3 of 3. The combination minus VOUCH-3: plant +0.01 to +0.05 (on development data R5C gained most on the plant, +0.054 on multi-mode TEP and +0.011 on TEP, through a lower limit for faults nobody replayed), wearables 0.00 to +0.02 (development +0.005 to +0.017), ICU 0.00 to +0.04 (CinC +0.008, VTaC +0.041). So against the best baseline about plant +0.01 to +0.05, wearables +0.14 to +0.16, ICU +0.04 to +0.08. Level 3: whether wearables' interval clears 0 is a coin toss; plant and ICU do not clear it. False blame at the promised limit rises a little with the lower limit: VitalDB 0.08 to 0.11 (VOUCH-3 0.089), at risk of passing 0.10. "V3 check" repeats E1R-2 on the hydraulic rig; on Luo a few folds may differ in the fourth decimal.
+
+**Run card E1R-3** (2026-12-29)
+
+- **Commit and commands:** runners, test and workflow at the tag `e1r3` = a61ed72 (pushed before any locked set was opened). `e1r3.py vitaldb --procs 1` here (1 fold, 3 s; the cases equal E1R's classic and learned files); the hydraulic rig and Luo 2020 on GitHub (`.github/workflows/e1r3.yml`, runs 52580301503 and 52580316103, one job per fold: rig 41 to 105 s, Luo 252 to 521 s per fold); then `e1r3_test.py` here (50 s; every fold's cases equal E1R's classic and learned files) → `caf/results/e1r3/e1r3.txt`. Only the combination and VOUCH-3 ran; the baselines are E1R's outcome files. Nothing else was computed on these sets.
+- **Machines:** GitHub's runners differ: OpenBLAS kernel Haswell on 3 of 16 jobs (rig folds 0 and 1, Luo fold 5; AMD EPYC 7763) and SkylakeX on 13 (AMD EPYC 9V45 or 9V74, Intel Xeon 8370C); VitalDB on this machine. **Seeds:** as E1R (the cases come from E1R's fixed seeds; resamples 0).
+- **Warnings (rule 20):** none in the GitHub logs; in VitalDB only the known one of missing channels (`caf/fields/icu.py`, line 66, 233 times), as in E1R and E1R-2.
+
+Net right at equal measured false blame = the promise 0.10 (one broken sensor, medium and large faults, stuck left out; the baselines' numbers are E1R's):
+
+| Data | Unseen worlds | Combination | VOUCH-3 (V3 check) | B1 | B2 | B3 | B4 | B5 | B6 | B7 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Hydraulic rig | 36 | **0.794** | 0.795 | 0.628 | 0.016 | 0.679 | 0.792 | 0.478 | 0.243 | 0.581 |
+| Luo 2020 | 30 | **0.737** | 0.714 | 0.412 | 0.367 | 0.457 | 0.571 | 0.286 | 0.194 | 0.523 |
+| VitalDB | 101 | **0.538** | 0.509 | 0.408 | 0.084 | 0.470 | 0.421 | – | – | 0.288 |
+
+| Field | Combination minus best baseline, 95% interval | One-sided p | Level 1 (decides) | Level 3 (line written before E1R) |
+|---|---|---|---|---|
+| Plant | +0.003 [-0.032, +0.050] against B4 | 0.4560 | pass (+0.0026, a tie) | no |
+| Wearables | +0.166 [+0.009, +0.248] against B4 | 0.0206 | pass | **pass** |
+| ICU | +0.068 [+0.004, +0.141] against B3 | 0.0206 | pass | **pass** |
+
+**Level 1 (§9.5): PASS, 3 of 3 fields.** Level 3: pass in 2 of 3 fields (wearables, ICU); one-sided p of E1R-3 = 0.021 (the second smallest of the three). Level 2: at the promised limit the combination's false blame is 0.000 on the rig, 0.070 [0.000, 0.159] on Luo and 0.099 [0.045, 0.158] on VitalDB, within the promise on all three; net right without stuck there 0.774, 0.477 and 0.536 (VOUCH-3 at E1R-2: 0.773, 0.473, 0.496).
+
+The combination minus VOUCH-3, on the same cases and the same machine (shown, not deciding):
+
+| Field | Difference at equal measured false blame, 95% interval | One-sided p | False blame at the promised limit, combination / VOUCH-3 |
+|---|---|---|---|
+| Plant | -0.000 [-0.011, +0.017] | 0.6137 | 0.000 / 0.028 |
+| Wearables | +0.023 [-0.007, +0.070] | 0.1568 | 0.070 / 0.070 |
+| ICU | +0.029 [+0.001, +0.104] | 0.0219 | 0.099 / 0.089 |
+
+**"V3 check" repeats E1R-2:** VitalDB bit for bit; on GitHub every outcome and false-blame table of the version the test reads is equal on all 16 folds, except 2 detection delays of 28 × 1,063 on Luo fold 2, which no number of the test uses; the cut values differ in their last digits (largest relative difference 2.0e-12 on the rig, 4.0e-4 on Luo, the float32 copy search of §5.13 report 4); in the version "plus", which the test does not read, 3 of 317,660 outcome codes differ on Luo. So the comparison with VOUCH-3 above is a comparison with E1R-2's numbers.
+
+- **Forecast against the result:** level 1, 3 of 3, held. The combination minus VOUCH-3: plant forecast +0.01 to +0.05, result -0.000 (missed: no gain on the rig, unlike multi-mode TEP); wearables 0.00 to +0.02, result +0.023 (just above); ICU 0.00 to +0.04, result +0.029. Level 3: wearables' coin toss came up pass, and the ICU passed against the forecast. VitalDB's false blame at the limit 0.099, inside the forecast 0.08 to 0.11 and at the promise. "V3 check" was forecast bit for bit on the rig: its outcomes are, its cut values are not (last digits).
+- [FLAG] **The line written before E1R passes for the first time on the locked sets (2 of 3), with a method no development rule chose and on the fifth use of these sets.** E1R-2 (VOUCH-3, chosen on development data only) stays the result that needs no such note: level 1, 3 of 3; level 3, 0 of 3. If the paper names the combination, it says that it was run on these sets after round 5's rule had rejected it, and reports E1R, E1R-2 and E1R-3 side by side.
+- [FLAG] **Where the gain over VOUCH-3 sits:** only the ICU's difference has an interval above 0 (+0.029 [+0.001, +0.104]); wearables +0.023 reaches below 0; on the rig the two are equal. Splitting it by fault kind would be an analysis of the locked sets (Pushkar's rule); not done.
+- [FLAG] **VitalDB's false blame at the promised limit is 0.099**, at the promise (interval up to 0.158; VOUCH-3 0.089). The lower limit of the copy branch costs false blame there, as on development VTaC (+0.022 for R5C alone, +0.003 with R5J, §5.14).
+
+**Errors found:** one in the test, not in a number. Its check that "V3 check" repeats E1R-2 compared the cut values bit for bit, so a CPU's last digits counted as a difference ("0 of 10" and "0 of 6" folds); fixed to compare the outcome tables the test reads and to show the largest difference of the cut values, and the test run again (§15, row 32). No number of the test changes.
+
+**Next:** stop for review with Pushkar; which method the paper names is his decision. Round 5's E3 line is still running (§5.14).
 
 ### E2. Faults we did not make
 
@@ -2198,6 +2240,7 @@ D:\ijcai\
 | 29 | A code test that passed without testing anything: E8's ICU classifiers saw only zeros (the mean of a column with any missing value is NaN), so every rule gave the same answer, and the code test of 2026-12-22 printed no table that would show it. Found only when all E8R rules agreed | A code test also checks that the rules it compares can differ (here: different predictions), and missing values are handled by every standardisation |
 | 30 | A rule fixed in one place but not where a second experiment builds its own list: E1's "a fault with no usable window is no world" lives in `MmTepBench.worlds`, while E8's plant made its own list of worlds from all faults, so mode 4 stopped on GitHub (before any number) | An experiment takes its worlds from the bench (`worlds`, `dropped`), never from the raw list; a code test runs every mode or part, not one |
 | 31 | A rule inherited from the host method without checking what the plugged-in part produces: E3's wrapper gave B5's and B6's own per-signal errors the boundary rule of VOUCH's between relations, so on the plant 7 of 41 sensors could never be named by them (found by Codex, 2026-12-28) | When a part is plugged into VOUCH, each rule of the host (boundary, one-sidedness, scales, refits) is checked against the kind of evidence the part gives |
+| 32 | A repeat check that compared floating cut values bit for bit: E1R-3's "V3 check" has the same outcomes as E1R-2 on every fold, but GitHub's CPUs change the last digits of the cuts, so the test printed "0 of 10" equal (found by reading the files, before the card was written) | A check that a run repeats another compares the outcomes the test reads, and shows the largest difference of the cut values beside them |
 
 ---
 
@@ -2268,6 +2311,8 @@ D:\ijcai\
 | 2026-12-27 | E8R | `e8.py <vitaldb, luo, hydraulic>`; after the fix of error 1 VitalDB and the rig again; `e8_test.py --locked` | 3993c32 (tag e8r), 056414d (tag e8r-2) | Luo 2020, hydraulic rig, VitalDB (locked, fourth use) | **Pass, 3 of 3**: W8 minus W1 while broken +9.3, +12.4, +3.7 points; first scoring before the fix 2 of 3 (ICU degenerate) |
 | 2026-12-27 | E8 (with VOUCH-3) | `icu_cases.py --vtac --all`, `icu_copy.py vtac8`; `e8.py <dsads, realdisp, plant>` on GitHub (52116845598, 52116854639, 52122464679; mode 4 again in 52135695302 after error 2), `e8.py vtac` here after the fix of E8R's error 1; `e8_test.py` | 0be5d76 (written before), 3993c32, 056414d, adb7ec0 | DSADS, REALDISP, VTaC, multi-mode TEP (development) | **No pass**: 3 of 3 fields gain while broken (+6.5, +0.7, +4.5 points), VTaC's trust wrongly taken 0.104 against 0.10 |
 | 2026-12-29 | Pass lines in three levels: rescored | none (the numbers of §10) | this commit | none | Level 1 of §9.5: E1 1 of 3 after its bug fix (2 of 3 as first run), E1R 2 of 3, E1R-2 3 of 3, E2 0 of 2, E3 4 of 4, E3R 3 of 4, E8 3 of 3, E8R 3 of 3 |
+| 2026-12-29 | E1R-3: written down | none | a61ed72 (tag e1r3) | none | VOUCH-3 + R5C (+ R5J in the ICU) and VOUCH-3 beside it on the locked sets, before any of them is read for it (§10, E1R-3) |
+| 2026-12-29 | E1R-3 | `e1r3.py vitaldb` here; `e1r3.py <hydraulic, luo>` on GitHub (52580301503, 52580316103); `e1r3_test.py` | a61ed72 (tag e1r3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, fifth use) | **Level 1 passes, 3 of 3**: plant +0.003 [-0.032, +0.050], wearables +0.166 [+0.009, +0.248], ICU +0.068 [+0.004, +0.141]; level 3 2 of 3; against VOUCH-3 -0.000, +0.023, +0.029 |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2341,6 +2386,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-29 | Round 5: fix E3's boundary rule for B5 and B6, correct four test measures, try VOUCH's checks inside E3's wrapper, the ICU joint relation on windows and the copy kind as its own branch, on development data only (§5.14) | Pushkar's go, after Claude's and Codex's reviews |
 | 2026-12-29 | Pass lines in three levels (§9.5): an experiment passes when VOUCH is at least as good as the method it is compared with, however small the lead; a loss is close or a fail, never a pass, and the size of close is Pushkar's to set; intervals, p-values and side conditions are shown as levels 2 and 3; set after E1 to E8 had run, their earlier verdicts kept | Pushkar |
 | 2026-12-29 | E1R-3: VOUCH-3 with R5C and R5J together on the locked sets (fifth use), VOUCH-3 again beside it on the same cases; written down before the run (§10) | Pushkar ("run the e1 and R5C and R5J combi is on test set") |
+| 2026-12-29 | E1R-3 passes level 1, 3 of 3 (level 3, 2 of 3); against VOUCH-3 it gains on the ICU only (+0.029, interval above 0). Which method the paper names waits for Pushkar | result (§10, E1R-3) |
 
 ## Appendix C. Sources
 
