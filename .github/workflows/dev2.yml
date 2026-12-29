@@ -64,6 +64,12 @@ jobs:
           pip install -q "numpy==2.2.6" "scipy==1.15.3" "pandas==2.3.3" "wfdb==4.3.1" "h5py==3.16.0" pytest
           pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
           python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
+      - name: The machine (its CPU and the BLAS kernel numpy uses; runners differ, plan 5.13 and 5.14)
+        run: |
+          lscpu | grep -E '^(Vendor ID|Model name|CPU\(s\)):' || true
+          grep -q -m1 -w avx512f /proc/cpuinfo && echo "avx512f: yes" || echo "avx512f: no"
+          pip install -q "threadpoolctl==3.6.0"
+          python -c "import numpy, threadpoolctl; print('blas:', [(i['internal_api'], i.get('architecture'), i['version']) for i in threadpoolctl.threadpool_info()])"
       - name: Code tests that need no data
         run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py caf/tests/test_diag.py caf/tests/test_context.py caf/tests/test_copycheck.py caf/tests/test_detector.py caf/tests/test_few_float32.py caf/tests/test_r5.py
       - name: The variant set and the job number exist (checked before the download)
