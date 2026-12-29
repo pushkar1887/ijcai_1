@@ -55,6 +55,8 @@
 
 These are hypotheses until the fresh-data runs of §13. If one fails, we report it and do not claim it.
 
+**By the pass lines of §9.5 (2026-12-29):** the first half of C1 holds at level 1 on the locked sets with VOUCH-3 (E1R-2, 3 of 3 fields; at level 3 the lead is significant in none); its second half, faults we did not create, does not (E2, 0 of 2).
+
 ### 0.3 Where we stand (2026-12-22, Stage 1 finished, E1 run)
 
 | Item | State |
@@ -86,6 +88,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E3R (27 Dec, Pushkar's request) | **Pass, 3 of 4** on the locked round-2 sets (third use): B3 +0.029, B5 +0.075, B6 +0.040; B4 fails (-0.064). [FLAG] VitalDB's false blame at the limit 0.124 around B3 and B4 (§10, E3R) |
 | E8 and E8R (27 Dec, Pushkar's go) | **E8R passes, 3 of 3 fields** on the locked round-2 sets (fourth use): W8 minus W1 while broken +9.3 (Luo), +12.4 (rig), +3.7 (VitalDB) points, side conditions met. [FLAG] The ICU number comes after a bug fix found on the first scoring (§10, E8R). E8 on its own sets (development data): **no pass**: all 3 fields gain while broken (wearables +6.5, plant +0.7, ICU +4.5 points), but trust wrongly taken on VTaC's true alarms is 0.104 against the promise 0.10 (§10, E8) |
 | Round 5 (29 Dec, Pushkar's go) | One E3 error fixed (B5 and B6 could not name the plant's 7 boundary sensors), four test measures corrected, then three changes on the seven development sets by rules fixed before any code: VOUCH's checks inside E3's wrapper; the ICU joint relation fitted on windows; the copy kind as its own branch (§5.14) |
+| Pass lines (29 Dec, Pushkar's decision) | **Level 1 decides every experiment (§9.5): VOUCH at least as good as the method it is compared with, however small the lead; a loss never passes.** E1R-2 passes 3 of 3 and E1R 2 of 3; E1 does not after its bug fix (1 of 3: ICU 0.013 below; 2 of 3 as first run); E2 does not (0 of 2); E3 4 of 4, E3R 3 of 4, E8 and E8R 3 of 3 pass. The pass lines written before the runs are kept as level 3, with their results. [FLAG] Set after these runs (§9.5) |
 | Next | Round 5's runs, then review with Pushkar on 30 December |
 
 ---
@@ -1120,7 +1123,7 @@ Horizon: 8 h plant, 60 s wearables, the alarm window in the ICU.
 - **The world is the unit.** 95% intervals from 10,000 resamples of worlds. With 12 worlds or fewer, also an exact sign-flip test.
 - Differences between methods are paired on the same runs.
 - Seeds are averaged first; the spread over seeds is shown separately.
-- **Three main tests**, corrected together (Holm): (1) E1 net right against the best baseline, (2) E2 net right against the best baseline, (3) E8 task score against equal weights. Everything else is description.
+- **Three main tests**, corrected together (Holm): (1) E1 net right against the best baseline, (2) E2 net right against the best baseline, (3) E8 task score against equal weights. Everything else is description. From 2026-12-29 these three tests are level 3 of §9.5: computed and shown beside every verdict, they no longer decide a pass.
 
 **How sure can we be about the promise?** Half-width of a 95% interval around a false-blame rate of 0.10:
 
@@ -1134,11 +1137,39 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 
 | If | Then we write |
 |---|---|
-| Main test 1 wins in at least two fields | "Names the broken sensor more often at equal false blame in unseen worlds" |
+| Main test 1 wins in at least two fields; from 2026-12-29, VOUCH at least as good as the best baseline there (level 1, §9.5) | "Names the broken sensor as often as the best existing method or more often, at equal false blame in unseen worlds", with the intervals beside it |
 | It wins in one field | The field by name, nothing general |
 | It wins nowhere | No naming claim. The paper becomes: the promise, the ceiling, and steps 2 to 4 around existing detectors (E3) |
 | Measured false blame is above α beyond its interval | "The promise fails here", with the reason |
 | E8 gains less than 0.5 points | "Safe, but not needed on this task" |
+
+### 9.5 Pass lines from 2026-12-29: three levels (Pushkar's decision, after E1 to E8 had run)
+
+> **In plain words.** An experiment passes when VOUCH does at least as well as the method it is compared with, under the same conditions, however small the lead. A loss is "close" or a fail, never a pass. Intervals and p-values are still computed and shown next to every verdict; they no longer decide it.
+
+- **Level 1, performance: decides the pass.** For each field, set or detector, Δ = VOUCH minus the method it is compared with, under the same conditions. Δ ≥ 0 passes (Δ = 0 is a tie and passes); Δ < 0 is close or a fail. An experiment passes when as many fields pass as its card asks: E1, E1R and E1R-2 two of three fields, E2 both sets, E3 and E3R three of four detectors (each by its mean Δ over its datasets), E7 both of its numbers, E8 and E8R two of three fields.
+- **Close or fail.** How large a loss still counts as close is Pushkar's to set; until he does, every loss is shown with its size. No verdict depends on it, because close never passes. For scale: the plan's tolerance elsewhere is 0.020 (§5.11).
+- **Level 2, reliability: shown, does not decide.** How many fields agree; false blame at the promised limit against the promise (E1, E1R, E1R-2, and rule (a) of E3 and E3R); in E8 and E8R the task score without faults and the trust wrongly taken against α.
+- **Level 3, statistics: shown, does not decide.** The 95% intervals, the one-sided p-values and Holm over the three main tests (§9.3). The pass lines written before each run (§10) are level 3 now, and their results are kept as they were.
+- **Conditions of a fair comparison, kept:** the same cases for every method, equal measured false blame where methods are compared on the curve, nothing of a test world in any fit, scale or limit (§9.2), and the locked sets used only in the runs written down for them.
+- **What each experiment compares with:** E1, E1R, E1R-2 and E2 the best of B1 to B7 at equal measured false blame; E3 and E3R the detector alone at equal measured false blame; E7 the count rule; E8 and E8R equal weights (W1) while a sensor is broken. E4 compares with nothing (it checks the promise itself) and keeps its line. The rules of §5.11, §5.13 and §5.14 choose the method; they are not pass lines of experiments and stay as written.
+- [FLAG] **Set after the results.** Every verdict below comes from a run scored before this rule existed. Both columns are reported.
+
+| Experiment | Compared with | VOUCH minus it, per field or detector | Level 1 | Pass line written before the run (now level 3) |
+|---|---|---|---|---|
+| E1 (22 Dec) | best of B1 to B7 | plant +0.189, wearables -0.069, ICU +0.020 | **PASS, 2 of 3** | no pass, 1 of 3 |
+| E1 bug-fix rerun (23–24 Dec) | best of B1 to B7 | plant +0.189, wearables -0.067, ICU -0.013 | no pass, 1 of 3 | no pass, 1 of 3 |
+| E1R (24 Dec) | best of B1 to B7 | plant -0.084, wearables +0.087, ICU +0.002 | **PASS, 2 of 3** | no pass, 0 of 3 |
+| E1R-2 (25 Dec) | best of B1 to B7 | plant +0.003, wearables +0.143, ICU +0.040 | **PASS, 3 of 3** | no pass, 0 of 3 |
+| E2 (26 Dec) | best of B1 to B7 | HuGaDB -0.170, LBNL -0.043 | no pass, 0 of 2 | no pass, 0 of 2 |
+| E3 (27 Dec) | the detector alone | B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 | **PASS, 4 of 4** | pass, 4 of 4 |
+| E3R (27 Dec) | the detector alone | B3 +0.029, B4 -0.064, B5 +0.075, B6 +0.040 | **PASS, 3 of 4** | pass, 3 of 4 |
+| E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
+| E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
+
+- **With the method of the paper (VOUCH-3) on the locked sets:** E1R-2 3 of 3, E3R 3 of 4, E8R 3 of 3. The plant's lead in E1R-2 is +0.003, a tie that passes.
+- **Where a loss decides:** E1's bug-fix rerun by wearables (-0.067) and the ICU (-0.013, the only loss smaller than 0.020); E1R by the plant (-0.084, a pass all the same, 2 of 3); E2 by both sets; E3R by B4 (-0.064, a pass all the same, 3 of 4).
+- **Stricter than before in one place:** E3's rule (b) let a detector pass with a mean loss down to -0.020; level 1 does not. No verdict of E3 or E3R moves.
 
 ---
 
@@ -1294,7 +1325,7 @@ Best classic baseline at its own limit: plant B1, wearables B2, ICU B3. VOUCH fa
 - **Why.** The main claim.
 - **Do.** Leave a world out. Add faults from §7.3 to one sensor (four fifths of the runs) or two (one fifth). Run VOUCH and B1 to B7 (B8 to B10 if time allows).
 - **Report.** Net right at false blame α; the whole curve; wrong names; can't-tell share; per fault and size.
-- **Pass.** Paired difference to the best baseline above 0 (95% interval) in at least two of three fields.
+- **Pass.** Paired difference to the best baseline above 0 (95% interval) in at least two of three fields. **From 2026-12-29 (§9.5): VOUCH minus the best baseline at least 0 in at least two of three fields;** the interval is level 3.
 - **Forecast (Claude):** a clear lead on the plant and in the ICU; a small lead or a tie on DSADS, because seven training people set a high limit.
 - **Exact test, written down on 2026-12-22 before any E1 run** (`caf/exp/e1.py`, `caf/exp/e1_test.py`): per dataset, net right on one broken sensor, medium and large faults, stuck faults left out, **at equal measured false blame equal to the dataset's promise** (DSADS 0.125, REALDISP, VTaC and multi-mode TEP 0.10), computed as in the E0 stop rule. VOUCH: exact version ("every fit agrees"); VTaC: the split version. Against the best of **B1 to B7** at that point (learned ones averaged over their 3 seeds), chosen on the same data, which favours the baselines. Paired, 95% interval from 10,000 resamples of worlds. Multi-mode TEP: a world is a process fault, its net right averaged over the five modes, so 28 worlds are resampled. Wearables are one field: the people of DSADS and of REALDISP are resampled together, each at its own promise. A field passes if the interval is above 0. Shown next to it, and leading the text: net right and false blame at the promised limit.
 - **Settings as in E0:** two large faults per sensor and run, one small, one pair (plant); eight large, one small, one pair (wearables); the published ICU menu as built by `caf/exp/icu_cases.py`. VTaC: the training and validation records give the fit and the limit (split in half in a fixed random order, seed 0), the official test records are the unseen worlds; one decision per true alarm.
@@ -1324,6 +1355,8 @@ Net right at equal measured false blame = the promise (one broken sensor, medium
 At the promised limit, VOUCH false blame / net right without stuck: plant 0.057 / 0.241, DSADS 0.000 / 0.236, REALDISP 0.026 / 0.621, VTaC 0.115 / 0.506.
 
 **Pass line met? No.** One field of three passes (the plant). One-sided p of E1 = 0.426 (the second smallest field p), so it cannot hold under Holm whatever E2 and E8 give. **C1 cannot be claimed as written (§0.2).**
+
+**Level 1 (§9.5, set on 2026-12-29): PASS, 2 of 3 fields** (plant +0.189, ICU +0.020; wearables -0.069 below). The line above is the pass line written before the run, now level 3.
 
 - **[FLAG] VTaC false blame 0.115 at a promise of 0.10.** Its interval (0.053 to 0.188) contains 0.10, so the promise is not shown to fail, but the point is above it. E4 must look at it.
 - **[FLAG] On wearables the loss is clear, not a tie:** B4 (regression, remove and re-test) is ahead on both datasets, and at equal false blame, so the limit alone does not explain it.
@@ -1387,6 +1420,8 @@ At the promised limit after the fix, VOUCH false blame / net right without stuck
 
 **Pass line met? No**, one field of three, as before. The plant row is unchanged; DSADS VOUCH at its promised limit rises from 0.236 to 0.309 (the blown-up limits of folds 0 and 5 are gone) and REALDISP B1 from a blown-up limit to 0.414; in the ICU the best baseline is now B7 and VOUCH falls from +0.020 to -0.013. **The paper reports E1 as it ran and this rerun next to it, and names both bugs.**
 
+**Level 1 (§9.5, set on 2026-12-29): no pass, 1 of 3** (plant +0.189; wearables -0.067 and ICU -0.013 below). The line above is the pass line written before the run, now level 3.
+
 **Errors found:** §15 rows 22 and 23 (fixed before this rerun).
 
 **Improve → round 2:** VOUCH-2 is built on development data only (§7.5) and tested once as E1R on three new sets.
@@ -1423,6 +1458,8 @@ Net right at equal measured false blame = the promise 0.10 (one broken sensor, m
 At the promised limit, VOUCH-2 false blame / net right without stuck: hydraulic 0.000 / 0.684, Luo 0.070 / 0.386, VitalDB 0.109 / 0.485.
 
 **Pass line met? No: no field of three.** One-sided p of E1R = 0.409 (the second smallest of the three). **The forecast was wrong** (it expected a pass on the plant and on wearables). By the rules of §7.4 nothing is changed and run again on these data.
+
+**Level 1 (§9.5, set on 2026-12-29): PASS, 2 of 3 fields** (wearables +0.087, ICU +0.002; plant -0.084 below). The line above is the pass line written before the run, now level 3.
 
 How the cases end at the promised limit (exactly right / nobody named / a healthy sensor named; `caf/results/e1r/outcomes.txt`):
 
@@ -1480,6 +1517,8 @@ At the promised limit, VOUCH-3 false blame / net right without stuck: hydraulic 
 
 **Pass line met? No: no field of three.** One-sided p of E1R-2 = 0.204 (the second smallest of the three). The forecast held for the verdict and for the field most likely to pass (wearables), but VOUCH minus the best baseline rose by more than it said on the plant (+0.087) and on wearables (+0.056), and as it said on the ICU (+0.038). By the rules of §7.4 nothing is changed and run again on these data.
 
+**Level 1 (§9.5, set on 2026-12-29): PASS, 3 of 3 fields** (plant +0.003, a tie that passes; wearables +0.143, ICU +0.040). The line above is the pass line written before the run, now level 3.
+
 - [FLAG] **Wearables: no pass, by the rule.** The point lead is large (+0.143 on 30 new people) and p = 0.044, but the interval reaches -0.022. The paper reports a failed field, not a "nearly significant" one.
 - [FLAG] **Where the gain comes from on these sets is not known.** On development data all of R4-A's gain is replay, and it costs every other fault (§5.13, report 1). Splitting E1R-2 by fault kind would be an analysis of the locked sets, which Pushkar has ruled out; it is not done, and the paper can state the development split only.
 - [FLAG] **Second use of these sets**, as written before the run: E1, E1R and E1R-2 are reported side by side, and VOUCH-3 was chosen on development data only (§5.13). Any further use of these sets is Pushkar's call.
@@ -1500,7 +1539,7 @@ At the promised limit, VOUCH-3 false blame / net right without stuck: hydraulic 
 | 3W | Real well events, with naturally frozen signals | The frozen signal | Blame on a live sensor during a real event |
 
 - **Also:** HuGaDB without the plain clipping check, to see whether more than the obvious symptom is found. The 283 recordings with all six broken should end as "can't tell".
-- **Pass.** Better than the best baseline on HuGaDB and on LBNL.
+- **Pass.** Better than the best baseline on HuGaDB and on LBNL. **From 2026-12-29 (§9.5): VOUCH minus the best baseline at least 0 on both.**
 - **[FLAG]** Half of LBNL's sensor faults sit on outdoor temperature, which looks like a boundary sensor. But the mixed-air temperature does depend on it. Decide before opening: it counts as a boundary sensor only if no measured signal depends on it.
 - **Exact test, written down on 2026-12-22 before any E2 run** (`caf/exp/e2.py`, `caf/exp/e2_test.py`). A run is a whole recording (HuGaDB, REALDISP two-minute runs) or a day (LBNL); a unit is named if its score passes the cut anywhere in the run, as for false blame everywhere else.
   - *HuGaDB:* a world is a person; the 11 people with mixed recordings are tested one at a time, with fit, scales and limit from the healthy recordings of the 12 other people who have any. RIGHT = at least one listed-corrupted unit named and no listed-healthy one (cells the authors left empty count for neither); EXACT = exactly the listed units. False blame = share of the person's healthy recordings with any unit named (two of the 11 have none and add to RIGHT only). Also shown: per unit, and the 283 six-of-six recordings.
@@ -1568,6 +1607,8 @@ REALDISP (description; development data since §7.5), share of two-minute runs w
 | B4 | 0.044 | 0.404 | 0.278 |
 
 **Pass line met? No.** E2 main test: no pass (HuGaDB no, LBNL no); one-sided p of E2 = 0.9989 (the larger of the two). The forecast held for the verdict, for LBNL (a loss) and for VOUCH-3 minus VOUCH-2 (0.000 on both); it failed for HuGaDB, where VOUCH-3 is not ahead and B7 is. By the rules of §7.4 nothing is changed and run again on these data.
+
+**Level 1 (§9.5, set on 2026-12-29): no pass, 0 of 2** (HuGaDB -0.170, LBNL -0.043). The line above is the pass line written before the run, now level 3.
 
 - [FLAG] **The second half of C1 fails.** "Also on faults we did not create" (§0.2) cannot be claimed: on both sets whose faults nobody added, VOUCH-3 names almost none of them at 10% false blame and is below the best baseline, clearly so on LBNL.
 - [FLAG] **VOUCH-3 barely reacts to HuGaDB's corrupted gyroscopes.** At the promised limit it names 0.002 of the listed-corrupted gyroscopes and 0.034 of the listed-healthy ones, so a named gyroscope is more often a healthy one. B5 (an autoencoder per sensor) names 0.232 of the corrupted ones (0.109 of the healthy), and B7, trained on added faults, is best at equal false blame (0.183). What the listed corruption looks like was not examined: that would make HuGaDB development data, which is Pushkar's call.
@@ -1642,7 +1683,7 @@ REALDISP (description; development data since §7.5), share of two-minute runs w
 ### E3. Other detectors with our steps
 
 - **Do.** Take the errors of PCA, GDN, the autoencoder (B5) and our old critic. Run each with its own threshold, and with steps 2 to 5 of VOUCH around it.
-- **Pass.** In at least three of four, false blame in unseen worlds falls to α while net right does not drop.
+- **Pass.** In at least three of four, false blame in unseen worlds falls to α while net right does not drop. **From 2026-12-29 (§9.5): per detector, the mean of VOUCH around it minus it alone at least 0, in at least three of four;** false blame at the limit (rule (a)) is level 2, and rule (b)'s tolerance of -0.020 no longer passes.
 - **Why it matters.** If our own relations turn out average, this is the contribution that remains.
 - **Exact test, written down on 2026-12-27 before any E3 run** (Pushkar's go "start e3"; `caf/fields/detector.py`, `caf/exp/e3.py`, `caf/exp/e3_test.py` → `caf/results/e3/e3.txt`):
   - *Detectors:* B3 (PCA), B4 (regression, remove and re-test), B5 (autoencoder per signal), B6 (GDN). **B4 takes the place of "our old critic"**: the critic was dropped as a contribution on 2026-12-15 because it did not beat plain regression, its code serves only the old pipeline, and E1's card named B4 as the detector E3 needs (B3 or B4 was the best baseline in 9 of the 11 field comparisons of E1, E1R, E1R-2 and E2).
@@ -1691,6 +1732,8 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 | B6, Multi-mode TEP | 0.142 / -0.001 | 0.074 / -0.001 | 0.000 [0.000, 0.000] / 0.029 |
 
 **Pass line met? Yes: 4 of 4 detectors.** All four keep false blame at the promised limit within the promise on every set, and gain at equal false blame (B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057). The forecast held for the verdict and for (a); for (b) B5 and B6 gained as it said, while B3 and B4 gained more than it said (it expected -0.03 to +0.03). It was wrong about the detectors alone: B3 and B4 at their own threshold mostly stay within the promise already (their 99% control limit together with the wait is strict); only B5 on REALDISP and multi-mode TEP, and B4 and B6 on multi-mode TEP, blame more than promised (B6 on REALDISP sits at 0.099).
+
+**Level 1 (§9.5, set on 2026-12-29): PASS, 4 of 4** (the mean gain is above 0 for every detector). The line above is the pass line written before the run, now level 3.
 
 - [FLAG] **Development data, and the steps were chosen on them.** E1's sets have been development data since §7.5, and VOUCH-2's and VOUCH-3's settings (scales pooled at 0.99, evidence added, gate and recheck) were chosen on them (§5.10 to §5.13). E3 shows that the steps carry over to other detectors on these sets; it is not a test on unseen data. The paper says so, and a run on untouched data (3W, or a further use of the locked sets) is Pushkar's call.
 - [FLAG] **At the promised limit the exact rule costs B3 and B4 on wearables.** With 7 or 16 training people, the limit at which every fit must agree is high: on DSADS VOUCH around B3 or B4 names 0.134 and 0.145 against 0.345 and 0.382 for the detector alone with E1's world-wise limit, on REALDISP around B4 0.589 against 0.710 (B6 on DSADS 0.056 against 0.104). That world-wise limit has no proof (Barber et al. show it can fail); here it stayed within the promise except for B4 on VTaC (0.106). Elsewhere VOUCH around the detector names as much or more at the limit too: on VTaC, multi-mode TEP, and for B5 on both wearable sets. The gain of the pass line is at equal false blame.
@@ -1751,6 +1794,8 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 
 **Pass line met? Yes: 3 of 4 detectors** (B3, B5, B6; B4 fails (b), -0.064). The forecast held for the verdict, for (a) and for B3, B5 and B6 (B3 +0.029, B5 +0.075, B6 +0.040, inside +0.02 to +0.08); B4 fell below the range it gave (-0.04 to +0.03).
 
+**Level 1 (§9.5, set on 2026-12-29): PASS, 3 of 4** (B4 -0.064 below). The line above is the pass line written before the run, now level 3.
+
 - [FLAG] **On VitalDB, false blame at the promised limit is above the promise** for VOUCH around B3 and B4 (0.124 and 0.124, intervals [0.064, 0.193] and [0.064, 0.188]). Rule (a) holds only because the intervals reach below 0.10. The detectors alone with E1R's world-wise limit are as high or higher (0.124, 0.149); VOUCH-3 with its own relations kept 0.089 there in E1R-2.
 - [FLAG] **Around the strongest detector the steps cost.** VOUCH around B4 loses on all three sets (Luo -0.137 [-0.190, +0.085], rig -0.026, VitalDB -0.027); on development data it gained +0.061, its intervals crossing 0 on three of four sets. Every one of these intervals reaches above 0 too, so the loss itself is not sure either.
 - **The gains are mostly smaller than on development data (B5's is a little larger), and only two are sure:** B5 on the rig +0.126 [+0.085, +0.175] and B6 on the rig +0.039 [+0.013, +0.076]; every other interval reaches below 0.
@@ -1787,14 +1832,14 @@ Remove one part at a time, on development data only: scale by worlds (use normal
 - **Why.** This is where "one sensor = fault" fails, and where no method can win completely (T3).
 - **Do.** Find real changes that move one sensor only: activities of one limb (REALDISP, DSADS), the 24 known cases of PAMAP2 (development), plant faults that a single gauge sees, real alarms visible in one channel.
 - **Report.** How often VOUCH and the count rule blame the sensor. An estimate of π, the share of worlds with such a change, and the ceiling α/π next to the measured hit rate.
-- **Pass.** Fewer blames than the count rule, at no lower net right.
+- **Pass.** Fewer blames than the count rule, at no lower net right. **From 2026-12-29 (§9.5): no more blames than the count rule, at net right at least as high.**
 
 ### E8. Do trust weights help the task?
 
 - **Do.** One frozen classifier per sensor (activities; alarm true or false), or one model on all sensors with repaired inputs (plant fault type). Faults start and **end** inside the run. One and two broken sensors.
 - **Compare.** W1 to W9.
 - **Report.** Task score while a sensor is broken, after it has recovered, and with no fault at all. Share of the possible gain. Trust wrongly taken against α. Speed of dropping and of giving back.
-- **Pass.** Better than equal weights during faults in at least two fields (interval above 0), at most 0.5 points lost without faults, trust wrongly taken within α.
+- **Pass.** Better than equal weights during faults in at least two fields (interval above 0), at most 0.5 points lost without faults, trust wrongly taken within α. **From 2026-12-29 (§9.5): W8 minus W1 while broken at least 0 in at least two fields;** the loss without faults and the trust wrongly taken are level 2.
 - **Exact test, written down on 2026-12-22 before any E8 run** (`caf/exp/e8.py`, `caf/exp/e8_test.py`). Trust settings and w_min frozen in `caf/recipe.py`; trust from the smallest of the left-out scores (ICU: the split fit), limit at the dataset's promise. Task score: macro-F1 over the classes present, pooled over a field's windows (activities; plant: normal running and the 28 process faults); ICU: the CinC 2015 score over alarms. Phases: broken (medium and large faults, one and two broken pooled), after recovery, no fault. W8 against W1 in points, 95% interval from 10,000 resamples of worlds (people; patient records; process faults pooled over modes). One-sided p of E8 = the second smallest of the three field p-values. Trust wrongly taken is measured on runs without faults; in the ICU on true alarms only, because the promise is about true-alarm records (false alarms shown apart).
   - *Wearables:* DSADS and REALDISP as E0 on PAMAP2: one classifier per IMU on 26 window features, Sagha's validation person left out of training, four large faults per IMU and run plus one small and one pair, faults of 60 s inside a two-minute run.
   - *ICU (VTaC):* one classifier per channel on its beat rate and seven inside numbers against the calm stretch; trained on the training alarms (true and false), Sagha on the validation alarms, tested on the test alarms. Faults are added to false alarms too (`icu_cases.py --vtac --all`). A missing channel has no say under any rule.
@@ -1820,6 +1865,8 @@ Task score while a sensor is broken, W8 (trust weights) minus W1 (equal weights)
 | icu | +4.5 [+2.9, +6.2] | -0.3 [-1.5, +1.2] | VTaC 226 worlds, trust wrongly taken 0.104 (promise 0.1) | VTaC +5.9 / +5.9 / +7.9 |
 
 **Pass line met? No.** All 3 fields gain while a sensor is broken (intervals above 0) and W8 loses at most 0.5 points without faults in every field, but one side condition fails: **trust wrongly taken from healthy sensors on VTaC's true alarms is 0.104, against a promise of 0.1** (on false alarms 0.184, shown apart, as written). One-sided p of E8 = 0.0001, but the pass needs the side conditions too.
+
+**Level 1 (§9.5, set on 2026-12-29): PASS, 3 of 3 fields** (+6.5, +0.7, +4.5 points); VTaC's trust wrongly taken, 0.104 against 0.10, is level 2. The line above is the pass line written before the run, now level 3.
 
 - [FLAG] **Development data**, as written before the run: these four sets have been development data since §7.5 and VOUCH-2's and VOUCH-3's scores were chosen on them (not the trust settings). E8R is the clean test of C2, and it passed.
 - [FLAG] **The miss is 0.104 against 0.10, on one test split** (226 patient records; measured on their true alarms). The side condition is a point check as written, so E8 does not pass; nothing is changed or run again because of it. The per-record trust lost is not saved, so no interval is claimed. The forecast called this side condition a coin toss (the CinC code test gave 0.155). In both ICU sets the trust wrongly taken sits near the promise (0.104 here, 0.089 on VitalDB in E8R), so in the ICU this side condition can go either way; the paper says so.
@@ -1875,6 +1922,8 @@ Task score while a sensor is broken (medium and large faults, one and two broken
 | ICU: VitalDB, ventricular rhythm (101 worlds) | +3.7 [+1.4, +6.1] | +0.4 [-3.2, +4.0] | 0.089 | +4.5 / +3.9 / +6.2 / +4.5 |
 
 **Pass line met? Yes: 3 of 3 fields, side conditions met; one-sided p of E8R = 0.0001.** The forecast held for wearables and the side conditions, underestimated the plant (it said +2 to +8) and was wrong about the ICU, which passes.
+
+**Level 1 (§9.5, set on 2026-12-29): PASS, 3 of 3 fields** (+9.3, +12.4, +3.7 points). The line above is the pass line written before the run, now level 3.
 
 - [FLAG] **The ICU result comes from a fix made after the first scoring.** The first scoring (2 of 3 fields, still a pass) had every rule give the same ICU score: E8's classifiers had seen only zeros there (error 1). The bug was found on that sign and diagnosed and fixed on CinC (development data) only; the fix changes nothing where no feature is missing (a test, and the rig's identical rerun). Both scorings are kept (`data/proc/e8r/bad_nan_heads/`); the paper reports the corrected one and says so.
 - [FLAG] **Fourth use of these sets**, at Pushkar's request; the tasks were chosen from documentation and training labels only.
@@ -2156,6 +2205,7 @@ D:\ijcai\
 | 13 | "Your industrial data are simulated." | True for TEP and LBNL. 3W is 40 real wells. LBNL has a controller acting on the broken sensor | §7.2 |
 | 14 | "The weighting gain is tiny." | With one broken sensor it can only be small: we print the upper limit next to it. The point is that healthy sensors keep their vote | E8 |
 | 15 | "Linear relations are too simple." | Any predictor can be plugged in | E3 |
+| 16 | "You changed the pass line after seeing the results." | Yes, on 2026-12-29, by Pushkar's decision. Both are reported: level 1 (VOUCH at least as good as the method it is compared with) and the interval test written before each run, with its result | §9.5 |
 
 ---
 
@@ -2200,6 +2250,7 @@ D:\ijcai\
 | 2026-12-27 | E8 and E8R: written down | none | this commit | none | E8 with VOUCH-3 on E1's sets; E8R's tasks on Luo (surface), the rig (valve) and VitalDB (ventricular rhythm), before any E8 run (§10, E8, E8R) |
 | 2026-12-27 | E8R | `e8.py <vitaldb, luo, hydraulic>`; after the fix of error 1 VitalDB and the rig again; `e8_test.py --locked` | 3993c32 (tag e8r), 056414d (tag e8r-2) | Luo 2020, hydraulic rig, VitalDB (locked, fourth use) | **Pass, 3 of 3**: W8 minus W1 while broken +9.3, +12.4, +3.7 points; first scoring before the fix 2 of 3 (ICU degenerate) |
 | 2026-12-27 | E8 (with VOUCH-3) | `icu_cases.py --vtac --all`, `icu_copy.py vtac8`; `e8.py <dsads, realdisp, plant>` on GitHub (52116845598, 52116854639, 52122464679; mode 4 again in 52135695302 after error 2), `e8.py vtac` here after the fix of E8R's error 1; `e8_test.py` | 0be5d76 (written before), 3993c32, 056414d, adb7ec0 | DSADS, REALDISP, VTaC, multi-mode TEP (development) | **No pass**: 3 of 3 fields gain while broken (+6.5, +0.7, +4.5 points), VTaC's trust wrongly taken 0.104 against 0.10 |
+| 2026-12-29 | Pass lines in three levels: rescored | none (the numbers of §10) | this commit | none | Level 1 of §9.5: E1 1 of 3 after its bug fix (2 of 3 as first run), E1R 2 of 3, E1R-2 3 of 3, E2 0 of 2, E3 4 of 4, E3R 3 of 4, E8 3 of 3, E8R 3 of 3 |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2271,6 +2322,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-27 | E8's plant: a fault with no usable window is no world, as in E1 (mode 4, fault 7); a bug, fixed before any number | bug fix (§10, E8, error 2) |
 | 2026-12-27 | E8 does not pass on its own sets: all 3 fields gain, but VTaC's trust wrongly taken (0.104) is above the promise; nothing is changed or run again | result (§10, E8) |
 | 2026-12-29 | Round 5: fix E3's boundary rule for B5 and B6, correct four test measures, try VOUCH's checks inside E3's wrapper, the ICU joint relation on windows and the copy kind as its own branch, on development data only (§5.14) | Pushkar's go, after Claude's and Codex's reviews |
+| 2026-12-29 | Pass lines in three levels (§9.5): an experiment passes when VOUCH is at least as good as the method it is compared with, however small the lead; a loss is close or a fail, never a pass, and the size of close is Pushkar's to set; intervals, p-values and side conditions are shown as levels 2 and 3; set after E1 to E8 had run, their earlier verdicts kept | Pushkar |
 
 ## Appendix C. Sources
 

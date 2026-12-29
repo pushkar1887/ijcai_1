@@ -713,6 +713,32 @@ for k, s in ((7, "0.125"), (16, "0.059"), (41, "0.024"), (904, "0.001")):
 check("7.2 HuGaDB counts", 170 + 182 + 283 == 635 and 28 + 43 + 77 + 5 + 29 == 182 and 28 + 43 + 77 == 148)
 check("7.2 VTaC counts", 1441 + 3596 == 5037 and 1808 + 226 + 226 == 2260)
 
+# Pass lines of 9.5 (2026-12-29, three levels): level 1 rebuilt from the numbers parsed above, the written line from the same files
+def lv1(vals, need, of):
+    n = sum(float(v) >= 0 for v in vals)
+    return f"**PASS, {n} of {of}**" if n >= need else f"no pass, {n} of {of}"
+
+
+F3 = (("plant", "plant"), ("wearables", "wearables"), ("icu", "ICU"))
+for name, fd in (("E1 (22 Dec)", FD), ("E1 bug-fix rerun (23–24 Dec)", FDf), ("E1R (24 Dec)", FDr), ("E1R-2 (25 Dec)", FD2)):
+    w = sum(fd[f][4] == "PASS" for f, _ in F3)
+    has(f"9.5 row {name}", f"| {name} | best of B1 to B7 | " + ", ".join(f"{lab} {fd[f][0]}" for f, lab in F3)
+        + f" | {lv1([fd[f][0] for f, _ in F3], 2, 3)} | {'pass' if w >= 2 else 'no pass'}, {w} of 3 |")
+w = sum(E2T[d][5] == "PASS" for d in ("HuGaDB", "LBNL"))
+has("9.5 row E2", f"| E2 (26 Dec) | best of B1 to B7 | HuGaDB {E2T['HuGaDB'][1]}, LBNL {E2T['LBNL'][1]} | "
+    f"{lv1([E2T[d][1] for d in ('HuGaDB', 'LBNL')], 2, 2)} | {'pass' if w == 2 else 'no pass'}, {w} of 2 |")
+for name, P in (("E3 (27 Dec)", E3P), ("E3R (27 Dec)", QP)):
+    ks = sorted(P)
+    w = sum(P[k][1] == "yes" and P[k][3] == "yes" for k in ks)
+    has(f"9.5 row {name}", f"| {name} | the detector alone | " + ", ".join(f"{k.split()[0]} {P[k][2]}" for k in ks)
+        + f" | {lv1([P[k][2] for k in ks], 3, 4)} | {'pass' if w >= 3 else 'no pass'}, {w} of 4 |")
+for name, F, wr in (("E8 (27 Dec)", F8d, f"no pass: trust wrongly taken {L8d['vtac'][0]} on VTaC"), ("E8R (27 Dec)", F8, "pass, 3 of 3")):
+    has(f"9.5 row {name}", f"| {name} | equal weights while broken | " + ", ".join(f"{lab} {F[f][1]}" for f, lab in F3)
+        + f" points | {lv1([F[f][1] for f, _ in F3], 2, 3)} | {wr} |")
+check("9.5 one level-1 line under each of the 9 run cards", plan.count("**Level 1 (§9.5, set on 2026-12-29): ") == 9)
+has("9.5 in 0.3", "| Pass lines (29 Dec, Pushkar's decision) | **Level 1 decides every experiment (§9.5)")
+has("9.5 in Appendix B", "| 2026-12-29 | Pass lines in three levels (§9.5)")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)
