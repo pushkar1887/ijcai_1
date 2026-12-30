@@ -90,7 +90,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Round 5 (29 Dec, Pushkar's go) | One E3 error fixed (B5 and B6 could not name the plant's 7 boundary sensors), four test measures corrected, then three changes on the seven development sets by rules fixed before any code: VOUCH's checks inside E3's wrapper; the ICU joint relation fitted on windows; the copy kind as its own branch (§5.14) |
 | Pass lines (29 Dec, Pushkar's decision) | **Level 1 decides every experiment (§9.5): VOUCH at least as good as the method it is compared with, however small the lead; a loss never passes.** E1R-2 passes 3 of 3 and E1R 2 of 3; E1 does not after its bug fix (1 of 3: ICU 0.013 below; 2 of 3 as first run); E2 does not (0 of 2); E3 4 of 4, E3R 3 of 4, E8 and E8R 3 of 3 pass. The pass lines written before the runs are kept as level 3, with their results. [FLAG] Set after these runs (§9.5) |
 | E1R-3 (29 Dec, Pushkar's word) | **Level 1 passes, 3 of 3** with VOUCH-3 + R5C, and R5J in the ICU, on the locked sets (fifth use): plant +0.003 [-0.032, +0.050] against B4 (a tie), wearables +0.166 [+0.009, +0.248] against B4, ICU +0.068 [+0.004, +0.141] against B3; the line written before E1R passes in 2 of 3. Against VOUCH-3 on the same cases: -0.000, +0.023, +0.029 (only the ICU's interval above 0). [FLAG] Neither change passed round 5's rule on development data (§10, E1R-3) |
-| Next | Round 5's runs, then review with Pushkar on 30 December |
+| Round 5 result (30 Dec) | **Nothing is kept; VOUCH-3 and E3's wrapper stay.** E3 line: + checks and + checks + copy raise G by +0.166 and +0.210 but fail rule (iv), since B5 and B6 do not add to the checks alone (−0.082, −0.086). VOUCH line: R5J +0.006 (no), R5C +0.017 but fails rule 8. E3 with step 0a: pass, 4 of 4 (B5 +0.057, B6 +0.058) (§5.14) |
+| Next | Review with Pushkar |
 
 ---
 
@@ -763,6 +764,49 @@ Every arm is a fixed score of the fit's own worlds and the limit is unchanged, s
 **Where:** B3 and B4 and the VOUCH line on GitHub (`dev2.yml`, what = `e3r5linear` and `r5`); B5 and B6 here on the RTX 4060. Scoring: `caf/exp/e3_r5_test.py` and `caf/exp/r5_select.py`. All defaults of `caf/core.py`, `caf/fields/` and `caf/fields/detector.py` keep VOUCH-3 and E3 bit for bit (tests).
 
 **Forecast (Claude, written before the run):** + checks + copy passes the E3 line (mean G +0.03 to +0.08, largest for B5 and B6 and on the plant; smallest for B4 on REALDISP); + checks alone passes too but gains less; (iv) holds for B3 and B4, and is at risk for B6, whose own evidence is weak. R5J gains on VTaC (+0.02 to +0.06) and little on CinC; R5C recovers part of the plant's non-replay loss and costs a little replay at the limit; whether either clears the +0.010 of rule 1 is a coin toss.
+
+**Run card round 5** (2026-12-29 and 30; development data only)
+
+- **Commands and where:** `e3.py <set> linear --r5` for B3 and B4 on GitHub (`dev2.yml`, what = `e3r5linear`) and here (PAMAP2, TEP, CinC, VTaC); `e3.py <set> learned --r5` for B5 and B6 here on the RTX 4060; `dev2.py r5` for the VOUCH line on GitHub. Scoring: `caf/exp/e3_r5_test.py` → `caf/results/e3/e3_r5.txt`, `caf/exp/r5_select.py` → `caf/results/dev2/r5_select.txt`; the kernel check `caf/checks/plant_kernel.py` → `caf/results/e3/plant_kernel.txt`.
+- **Folds:** all present: DSADS 8 + 8, REALDISP 17 + 17, VTaC 1, multi-mode TEP 25 + 25, PAMAP2 8 + 8, TEP 5 + 5, CinC 5 (linear + learned; the ICU has no learned detectors). Every fold has E1's cases (round 2's on PAMAP2, TEP and CinC).
+- **Time per fold here:** B5 and B6 on multi-mode TEP about 38 min, REALDISP about 34 min (two at a time), DSADS about 11 min, PAMAP2 about 9 min; TEP linear 60 min alone (about 2 h two at a time), TEP learned 32 min alone.
+- **Memory crashes:** four, all with two large folds at once (REALDISP learned and TEP linear on 29 Dec; TEP linear fold 3 and TEP learned fold 1 on 30 Dec), each `_ArrayMemoryError` with nothing written for the fold. The lost folds were run again alone, and `e3.py` skips every fold whose file exists, so no fold ran twice to completion (§15, row 33). TEP runs here only: Harvard Dataverse answers GitHub's runners with 403.
+- **Warnings (rule 20):** only E1's known one for missing ICU channels (`caf/fields/icu.py`).
+
+**E3 line (rule fixed in this section).** G = arm minus "VOUCH around X", net right at equal false blame = the promise; control = the same kinds with no detector.
+
+| Arm | (i) mean G (≥ +0.010) | per detector B3 / B4 / B5 / B6 | (ii) worst (≥ −0.020) | (iii) false blame | (iv) adds to the control, 3 of 4 needed | (v) without replay (≥ 0) | Kept |
+|---|---|---|---|---|---|---|---|
+| + checks | +0.1660 | +0.071 / +0.064 / +0.212 / +0.318 | +0.0636 | yes | **2 of 4** (B3 +0.074, B4 +0.084, B5 −0.082, B6 −0.017) | +0.1878 | no |
+| + checks + copy | +0.2101 | +0.114 / +0.099 / +0.256 / +0.371 | +0.0991 | yes | **2 of 4** (B3 +0.118, B4 +0.119, B5 −0.086, B6 −0.012) | +0.1439 | no |
+
+**Neither arm passes; E3's wrapper stays as it is (rule 3).** Controls, net right at equal false blame: checks alone 0.481 (DSADS), 0.519 (REALDISP), 0.506 (VTaC), 0.393 (multi-mode TEP), 0.570 (PAMAP2), 0.407 (TEP), 0.413 (CinC); checks + copy alone 0.518, 0.586, 0.320, 0.435, 0.606, 0.468, 0.361.
+
+**E3 with step 0a** (its test of §10, from these files): **PASS, 4 of 4** (needs 3). Mean gain of VOUCH around the detector over the detector alone: B3 +0.115, B4 +0.061, B5 +0.057, B6 +0.058; false blame at the limit within the promise on every set. On multi-mode TEP the fix changes B5's gain from +0.063 to +0.049 and B6's from +0.072 to +0.076 (§10, E3).
+
+**Boundary sensors (reported):** on multi-mode TEP, large single faults of the 7 boundary sensors, net right at the promised limit, VOUCH around B5 0.063 (E3's file before step 0a: 0.000), around B6 0.042 (0.000); the other 34 sensors 0.018 and 0.017.
+
+**VOUCH line (rules of §5.11 with VOUCH-3 as the reference, and rule 8).** V3 check repeats r4a's "R4A copy" on every fold of PAMAP2, TEP, multi-mode TEP, CinC and VTaC; on DSADS (3 of 8) and REALDISP (7 of 17) folds differ by the CPU kernel of §5.13 (counted, not a stop).
+
+| Change | Gain over VOUCH-3 (rule 1, ≥ +0.010) | Rule 4 (leave one set out) | Rule 8 (D̄ without replay ≥ VOUCH-2's +0.0889) | Kept |
+|---|---|---|---|---|
+| R5J joint windows (ICU) | +0.0056 (CinC +0.000, VTaC +0.011) | – | – | no |
+| R5C copy branch | +0.0168 (worst field +0.0104) | 7 of 7 | **+0.0701, no** | no |
+
+**VOUCH-3 stays.** Against the best baseline, mean over the seven sets: VOUCH-2 +0.0812, VOUCH-3 +0.1186, R5C +0.1354; ICU, R5J+R5C: CinC +0.079, VTaC +0.090 (VOUCH-3 +0.071, +0.049). Limit at the promise of R5C over VOUCH-3's: 0.850 (multi-mode TEP) to 0.996 (DSADS).
+
+**Step 0b (measures only):** (1) E8, VTaC trust wrongly taken per world, as T4: 0.1082 over 71 worlds (per run 0.1035); both above 0.10, E8's verdict stays; on DSADS, REALDISP and multi-mode TEP equal to the mean over runs (`caf/results/e8/e8.txt`). (2) `caf/checks/k_alpha.py`: every registered test has K ≥ 1/α − 1 except E2's LBNL (K = 8 at α = 0.10). (3) LBNL at the promise 0.125, added afterwards: VOUCH false blame 0.047, right 0.001; of the others only B7 names the biased sensor often (right 0.138, at false blame 0.241) (`caf/results/e2/e2_lbnl_0125.txt`). (4) HuGaDB per unit with the authors' labels: VOUCH names a corrupted gyroscope in 0.002 of the unit cases and a listed-healthy one in 0.034 (`caf/results/e2/e2.txt`).
+
+**Forecast against result.** Forecast: + checks + copy passes with mean G +0.03 to +0.08; (iv) at risk for B6. Result: mean G far larger (+0.21), but (iv) fails for B5 and B6 alike, so neither arm passes. R5J on VTaC: forecast +0.02 to +0.06, result +0.011. R5C cleared rule 1 (+0.017) and failed rule 8.
+
+- [FLAG] **For B5 and B6 the checks do the work.** With the field's checks inside the wrapper, B5 and B6 lose 0.082 and 0.017 (+ checks) against the checks with no detector at all. Their gains G (+0.21 to +0.37) are VOUCH's checks finding the faults the detectors miss (signal loss, spikes, clipping, replay), not the detectors helping. The paper may claim that VOUCH's steps improve any detector (E3, E3R), not that a weak learned detector adds to VOUCH's own checks.
+- [FLAG] **B3 and B4 do add** (+0.074 to +0.119 over the control), so for linear detectors the wrapper with checks is better than either part. Rule (iv) asked for 3 of 4 detectors, so this does not change E3; it is reported.
+- [FLAG] **CinC: + checks + copy around B4 has false blame at the limit 0.126 [0.088, 0.167] at the promise 0.125** (around B3 0.116). Within the rule (the interval reaches below the promise) but at the edge; the copy kind costs false blame in the ICU, as for R5C on VTaC (+0.022).
+- [FLAG] **Added to the scorer after the run (deviation):** on multi-mode TEP, E3's linear arms are not repeated bit for bit on 9 of 25 folds, because GitHub's runners differ in their BLAS kernel (Haswell or SkylakeX). `e3_r5_test.py` now accepts, for sets run on GitHub both times, the same cases and both rule numbers within 5e-4, as §5.13 did, and prints them: VOUCH around B3 +0.00000, around B4 +0.00003. `plant_kernel.py` compares three GitHub runs of the 25 folds: E3's (52028821093), round 5's (52481938250) and a third kept apart (52515843340): at most two outcomes per fold in three runs, and round 5's code repeats E3's file wherever the runner's kernel matches.
+
+**Errors found:** none in a number. The scorer's last line read "none: E3's wrapper stays as it is is kept"; its wording was corrected and the test run again (no number changes).
+
+**Next:** stop for review with Pushkar. VOUCH-3 and E3's wrapper stay; E3, E3R, E8 and E8R describe them as they ran.
 
 ---
 
@@ -1771,6 +1815,8 @@ Net right at equal measured false blame equal to the promise (one broken sensor,
 | B6 GDN | 0.133 → 0.189 (+0.057 [+0.024, +0.087]) | 0.170 → 0.211 (+0.042 [+0.030, +0.050]) | – | 0.000 → 0.072 (+0.072 [+0.057, +0.087]) | **+0.057** |
 | VOUCH-3, its own relations | 0.671 | 0.776 | 0.566 | 0.421 | |
 
+*Corrected by round 5's step 0a (§5.14; the boundary rule for linear detectors only):* on multi-mode TEP, B5 0.010 → 0.059 (+0.049) and B6 0.000 → 0.076 (+0.076); mean differences B5 **+0.057**, B6 **+0.058** (intervals not recomputed). The verdict stays: pass, 4 of 4.
+
 False blame / net right at each arm's own operating point (VOUCH around it: at the promised limit, with the 95% interval of its false blame):
 
 | Detector, data | Alone, its own threshold | Alone, world-wise limit (E1) | VOUCH around it, promised limit |
@@ -2241,6 +2287,7 @@ D:\ijcai\
 | 30 | A rule fixed in one place but not where a second experiment builds its own list: E1's "a fault with no usable window is no world" lives in `MmTepBench.worlds`, while E8's plant made its own list of worlds from all faults, so mode 4 stopped on GitHub (before any number) | An experiment takes its worlds from the bench (`worlds`, `dropped`), never from the raw list; a code test runs every mode or part, not one |
 | 31 | A rule inherited from the host method without checking what the plugged-in part produces: E3's wrapper gave B5's and B6's own per-signal errors the boundary rule of VOUCH's between relations, so on the plant 7 of 41 sensors could never be named by them (found by Codex, 2026-12-28) | When a part is plugged into VOUCH, each rule of the host (boundary, one-sidedness, scales, refits) is checked against the kind of evidence the part gives |
 | 32 | A repeat check that compared floating cut values bit for bit: E1R-3's "V3 check" has the same outcomes as E1R-2 on every fold, but GitHub's CPUs change the last digits of the cuts, so the test printed "0 of 10" equal (found by reading the files, before the card was written) | A check that a run repeats another compares the outcomes the test reads, and shows the largest difference of the cut values beside them |
+| 33 | A memory guard that checked free memory once, at the start: two TEP folds at once grow past the commit limit later, and four folds of round 5 crashed with `_ArrayMemoryError` (nothing was written for them) | Folds whose memory grows run one at a time on this machine; a crashed fold is run again alone, and the runner skips the folds that exist |
 
 ---
 
@@ -2313,6 +2360,7 @@ D:\ijcai\
 | 2026-12-29 | Pass lines in three levels: rescored | none (the numbers of §10) | this commit | none | Level 1 of §9.5: E1 1 of 3 after its bug fix (2 of 3 as first run), E1R 2 of 3, E1R-2 3 of 3, E2 0 of 2, E3 4 of 4, E3R 3 of 4, E8 3 of 3, E8R 3 of 3 |
 | 2026-12-29 | E1R-3: written down | none | a61ed72 (tag e1r3) | none | VOUCH-3 + R5C (+ R5J in the ICU) and VOUCH-3 beside it on the locked sets, before any of them is read for it (§10, E1R-3) |
 | 2026-12-29 | E1R-3 | `e1r3.py vitaldb` here; `e1r3.py <hydraulic, luo>` on GitHub (52580301503, 52580316103); `e1r3_test.py` | a61ed72 (tag e1r3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, fifth use) | **Level 1 passes, 3 of 3**: plant +0.003 [-0.032, +0.050], wearables +0.166 [+0.009, +0.248], ICU +0.068 [+0.004, +0.141]; level 3 2 of 3; against VOUCH-3 -0.000, +0.023, +0.029 |
+| 2026-12-30 | Round 5 | `e3.py <7 sets> <linear, learned> --r5` (GitHub and here), `dev2.py r5` (GitHub); `e3_r5_test.py`, `r5_select.py`, `plant_kernel.py` | this commit | the seven development sets | Nothing kept: E3 line fails rule (iv), 2 of 4 detectors add to the checks alone; R5J +0.006, R5C fails rule 8; E3 with step 0a 4 of 4 |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2388,6 +2436,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-29 | E1R-3: VOUCH-3 with R5C and R5J together on the locked sets (fifth use), VOUCH-3 again beside it on the same cases; written down before the run (§10) | Pushkar ("run the e1 and R5C and R5J combi is on test set") |
 | 2026-12-29 | E1R-3 passes level 1, 3 of 3 (level 3, 2 of 3); against VOUCH-3 it gains on the ICU only (+0.029, interval above 0). Which method the paper names waits for Pushkar | result (§10, E1R-3) |
 | 2026-12-30 | VOUCH-3 stays the method of the paper; R5C and R5J are not adopted; no further improvement work on E1 or E2. E1R-3 is reported as a variant (§10, E1R-3) | Pushkar ("i will skip the imrpovemnt for e1 adn e2 / keep vouch 3") |
+| 2026-12-30 | Round 5: nothing kept by its rules; VOUCH-3 and E3's wrapper stay; E3 with step 0a passes 4 of 4 (§5.14) | result (§5.14) |
 
 ## Appendix C. Sources
 

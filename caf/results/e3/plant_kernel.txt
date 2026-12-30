@@ -1,0 +1,44 @@
+Round 5 (plan 5.14, card): on multi-mode TEP, E3's arms around B3 and B4 depend on the runner's BLAS kernel (development data only).
+
+Per fold (run 3's kernel; E3 = E3's run, r5 = round 5's run):
+  plant_linear_2_0.pkl   job  0 Haswell   E3 = r5 True   run 3 = E3 False  run 3 = r5 False
+  plant_linear_2_1.pkl   job  1 Haswell   E3 = r5 True   run 3 = E3 False  run 3 = r5 False
+  plant_linear_2_2.pkl   job  2 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_2_3.pkl   job  3 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_2_4.pkl   job  4 Haswell   E3 = r5 False  run 3 = E3 True   run 3 = r5 False
+  plant_linear_3_0.pkl   job  5 SkylakeX  E3 = r5 False  run 3 = E3 True   run 3 = r5 False
+  plant_linear_3_1.pkl   job  6 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_3_2.pkl   job  7 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_3_3.pkl   job  8 SkylakeX  E3 = r5 False  run 3 = E3 False  run 3 = r5 True 
+  plant_linear_3_4.pkl   job  9 Haswell   E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_4_0.pkl   job 10 SkylakeX  E3 = r5 False  run 3 = E3 True   run 3 = r5 False
+  plant_linear_4_1.pkl   job 11 SkylakeX  E3 = r5 False  run 3 = E3 False  run 3 = r5 True 
+  plant_linear_4_2.pkl   job 12 Haswell   E3 = r5 True   run 3 = E3 False  run 3 = r5 False
+  plant_linear_4_3.pkl   job 13 SkylakeX  E3 = r5 False  run 3 = E3 False  run 3 = r5 True 
+  plant_linear_4_4.pkl   job 14 SkylakeX  E3 = r5 False  run 3 = E3 True   run 3 = r5 False
+  plant_linear_5_0.pkl   job 15 SkylakeX  E3 = r5 True   run 3 = E3 False  run 3 = r5 False
+  plant_linear_5_1.pkl   job 16 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_5_2.pkl   job 17 SkylakeX  E3 = r5 False  run 3 = E3 False  run 3 = r5 True 
+  plant_linear_5_3.pkl   job 18 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_5_4.pkl   job 19 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_6_0.pkl   job 20 Haswell   E3 = r5 False  run 3 = E3 False  run 3 = r5 True 
+  plant_linear_6_1.pkl   job 21 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_6_2.pkl   job 22 SkylakeX  E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_6_3.pkl   job 23 Haswell   E3 = r5 True   run 3 = E3 True   run 3 = r5 True 
+  plant_linear_6_4.pkl   job 24 SkylakeX  E3 = r5 True   run 3 = E3 False  run 3 = r5 False
+Folds where E3 and r5 differ: 9; run 3 equals one of the two on 9, neither on 0. Folds where they agree: 16; run 3 differs from both on 5.
+At most two outcomes per fold in three runs, and the round-5 code repeats E3's file wherever the runner matches: the code is deterministic, the kernel decides.
+
+Every arm, round 5's run against run 3 (all 25 folds; large single faults, stuck left out; promise 0.1):
+  VOUCH around pca                   net right at equal false blame 0.20708 / 0.20708 (+0.00000); false blame at the limit 0.0179 / 0.0179
+  VOUCH around pca + checks          net right at equal false blame 0.40454 / 0.40454 (+0.00000); false blame at the limit 0.0179 / 0.0179
+  VOUCH around pca + checks + copy   net right at equal false blame 0.46049 / 0.46049 (+0.00000); false blame at the limit 0.0375 / 0.0375
+  VOUCH around reg                   net right at equal false blame 0.20857 / 0.20854 (-0.00003); false blame at the limit 0.0625 / 0.0625
+  VOUCH around reg + checks          net right at equal false blame 0.40249 / 0.40246 (-0.00003); false blame at the limit 0.0446 / 0.0446
+  VOUCH around reg + checks + copy   net right at equal false blame 0.47915 / 0.47912 (-0.00003); false blame at the limit 0.0696 / 0.0696
+  checks + copy alone                net right at equal false blame 0.43450 / 0.43450 (+0.00000); false blame at the limit 0.0643 / 0.0643
+  checks alone                       net right at equal false blame 0.39305 / 0.39305 (+0.00000); false blame at the limit 0.0545 / 0.0545
+  pca alone                          net right at equal false blame 0.09362 / 0.09362 (+0.00000); false blame at the limit 0.0786 / 0.0786
+  pca alone (own threshold)          net right at equal false blame 0.09362 / 0.09362 (+0.00000); false blame at the limit 0.0768 / 0.0768
+  reg alone                          net right at equal false blame 0.05198 / 0.05198 (+0.00000); false blame at the limit 0.0786 / 0.0786
+  reg alone (own threshold)          net right at equal false blame 0.06345 / 0.06345 (+0.00000); false blame at the limit 0.1554 / 0.1554

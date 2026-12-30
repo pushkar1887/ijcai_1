@@ -774,6 +774,25 @@ for d, lab in (("hydraulic", "Hydraulic rig"), ("luo", "Luo 2020"), ("vitaldb", 
 has("9.5 row E1R-3", f"| E1R-3 (29 Dec) | best of B1 to B7 | plant {F13['plant'][0]}, wearables {F13['wearables'][0]}, ICU {F13['icu'][0]} | **PASS, 3 of 3** | pass, 2 of 3 |")
 has("E1R-3 in Appendix B", "| 2026-12-29 | E1R-3: VOUCH-3 with R5C and R5J together on the locked sets (fifth use)")
 
+# ---- Round 5's result (plan 5.14), from caf/results/e3/e3_r5.txt and caf/results/dev2/r5_select.txt
+e35 = (R / "e3" / "e3_r5.txt").read_text(encoding="utf-8")
+check("round 5: every fold present and checked", "STOP" not in e35 and "not judged yet" not in e35)
+check("round 5: neither E3 arm kept", "E3 line, round 5: neither arm passes; E3's wrapper stays as it is" in e35)
+for nm in ("+ checks", "+ checks + copy"):
+    m = re.search(r"^  " + re.escape(nm) + r": \(i\) mean G (\S+) .*?\[B3 (\S+), B4 (\S+), B5 (\S+), B6 (\S+)\]; \(ii\) worst detector (\S+) .*?"
+                  r"\(iv\) detectors adding to the control (\d) of 4 \[B3 (\S+), B4 (\S+), B5 (\S+), B6 (\S+)\]; \(v\) mean G without replay (\S+) ", e35, re.M)
+    g = m.groups()
+    has(f"round 5 row {nm}", f"| {nm} | {g[0]} | {g[1]} / {g[2]} / {g[3]} / {g[4]} | {g[5]} | yes | **{g[6]} of 4** (B3 {g[7]}, B4 {g[8]}, B5 {g[9]}, B6 {g[10]}) | {g[11]} | no |")
+e3a = {m[1]: m[2] for m in re.finditer(r"^  (B\d) \S+ +\(a\) yes .*?\(b\) mean gain (\S+)", e35, re.M)}
+check("round 5: E3 with step 0a passes 4 of 4", "E3 with step 0a: 4 of 4 detectors pass (needs 3) -> PASS" in e35)
+has("round 5: E3 with step 0a gains", f"B3 {e3a['B3']}, B4 {e3a['B4']}, B5 {e3a['B5']}, B6 {e3a['B6']}; false blame at the limit within the promise")
+r5s = (R / "dev2" / "r5_select.txt").read_text(encoding="utf-8")
+has("round 5: R5J gain", "| R5J joint windows (ICU) | " + re.search(r"R5J joint windows vs V3 check .*?gain (\S+)", r5s)[1])
+has("round 5: R5C gain", "| R5C copy branch | " + re.search(r"R5C copy branch  vs V3 check .*?gain (\S+)", r5s)[1])
+has("round 5: rule 8", "**" + re.search(r"Rule 8, R5C copy branch: D-bar without replay (\S+)", r5s)[1] + ", no**")
+check("round 5: VOUCH-3 stays", "Final choice: VOUCH-3 (V3 check)" in r5s)
+has("round 5 in Appendix B", "| 2026-12-30 | Round 5: nothing kept by its rules; VOUCH-3 and E3's wrapper stay")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)

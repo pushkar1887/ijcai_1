@@ -37,11 +37,51 @@ DETS = {"pca": "B3 PCA", "reg": "B4 regression", "ae": "B5 autoencoder", "gdn": 
 LEARNED = ("ae", "gdn")
 ARMS = (("checks", "+ checks"), ("checks + copy", "+ checks + copy"))
 B, GAIN, LOSS, TIE = 10000, 0.010, -0.020, 0.005
+# Added after the run (plan 5.14, round 5 card): on GitHub one job per fold lands on any runner, and runners differ in their BLAS kernel
+# (plan 5.13, report 4; plan 15, row 26). Where E3's arms are not repeated bit for bit on a set that ran on GitHub both times, the check is,
+# as in plan 5.13: the same cases, and net right at equal false blame and false blame at the promised limit within 5e-4; it prints both.
+GITHUB, MACHINE_TOL = ("dsads", "realdisp", "plant"), 5e-4
 
 
 def stack(data, what):
     fs = sorted(KEEP.glob(f"{data}_{what}_*_*.pkl"))
     return (bench.stack([pickle.loads(p.read_bytes()) for p in fs]), [p.name for p in fs]) if fs else (None, [])
+
+
+def machine_check(d, what, qs, L):
+    """E3's files against round 5's for the arms qs (stacked over the folds): the two rule numbers. True if both within MACHINE_TOL."""
+    fs = sorted(KEEP.glob(f"{d}_{what}_*_*.pkl"))
+    A = bench.stack([pickle.loads((E3DIR / p.name).read_bytes()) for p in fs])
+    R = bench.stack([pickle.loads(p.read_bytes()) for p in fs])
+    al = ALPHA[d]
+    i, s, n = bench.ALPHAS.index(al), bench.select(A), len(np.unique(A["world"]))
+    ok = True
+    for q in sorted(qs):
+        va, vr = (t.at_equal(*t.per_world(o, q, s), np.arange(n), al) for o in (A, R))
+        fa, fr = (bench.by_world(o["false"][q][i].astype(float), o["world"])[1].mean() for o in (A, R))
+        k = int((A["code"][q] != R["code"][q]).sum())
+        ok &= abs(vr - va) <= MACHINE_TOL and abs(fr - fa) <= MACHINE_TOL
+        L.append(f"    [FLAG] {q[0]}: not bit for bit ({k} of {A['code'][q].size} case outcomes over all cuts); net right at equal false blame "
+                 f"E3 {va:.5f}, round 5 {vr:.5f} ({vr - va:+.5f}); false blame at the limit {fa:.5f} / {fr:.5f}")
+    return ok
+
+
+def plant_edge(o_list):
+    """Per case of the stacked plant files: True for a large single fault on one of the 7 boundary sensors (xmeas 1, 2, 3, 4, 19, 21, 22).
+    A fold's cases come as 2 repeats x 41 sensors of large single faults first, every batch the same number of runs (bench_fresh._make);
+    checked here, so the broken sensor of row r is (r // runs) % 41. Other cases: False."""
+    from caf.bench_fresh import EDGE, J
+    out = []
+    for o in o_list:
+        m = o["meta"]
+        s = (m[:, 2] == 1) & (m[:, 3] == 1)
+        idx = np.flatnonzero(s)
+        nb = 1 + int((np.diff(m[idx, 1]) <= 0).sum())
+        assert idx[0] == 0 and (idx == np.arange(len(idx))).all() and len(idx) % (2 * J) == 0 and nb == 2 * J, "plant case layout"
+        e = np.zeros(len(m), bool)
+        e[idx] = np.isin((idx // (len(idx) // (2 * J))) % J, EDGE)
+        out.append(e)
+    return np.concatenate(out)
 
 
 def checks(L):
@@ -56,7 +96,7 @@ def checks(L):
             if len(names) != FOLDS[d]:
                 L.append(f"  {NAME[d]} {what}: {len(names)} of {FOLDS[d]} folds; not judged yet")
                 continue
-            bad = []
+            bad, arm, nfold = [], set(), set()
             for nm in names:
                 r = pickle.loads((KEEP / nm).read_bytes())
                 part = nm.split("_", 2)[2]
@@ -71,14 +111,21 @@ def checks(L):
                         same = all(np.array_equal(old[k][q], r[k][q]) for k in ("code", "null", "false"))
                         fixed = d == "plant" and what == "learned" and q[0].startswith("VOUCH around")
                         if not same and not fixed:
-                            bad.append(f"{nm}: {q[0]}")
+                            arm.add(q)
+                            nfold.add(nm)
                 elif d in E1SETS:
                     bad.append(f"{nm}: E3's file missing")
+            if arm and not bad and d in GITHUB and what == "linear":
+                L.append(f"  {NAME[d]} {what}: E3's arms not bit for bit on {len(nfold)} of {len(names)} folds (both runs on GitHub; plan 5.13's check):")
+                if not machine_check(d, what, arm, L):
+                    bad.append(f"{sorted(q[0] for q in arm)} beyond {MACHINE_TOL}")
+            elif arm:
+                bad += [f"{q[0]} ({len(nfold)} folds)" for q in sorted(arm)]
             if bad:
                 L.append(f"  {NAME[d]} {what}: STOP, " + "; ".join(bad[:6]))
                 continue
             O[what] = o
-            L.append(f"  {NAME[d]} {what}: {len(names)} folds, cases as {'E1' if d in E1SETS else 'round 2'}" + (", E3's arms repeated" if d in E1SETS else ""))
+            L.append(f"  {NAME[d]} {what}: {len(names)} folds, cases as {'E1' if d in E1SETS else 'round 2'}" + ((", E3's arms repeated" + (f" (within {MACHINE_TOL} on {len(nfold)} folds, [FLAG] above)" if arm else "")) if d in E1SETS else ""))
         if O and ("linear" in O) and (d in SPLIT or "learned" in O or not any(stack(d, "learned")[1])):
             if "learned" in O:
                 assert np.array_equal(O["linear"]["meta"], O["learned"]["meta"]), d
@@ -108,6 +155,54 @@ def arms(O, d, drop=("stuck",)):
 def fb_limit(o, q, al):
     a = bench.ALPHAS.index(al)
     return bench.ci(bench.by_world(o["false"][q][a].astype(float), o["world"])[1])
+
+
+def edge_report(S, L):
+    """Reported (plan 5.14): on the plant, large single faults of the 7 boundary sensors against the others, net right at the promised limit;
+    B5 and B6 around the detector also from E3's own files, before step 0a."""
+    if "plant" not in S:
+        return
+    fs = sorted(KEEP.glob("plant_linear_*_*.pkl"))
+    e = plant_edge([pickle.loads(p.read_bytes()) for p in fs])
+    al = ALPHA["plant"]
+    i = bench.ALPHAS.index(al)
+    L += ["", f"== multi-mode TEP, faults of the 7 boundary sensors (large, one sensor, stuck left out): net right at the promised limit {al}, "
+          "boundary sensors | the other 34 =="]
+    for x, lab in DETS.items():
+        o = next((o for o in S["plant"].values() if (f"{x} alone", "lim") in o["code"]), None)
+        if o is None:
+            continue
+        s = bench.select(o)
+        row = f"  {lab:15s}"
+        qs = [((f"{x} alone", "lim"), "alone"), ((f"VOUCH around {x}", "all"), "around")] + [((f"VOUCH around {x} + {nm}", "all"), sh) for nm, sh in ARMS]
+        for q, sh in qs:
+            row += f" | {sh} {bench.net(o, q, i, s & e)[1].mean():.3f} | {bench.net(o, q, i, s & ~e)[1].mean():.3f}"
+        L.append(row)
+        if x in LEARNED:
+            old = bench.stack([pickle.loads((E3DIR / p.name.replace("_linear_", "_learned_")).read_bytes()) for p in fs])
+            q = (f"VOUCH around {x}", "all")
+            L.append(f"  {'':15s}   E3's file, before step 0a: around {bench.net(old, q, i, s & e)[1].mean():.3f} | {bench.net(old, q, i, s & ~e)[1].mean():.3f}")
+
+
+def per_kind(S, L):
+    """Reported (plan 5.14): net right at equal false blame = the promise per fault kind and set."""
+    L += ["", "== Per fault kind (reported): net right at equal false blame = the promise; controls: checks alone / checks + copy alone; "
+          "per detector: around / + checks / + checks + copy =="]
+    for d, O in S.items():
+        al, u, lin = ALPHA[d], "one" if d in SPLIT else "all", O["linear"]
+        every = np.arange(len(np.unique(lin["world"])))
+        xs = [x for x in DETS if any((f"{x} alone", "lim") in o["code"] for o in O.values())]
+        L.append(f"  {NAME[d]}: controls | " + " | ".join(DETS[x].split()[0] for x in xs))
+        for f in sorted(set(lin["fam"]) - {"stuck"}):
+            s = bench.select(lin, only=(f,))
+            if not s.any():
+                continue
+            v = lambda o, q: t.at_equal(*t.per_world(o, q, s), every, al)            # noqa: E731
+            row = f"    {f:16s} " + " / ".join(f"{v(lin, (f'{nm} alone', u)):.3f}" for nm, _ in ARMS)
+            for x in xs:
+                o = next(o for o in O.values() if (f"{x} alone", "lim") in o["code"])
+                row += " | " + " / ".join(f"{v(o, q):.3f}" for q in [(f"VOUCH around {x}", u)] + [(f"VOUCH around {x} + {nm}", u) for nm, _ in ARMS])
+            L.append(row)
 
 
 def main():
@@ -176,7 +271,7 @@ def main():
         else:
             a, b = passed["checks"][1], passed["checks + copy"][1]
             choice = "checks + copy" if b > a + TIE else "checks"
-        L.append(f"E3 line, round 5: {choice if choice.startswith('none') else 'VOUCH around the detector + ' + choice} is kept")
+        L.append("E3 line, round 5: neither arm passes; E3's wrapper stays as it is" if choice.startswith("none") else f"E3 line, round 5: VOUCH around the detector + {choice} is kept")
 
     L += ["", "== E3 (plan 10) with the boundary fix of step 0a: its test on E1's four sets, from these files =="]
     if all(d in S for d in E1SETS):
@@ -195,6 +290,8 @@ def main():
         L.append(f"E3 with step 0a: {npass} of 4 detectors pass (needs 3) -> {'PASS' if npass >= 3 else 'NO PASS'}")
     else:
         L.append("  E1's four sets are not all complete yet")
+    edge_report(S, L)
+    per_kind(S, L)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
