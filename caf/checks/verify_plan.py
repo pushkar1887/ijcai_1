@@ -817,6 +817,21 @@ has("E4 new activity, new", f"activities 13 to 19: {na[1]}")
 has("9.5 row E4", f"| E4 (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | {m4[2]} (set, K) pairs | **PASS, {m4[1]} of {m4[2]}** |")
 has("E4 in Appendix B", "| 2026-12-30 | E4 passes, 19 of 19 (set, K) pairs within the promise;")
 
+# ---- E4L's result (plan 10), from caf/results/e4/e4l.txt
+e4l = (R / "e4" / "e4l.txt").read_text(encoding="utf-8")
+m4l = re.search(r"^E4L: (\d+) of (\d+) tested \(set, K\) within the promise -> (\w+)", e4l, re.M)
+check("E4L passes in the result file", m4l and m4l[1] == m4l[2] and m4l[3] == "PASS", str(m4l and m4l.groups()))
+has("E4L pass line in the card", f"**Pass line met? Yes: PASS, {m4l[1]} of {m4l[2]}** tested (set, K) pairs within the promise; every K whose limit is finite at 0.10")
+rpl = re.findall(r"^  (\S.*?): (\d+) of (\d+) folds; repeat: (\d+) equal, (\d+) differ", e4l, re.M)
+check("E4L repeats E1R-3 on every fold", all(a == b == c and d == "0" for _, a, b, c, d in rpl) and len(rpl) == 3, str(rpl))
+has("E4L repeat count", f"({sum(int(x[1]) for x in rpl)} of {sum(int(x[2]) for x in rpl)} folds;")
+for blk_ in re.finditer(r"^  (\S.*?) \(promise (\S+)\):\n((?:    K = .*\n)+)", e4l, re.M):
+    rows = {x[1]: x[2] for x in re.finditer(r"^    K = (\S+).*?test worlds .*?\"(?:all|one)\" (\S+ \[\S+, \S+\])", blk_[3], re.M)}
+    for K, cell in rows.items():
+        has(f"E4L table, {blk_[1]} K = {K}", f"| {cell} (K = " if K == "all" else cell)
+has("9.5 row E4L", f"| E4L (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | {m4l[2]} (set, K) pairs | **PASS, {m4l[1]} of {m4l[2]}** |")
+has("E4L in Appendix B", "| 2026-12-30 | E4L passes, 11 of 11 (set, K) pairs within the promise on the locked round-2 sets")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)

@@ -1,0 +1,28 @@
+E4L (plan 10, written down on 2026-12-30 before the run): E4's (a) and (c) on the locked round-2 sets
+
+Files and the repeat of E1R-3 (K = all against E1R-3's "V3 check", false-blame outcomes at the four alphas):
+  Luo 2020: 10 of 10 folds; repeat: 10 equal, 0 differ (0 outcomes), 0 without E1R-3's file
+  hydraulic rig: 6 of 6 folds; repeat: 6 equal, 0 differ (0 outcomes), 0 without E1R-3's file
+  VitalDB: 1 of 1 folds; repeat: 1 equal, 0 differ (0 outcomes), 0 without E1R-3's file
+
+== (a) and (c): measured false blame of the healthy runs of the test worlds, mean over worlds [95%, resamples of worlds]; the test at each set's promise, rule "all" (ICU: its one split fit) ==
+  Luo 2020 (promise 0.1):
+    K = 5                    30 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.045
+    K = 10                   30 test worlds  finite limit 1.00  "all" 0.035 [0.002, 0.077] -> ok | "one" 0.035 [0.002, 0.077]   all alphas 0.05: inf 0.1: 0.035 0.125: 0.035 0.2: 0.085
+    K = 20                   30 test worlds  finite limit 1.00  "all" 0.052 [0.002, 0.132] -> ok | "one" 0.061 [0.002, 0.144]   all alphas 0.05: 0.006 0.1: 0.052 0.125: 0.069 0.2: 0.133
+    K = all (27)             30 test worlds  finite limit 1.00  "all" 0.070 [0.000, 0.159] -> ok | "one" 0.070 [0.000, 0.159]   all alphas 0.05: 0.017 0.1: 0.070 0.125: 0.097 0.2: 0.107
+  hydraulic rig (promise 0.1):
+    K = 5                    36 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.019
+    K = 10                   36 test worlds  finite limit 1.00  "all" 0.037 [0.000, 0.083] -> ok | "one" 0.119 [0.039, 0.213]   all alphas 0.05: inf 0.1: 0.037 0.125: 0.046 0.2: 0.085
+    K = 20                   36 test worlds  finite limit 1.00  "all" 0.007 [0.000, 0.022] -> ok | "one" 0.028 [0.000, 0.065]   all alphas 0.05: 0.000 0.1: 0.007 0.125: 0.007 0.2: 0.065
+    K = all (30)             36 test worlds  finite limit 1.00  "all" 0.028 [0.000, 0.083] -> ok | "one" 0.033 [0.000, 0.094]   all alphas 0.05: 0.000 0.1: 0.028 0.125: 0.028 0.2: 0.056
+  VitalDB (promise 0.1):
+    K = 5                   101 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.305
+    K = 10                  101 test worlds  finite limit 1.00  "one" 0.068 [0.041, 0.097] -> ok   all alphas 0.05: inf 0.1: 0.068 0.125: 0.068 0.2: 0.150
+    K = 20                  101 test worlds  finite limit 1.00  "one" 0.041 [0.021, 0.063] -> ok   all alphas 0.05: 0.020 0.1: 0.041 0.125: 0.068 0.2: 0.167
+    K = 50                  101 test worlds  finite limit 1.00  "one" 0.068 [0.035, 0.104] -> ok   all alphas 0.05: 0.045 0.1: 0.068 0.125: 0.091 0.2: 0.224
+    K = 100                 101 test worlds  finite limit 1.00  "one" 0.102 [0.056, 0.155] -> ok   all alphas 0.05: 0.045 0.1: 0.102 0.125: 0.124 0.2: 0.228
+    K = all (150)           101 test worlds  finite limit 1.00  "one" 0.089 [0.040, 0.149] -> ok   all alphas 0.05: 0.030 0.1: 0.089 0.125: 0.119 0.2: 0.287
+
+E4L: 11 of 11 tested (set, K) within the promise -> PASS
+

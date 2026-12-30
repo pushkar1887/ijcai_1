@@ -92,6 +92,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E1R-3 (29 Dec, Pushkar's word) | **Level 1 passes, 3 of 3** with VOUCH-3 + R5C, and R5J in the ICU, on the locked sets (fifth use): plant +0.003 [-0.032, +0.050] against B4 (a tie), wearables +0.166 [+0.009, +0.248] against B4, ICU +0.068 [+0.004, +0.141] against B3; the line written before E1R passes in 2 of 3. Against VOUCH-3 on the same cases: -0.000, +0.023, +0.029 (only the ICU's interval above 0). [FLAG] Neither change passed round 5's rule on development data (§10, E1R-3) |
 | Round 5 result (30 Dec) | **Nothing is kept; VOUCH-3 and E3's wrapper stay.** E3 line: + checks and + checks + copy raise G by +0.166 and +0.210 but fail rule (iv), since B5 and B6 do not add to the checks alone (−0.082, −0.086). VOUCH line: R5J +0.006 (no), R5C +0.017 but fails rule 8. E3 with step 0a: pass, 4 of 4 (B5 +0.057, B6 +0.058) (§5.14) |
 | E4 (30 Dec, Pushkar's go) | **PASS, 19 of 19** (set, K) pairs within the promise on the seven development sets; every K = all fold repeats round 5 exactly. With K = 5 the limit is infinite and VOUCH blames nobody; the single fit blames more than VOUCH's rule on the plants (TEP 0.110 against 0.010). A new mode or new activities: within the promise at the promise (0.011, 0.015), clearly not at α = 0.20 (0.215, 0.331) (§10, E4) |
+| E4L (30 Dec, Pushkar's go) | **PASS, 11 of 11** (set, K) pairs within the promise on the locked round-2 sets (sixth use); every K = all fold repeats E1R-3 exactly. Luo 0.070, the rig 0.028, VitalDB 0.089 at K = all; on the rig at K = 10 the single fit blames 0.119 against VOUCH's 0.037. [FLAG] VitalDB at K = 100 is 0.102 as a number (passes on its interval) (§10, E4L) |
 | Next | Review with Pushkar |
 
 ---
@@ -1212,6 +1213,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E3 (27 Dec) | the detector alone | B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 | **PASS, 4 of 4** | pass, 4 of 4 |
 | E3R (27 Dec) | the detector alone | B3 +0.029, B4 -0.064, B5 +0.075, B6 +0.040 | **PASS, 3 of 4** | pass, 3 of 4 |
 | E4 (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | 19 (set, K) pairs | **PASS, 19 of 19** | the same line |
+| E4L (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | 11 (set, K) pairs | **PASS, 11 of 11** | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -1988,6 +1990,34 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Where:** here, `caf/exp/e4.py <luo, hydraulic, vitaldb> k`, refused unless the tag `e4l` exists; scored by `caf/exp/e4_test.py --locked` → `caf/results/e4/e4l.txt`. Outcomes in `data/proc/e4/`. One run; no second run because a number looks bad.
 - **Forecast (Claude, written before the run):** passes on all three sets at every tested K. As in E4, false blame rises towards 0.10 as K grows; VitalDB is nearest the edge (its split fit and E3R's 0.124 around B3 and B4 point there), the rig lowest. "One" blames more than "all" on the rig, as on the development plants, and about the same on Luo.
 
+**Run card E4L** (2026-12-30)
+
+- **Commits and commands:** written down at afbdcfb, code at 0468518 (tag `e4l`). `e4.py vitaldb k`, `e4.py hydraulic k --procs 6`, `e4.py luo k --procs 4`, all here; `e4_test.py --locked` → `caf/results/e4/e4l.txt`. Every fold of E1R is present (Luo 10, the rig 6, VitalDB 1).
+- **Repeat check:** at K = all every fold gives back E1R-3's "V3 check" false-blame outcomes at the four α exactly (17 of 17 folds; Luo's and the rig's E1R-3 folds ran on GitHub, and still nothing differs). The run log calls it "repeat of round 5": a label left from E4, the file compared is E1R-3's.
+- **Time:** VitalDB 3 s; the rig 383 to 423 s per fold (six at a time); Luo 51 to 460 s (four at a time, the first four beside the rig). **Seeds:** draws `[4, set, 0, fold, K, draw]`, the set's index after E4's seven; resamples 0. **Warnings (rule 20):** only E1's known one for missing ICU channels (`caf/fields/icu.py`, VitalDB); none on Luo or the rig.
+
+**(a) and (c).** Measured false blame of the healthy runs of the test worlds at the promise 0.10 [95%, resamples of test worlds]; "all" is VOUCH's rule (VitalDB: its one split fit), "one" the single fit on all K worlds; ∞ = the limit is infinite, nobody is blamed:
+
+| Set (promise) | Test worlds | K = 5 | K = 10 | K = 20 | K = 50 | K = 100 | K = all: "all" | K = all: "one" |
+|---|---|---|---|---|---|---|---|---|
+| Luo 2020 (0.10) | 30 | ∞ | 0.035 [0.002, 0.077] | 0.052 [0.002, 0.132] | – | – | 0.070 [0.000, 0.159] (K = 27) | 0.070 [0.000, 0.159] |
+| Hydraulic rig (0.10) | 36 | ∞ | 0.037 [0.000, 0.083] | 0.007 [0.000, 0.022] | – | – | 0.028 [0.000, 0.083] (K = 30) | 0.033 [0.000, 0.094] |
+| VitalDB (0.10) | 101 | ∞ | 0.068 [0.041, 0.097] | 0.041 [0.021, 0.063] | 0.068 [0.035, 0.104] | 0.102 [0.056, 0.155] | 0.089 [0.040, 0.149] (K = 150) | (split) |
+
+"One" at K = 10 and 20: Luo 0.035 and 0.061; the rig 0.119 [0.039, 0.213] and 0.028 (`caf/results/e4/e4l.txt`, with every α of `bench.ALPHAS`).
+
+**Pass line met? Yes: PASS, 11 of 11** tested (set, K) pairs within the promise; every K whose limit is finite at 0.10 is among them.
+
+**Forecast against result.** Passes on all three sets at every tested K: right. False blame rises towards 0.10 as K grows: right on Luo (0.035 → 0.052 → 0.070), wrong on the rig (0.037, 0.007, 0.028) and mixed on VitalDB (0.068, 0.041, 0.068, 0.102, 0.089). VitalDB nearest the edge and the rig lowest: right. "One" blames more than "all" on the rig and about the same on Luo: right (the rig at K = 10: 0.119 against 0.037; Luo equal at K = all).
+
+- [FLAG] **The pass line can only find a breach, not confirm the promise.** It tests the interval's lower end, and with 30 test worlds on Luo the interval runs to 0.159. E4 and E4L show that no tested (set, K) breaks the promise clearly; they do not show that every one keeps it. The paper reports the point and the upper end next to the verdict, and says which of the two the test is.
+- [FLAG] **The ICU is the weak point, now on two sets.** VitalDB at K = 100 measures 0.102, above 0.10 as a number (its interval reaches 0.056, so it passes), and in the scorer's standard row at α = 0.20 its K = all fit measures 0.287; VTaC was 0.248 there in E4. The split fit's promise is tested only at 0.10, and the paper says so. No further look was taken: the card rules out any check after the run.
+- [FLAG] **The agreement rule matters on an unseen plant too.** On the rig at K = 10 the single fit blames a healthy sensor 0.119 [0.039, 0.213] of the time against 0.037 for VOUCH's rule: the TEP result of E4, repeated on data VOUCH was not built on.
+
+**Errors found:** none.
+
+**Next:** stop for review with Pushkar.
+
 ### E5. Which parts matter?
 
 Remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, inside checks, between relations, joint relation, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
@@ -2429,7 +2459,8 @@ D:\ijcai\
 | 2026-12-30 | Round 5 | `e3.py <7 sets> <linear, learned> --r5` (GitHub and here), `dev2.py r5` (GitHub); `e3_r5_test.py`, `r5_select.py`, `plant_kernel.py` | this commit | the seven development sets | Nothing kept: E3 line fails rule (iv), 2 of 4 detectors add to the checks alone; R5J +0.006, R5C fails rule 8; E3 with step 0a 4 of 4 |
 | 2026-12-30 | E4: written down | none | this commit | none | E4's definitions, pass line and forecast before any code or run (§10, E4) |
 | 2026-12-30 | E4 | `e4.py <dsads, realdisp> k` on GitHub (52702309572, 52702315479); `e4.py <pamap2, tep, cinc, vtac, plant> k`, `e4.py dsads act` here; `e4_test.py` | f1e663c (written before), 6ef789c | the seven development sets | **Pass, 19 of 19**; repeat of round 5 69 of 69 folds; new mode 0.011, new activities 0.015 at the promise |
-| 2026-12-30 | E4L: written down | none | this commit (tag e4l on the code) | none | E4's (a) and (c) on the locked sets, pass line and forecast before any of them is read for it (§10, E4L) |
+| 2026-12-30 | E4L: written down | none | afbdcfb (tag e4l on the code, 0468518) | none | E4's (a) and (c) on the locked sets, pass line and forecast before any of them is read for it (§10, E4L) |
+| 2026-12-30 | E4L | `e4.py <vitaldb, hydraulic, luo> k` here; `e4_test.py --locked` | afbdcfb (written before), 0468518 (tag e4l) | Luo 2020, hydraulic rig, VitalDB (locked, sixth use) | **Pass, 11 of 11**; repeat of E1R-3 17 of 17 folds |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2509,6 +2540,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-30 | E4 on the seven development sets as written in §10 (K training worlds, kind of newness, one fit against every fit), finished without a stop for review | Pushkar ("start e4 , i am allowing you , i want you to finsihe e4 , dont wait for my approval") |
 | 2026-12-30 | E4 passes, 19 of 19 (set, K) pairs within the promise; a new mode or new activities stay within it at the promise and break it at α = 0.20 (§10, E4) | result (§10, E4) |
 | 2026-12-30 | E4L: E4's (a) and (c) once on the locked round-2 sets (sixth use), as written in §10; nothing analysed beyond the pass line | Pushkar ("Yes, run it", to the narrow E4 on the locked sets) |
+| 2026-12-30 | E4L passes, 11 of 11 (set, K) pairs within the promise on the locked round-2 sets (§10, E4L) | result (§10, E4L) |
 
 ## Appendix C. Sources
 
