@@ -91,8 +91,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | Pass lines (29 Dec, Pushkar's decision) | **Level 1 decides every experiment (§9.5): VOUCH at least as good as the method it is compared with, however small the lead; a loss never passes.** E1R-2 passes 3 of 3 and E1R 2 of 3; E1 does not after its bug fix (1 of 3: ICU 0.013 below; 2 of 3 as first run); E2 does not (0 of 2); E3 4 of 4, E3R 3 of 4, E8 and E8R 3 of 3 pass. The pass lines written before the runs are kept as level 3, with their results. [FLAG] Set after these runs (§9.5) |
 | E1R-3 (29 Dec, Pushkar's word) | **Level 1 passes, 3 of 3** with VOUCH-3 + R5C, and R5J in the ICU, on the locked sets (fifth use): plant +0.003 [-0.032, +0.050] against B4 (a tie), wearables +0.166 [+0.009, +0.248] against B4, ICU +0.068 [+0.004, +0.141] against B3; the line written before E1R passes in 2 of 3. Against VOUCH-3 on the same cases: -0.000, +0.023, +0.029 (only the ICU's interval above 0). [FLAG] Neither change passed round 5's rule on development data (§10, E1R-3) |
 | Round 5 result (30 Dec) | **Nothing is kept; VOUCH-3 and E3's wrapper stay.** E3 line: + checks and + checks + copy raise G by +0.166 and +0.210 but fail rule (iv), since B5 and B6 do not add to the checks alone (−0.082, −0.086). VOUCH line: R5J +0.006 (no), R5C +0.017 but fails rule 8. E3 with step 0a: pass, 4 of 4 (B5 +0.057, B6 +0.058) (§5.14) |
-| E4 (30 Dec, Pushkar's go) | Written down before any run (§10, E4): when the promise holds, on the seven development sets: K = 5 to all training worlds, a new mode and new activities (described only), one fit against every fit |
-| Next | E4's runs, then review with Pushkar |
+| E4 (30 Dec, Pushkar's go) | **PASS, 19 of 19** (set, K) pairs within the promise on the seven development sets; every K = all fold repeats round 5 exactly. With K = 5 the limit is infinite and VOUCH blames nobody; the single fit blames more than VOUCH's rule on the plants (TEP 0.110 against 0.010). A new mode or new activities: within the promise at the promise (0.011, 0.015), clearly not at α = 0.20 (0.215, 0.331) (§10, E4) |
+| Next | Review with Pushkar |
 
 ---
 
@@ -1211,6 +1211,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E2 (26 Dec) | best of B1 to B7 | HuGaDB -0.170, LBNL -0.043 | no pass, 0 of 2 | no pass, 0 of 2 |
 | E3 (27 Dec) | the detector alone | B3 +0.115, B4 +0.061, B5 +0.062, B6 +0.057 | **PASS, 4 of 4** | pass, 4 of 4 |
 | E3R (27 Dec) | the detector alone | B3 +0.029, B4 -0.064, B5 +0.075, B6 +0.040 | **PASS, 3 of 4** | pass, 3 of 4 |
+| E4 (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | 19 (set, K) pairs | **PASS, 19 of 19** | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -1931,6 +1932,49 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Where:** `caf/exp/e4.py` (one job per fold), scored by `caf/exp/e4_test.py` → `caf/results/e4/e4.txt`. DSADS, REALDISP and multi-mode TEP on GitHub (`dev2.yml`, what = `e4`; multi-mode TEP downloads all five modes for the new-mode part); PAMAP2, TEP (Dataverse blocks GitHub), CinC and VTaC here. Outcomes in `data/proc/e4/`.
 - **Forecast (Claude, written before the run):** (a) passes everywhere with a finite limit; measured false blame falls below α as K grows (the limit is conservative at small K: one world's peak sets it), and at K = 10 on REALDISP and TEP it is close to α. (c) "one" blames more often than "all", by 0.01 to 0.05, and is above the promise on some wearable sets. (b) A new mode breaks the promise clearly (false blame 0.3 or more: the plant's operating point moves every relation); new activities raise false blame above 0.125 on DSADS but less (0.15 to 0.35), since the between relations of the body hold across movements better than the plant's across modes.
 
+**Run card E4** (2026-12-30)
+
+- **Commits and commands:** written down at f1e663c, code at 6ef789c (`caf/exp/e4.py`, `caf/tests/test_e4.py`, what = `e4` in `dev2.yml`). `e4.py <dsads, realdisp> k` on GitHub (runs 52702309572, 52702315479; one job per fold); `e4.py <pamap2, tep, cinc, vtac, plant> k` and `e4.py dsads act` here; `e4_test.py` → `caf/results/e4/e4.txt`. Every fold of round 5 is present (DSADS 8, REALDISP 17, multi-mode TEP 25, PAMAP2 8, TEP 5, CinC 5, VTaC 1; DSADS new activity 8).
+- **Deviation from "Where":** multi-mode TEP ran here, not on GitHub: a fold took 325 s here (four at a time), less than downloading five modes per GitHub job; `dev2.yml`'s plant option for E4 stays unused.
+- **Repeat check:** at K = all every fold gives back round 5's "V3 check" false-blame outcomes at the four α exactly (69 of 69 folds; the GitHub folds checked here against the local round-5 files), on multi-mode TEP with the other modes' runs added to the plant object, so adding them changed nothing.
+- **Time:** ICU 5 s per fold; PAMAP2 10 s; DSADS 50 to 103 s and REALDISP up to 17 min in all on GitHub; TEP 97 to 131 s; multi-mode TEP 318 to 329 s; DSADS new activity about 75 s. **Seeds:** draws `[4, set, part, fold, K, draw]`; resamples 0. **Warnings (rule 20):** only E1's known one for missing ICU channels (`caf/fields/icu.py`); none in any other log.
+
+**(a) and (c).** Measured false blame of the healthy runs of the test worlds at each set's promise [95%, resamples of test worlds]; "all" is VOUCH's rule (the ICU: its one split fit), "one" the single fit on all K worlds; ∞ = the limit is infinite (1/(K+1) > α), nobody is blamed:
+
+| Set (promise) | Test worlds | K = 5 | K = 10 | K = 20 | K = 50 | K = 100 | K = all: "all" | K = all: "one" |
+|---|---|---|---|---|---|---|---|---|
+| DSADS (0.125) | 8 | ∞ | – | – | – | – | 0.000 [0.000, 0.000] (K = 7) | 0.003 [0.000, 0.008] |
+| PAMAP2 (0.125) | 8 | ∞ | – | – | – | – | 0.004 [0.000, 0.011] (K = 7) | 0.004 [0.000, 0.011] |
+| REALDISP (0.10) | 17 | ∞ | 0.013 [0.002, 0.029] | – | – | – | 0.038 [0.012, 0.070] (K = 16) | 0.044 [0.016, 0.077] |
+| TEP (0.125) | 20 | ∞ | 0.032 [0.000, 0.075] | – | – | – | 0.010 [0.000, 0.030] (K = 16) | 0.110 [0.005, 0.235] |
+| Multi-mode TEP (0.10) | 139 | ∞ | 0.017 [0.004, 0.032] | 0.037 [0.016, 0.064] | – | – | 0.040 [0.014, 0.070] (K = 21 to 23) | 0.074 [0.038, 0.115] |
+| CinC (0.125) | 294 | ∞ | 0.109 [0.084, 0.135] | 0.076 [0.057, 0.096] | 0.111 [0.084, 0.141] | 0.113 [0.085, 0.145] | 0.116 [0.082, 0.153] (K = 118) | (split) |
+| VTaC (0.10) | 71 | ∞ | 0.054 [0.029, 0.082] | 0.008 [0.000, 0.019] | 0.093 [0.050, 0.144] | 0.094 [0.048, 0.147] | 0.106 [0.050, 0.171] (K = 353) | (split) |
+
+"One" at K = 10 and 20: REALDISP 0.015; TEP 0.092; multi-mode TEP 0.060 and 0.086 (`caf/results/e4/e4.txt`, with every α).
+
+**Pass line met? Yes: PASS, 19 of 19** tested (set, K) pairs within the promise; every K whose limit is finite at the set's promise is among them.
+
+**(b) Kind of newness (described only)**, false blame at the promise, rule "all":
+
+| Newness | Same kind | Not the same kind |
+|---|---|---|
+| New mode, multi-mode TEP (0.10) | the fitted mode's own test faults 0.027 to 0.056 per mode (0.040 over all) | the other four modes: 0.000 to 0.062 per pair, 0.011 [0.005, 0.018] over 556 (fitted mode, test fault) pairs |
+| New activity, DSADS (0.125) | activities 1 to 12 of the new person: 0.013 [0.000, 0.039] | activities 13 to 19: 0.015 [0.000, 0.044] |
+
+*Added after the run (scratch check, the same files):* at α = 0.20 the difference is large: new mode 0.215 [0.186, 0.246] against 0.076 [0.043, 0.113] in the fitted mode; new activities 0.331 [0.235, 0.426] against 0.056 [0.013, 0.108].
+
+**Forecast against result.** (a) Passes everywhere: right. "False blame falls below α as K grows, close to α at K = 10": wrong in direction: small K gives the *lowest* false blame (the limit is the largest left-out peak, so it is careful), and false blame rises towards α as K grows (REALDISP 0.013 → 0.038; multi-mode TEP 0.017 → 0.037 → 0.040). (c) "One" blames more than "all": right on the plants (TEP 0.110 against 0.010; multi-mode TEP 0.074 against 0.040), nearly equal on wearables (+0.000 to +0.006); "above the promise on some wearable sets": wrong, on none. (b) "A new mode breaks the promise clearly (0.3 or more)": wrong at the promise (0.011); "new activities 0.15 to 0.35": wrong at the promise (0.015), right only at α = 0.20 (0.331).
+
+- [FLAG] **Few training worlds make VOUCH silent, not wrong.** With K = 5 the limit is infinite at every α ≤ 0.125 (T1 needs 1/(K+1) ≤ α), so VOUCH blames nobody; at K = 7 and α = 0.125 (DSADS, PAMAP2, exactly 1/(K+1)) the limit is the largest left-out peak and false blame is 0.000 and 0.004. The promise holds, but the method is at its most careful. The paper states the smallest K for each α (K ≥ 1/α − 1) as a requirement, not a footnote.
+- [FLAG] **At the promise, a new mode or new activities do not raise false blame, because the limit is high, not because VOUCH knows the world changed.** At α = 0.20 both break clearly (0.215 and 0.331, against 0.076 and 0.056; added after the run). The promise is for worlds of the same kind (T1's exchangeability); it does not carry over to a new kind of world, and the paper must say so plainly. What does hold at the promise: a new mode moves every relation at once, and VOUCH then names nobody rather than a healthy sensor.
+- [FLAG] **The agreement rule matters on the plants.** On TEP the single fit blames a healthy sensor eleven times as often as VOUCH's rule (0.110 [0.005, 0.235] against 0.010), and its interval reaches above the promise. This is one ablation the paper can show in one line: the promise comes from requiring every left-out fit to agree.
+- [FLAG] **The ICU at loose α:** VTaC at α = 0.20 measures 0.248 [0.163, 0.342] and at K = 100, α = 0.125, 0.156 [0.096, 0.224] (scratch check, added after the run). Both intervals reach below α, so neither breaks the card's own line, but the split ICU fit sits nearest the edge, as in E8 (0.104 at 0.10).
+
+**Errors found:** none in a number. The scorer computes the repeat check here for the GitHub folds (GitHub has no round-5 files); that was part of the written check.
+
+**Next:** stop for review with Pushkar.
+
 ### E5. Which parts matter?
 
 Remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, inside checks, between relations, joint relation, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
@@ -2371,6 +2415,7 @@ D:\ijcai\
 | 2026-12-29 | E1R-3 | `e1r3.py vitaldb` here; `e1r3.py <hydraulic, luo>` on GitHub (52580301503, 52580316103); `e1r3_test.py` | a61ed72 (tag e1r3) | Luo 2020, VitalDB, hydraulic rig (round-2 test sets, fifth use) | **Level 1 passes, 3 of 3**: plant +0.003 [-0.032, +0.050], wearables +0.166 [+0.009, +0.248], ICU +0.068 [+0.004, +0.141]; level 3 2 of 3; against VOUCH-3 -0.000, +0.023, +0.029 |
 | 2026-12-30 | Round 5 | `e3.py <7 sets> <linear, learned> --r5` (GitHub and here), `dev2.py r5` (GitHub); `e3_r5_test.py`, `r5_select.py`, `plant_kernel.py` | this commit | the seven development sets | Nothing kept: E3 line fails rule (iv), 2 of 4 detectors add to the checks alone; R5J +0.006, R5C fails rule 8; E3 with step 0a 4 of 4 |
 | 2026-12-30 | E4: written down | none | this commit | none | E4's definitions, pass line and forecast before any code or run (§10, E4) |
+| 2026-12-30 | E4 | `e4.py <dsads, realdisp> k` on GitHub (52702309572, 52702315479); `e4.py <pamap2, tep, cinc, vtac, plant> k`, `e4.py dsads act` here; `e4_test.py` | f1e663c (written before), 6ef789c | the seven development sets | **Pass, 19 of 19**; repeat of round 5 69 of 69 folds; new mode 0.011, new activities 0.015 at the promise |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2448,6 +2493,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-30 | VOUCH-3 stays the method of the paper; R5C and R5J are not adopted; no further improvement work on E1 or E2. E1R-3 is reported as a variant (§10, E1R-3) | Pushkar ("i will skip the imrpovemnt for e1 adn e2 / keep vouch 3") |
 | 2026-12-30 | Round 5: nothing kept by its rules; VOUCH-3 and E3's wrapper stay; E3 with step 0a passes 4 of 4 (§5.14) | result (§5.14) |
 | 2026-12-30 | E4 on the seven development sets as written in §10 (K training worlds, kind of newness, one fit against every fit), finished without a stop for review | Pushkar ("start e4 , i am allowing you , i want you to finsihe e4 , dont wait for my approval") |
+| 2026-12-30 | E4 passes, 19 of 19 (set, K) pairs within the promise; a new mode or new activities stay within it at the promise and break it at α = 0.20 (§10, E4) | result (§10, E4) |
 
 ## Appendix C. Sources
 

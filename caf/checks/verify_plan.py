@@ -793,6 +793,30 @@ has("round 5: rule 8", "**" + re.search(r"Rule 8, R5C copy branch: D-bar without
 check("round 5: VOUCH-3 stays", "Final choice: VOUCH-3 (V3 check)" in r5s)
 has("round 5 in Appendix B", "| 2026-12-30 | Round 5: nothing kept by its rules; VOUCH-3 and E3's wrapper stay")
 
+# ---- E4's result (plan 10), from caf/results/e4/e4.txt
+e4t = (R / "e4" / "e4.txt").read_text(encoding="utf-8")
+m4 = re.search(r"^E4: (\d+) of (\d+) tested \(set, K\) within the promise -> (\w+)", e4t, re.M)
+check("E4 passes in the result file", m4 and m4[1] == m4[2] and m4[3] == "PASS", str(m4 and m4.groups()))
+has("E4 pass line in the card", f"**Pass line met? Yes: PASS, {m4[1]} of {m4[2]}**")
+rp = re.findall(r"^  (\S.*?): (\d+) of (\d+) folds; repeat: (\d+) equal, (\d+) differ", e4t, re.M)
+check("E4 repeats round 5 on every fold", all(a == b == c and d == "0" for _, a, b, c, d in rp) and len(rp) == 7, str(rp))
+has("E4 repeat count", f"({sum(int(x[1]) for x in rp)} of {sum(int(x[2]) for x in rp)} folds;")
+NM4 = {"DSADS": "DSADS", "REALDISP": "REALDISP", "TEP": "TEP", "multi-mode TEP": "Multi-mode TEP", "PAMAP2": "PAMAP2", "CinC": "CinC", "VTaC": "VTaC"}
+for blk in re.finditer(r"^  (\S.*?) \(promise (\S+)\):\n((?:    K = .*\n)+)", e4t, re.M):
+    rows = {x[1]: x[2] for x in re.finditer(r"^    K = (\S+).*?test worlds .*?\"(?:all|one)\" (\S+ \[\S+, \S+\])", blk[3], re.M)}
+    if "all" in rows:
+        has(f"E4 table, {blk[1]} K = all", f"| {rows['all']} (K = ")
+    for K in ("10", "20", "50", "100"):
+        if K in rows:
+            has(f"E4 table, {blk[1]} K = {K}", rows[K])
+mm = re.search(r"other modes, all pairs: (\S+ \[\S+, \S+\]) over (\d+)", e4t)
+has("E4 new mode", f"{mm[1]} over {mm[2]} (fitted mode, test fault) pairs")
+na = re.findall(r"activities (?:1 to 12|13 to 19).*?\"all\" (\S+ \[\S+, \S+\])", e4t)
+has("E4 new activity, same", f"activities 1 to 12 of the new person: {na[0]}")
+has("E4 new activity, new", f"activities 13 to 19: {na[1]}")
+has("9.5 row E4", f"| E4 (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | {m4[2]} (set, K) pairs | **PASS, {m4[1]} of {m4[2]}** |")
+has("E4 in Appendix B", "| 2026-12-30 | E4 passes, 19 of 19 (set, K) pairs within the promise;")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)

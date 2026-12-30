@@ -1,0 +1,64 @@
+E4 (plan 10, written down on 2026-12-30 before any code or run): when does VOUCH's promise hold? Reads data/proc/e4/ (development data).
+
+Files and the repeat of round 5 (K = all against round 5's "V3 check", false-blame outcomes at the four alphas):
+  DSADS: 8 of 8 folds; repeat: 8 equal, 0 differ (0 outcomes), 0 without round 5's file
+  REALDISP: 17 of 17 folds; repeat: 17 equal, 0 differ (0 outcomes), 0 without round 5's file
+  multi-mode TEP: 25 of 25 folds; repeat: 25 equal, 0 differ (0 outcomes), 0 without round 5's file
+  PAMAP2: 8 of 8 folds; repeat: 8 equal, 0 differ (0 outcomes), 0 without round 5's file
+  TEP: 5 of 5 folds; repeat: 5 equal, 0 differ (0 outcomes), 0 without round 5's file
+  CinC: 5 of 5 folds; repeat: 5 equal, 0 differ (0 outcomes), 0 without round 5's file
+  VTaC: 1 of 1 folds; repeat: 1 equal, 0 differ (0 outcomes), 0 without round 5's file
+  DSADS new activity: 8 of 8 folds
+
+== (a) and (c): measured false blame of the healthy runs of the test worlds, mean over worlds [95%, resamples of worlds]; the test at each set's promise, rule "all" (ICU: its one split fit) ==
+  DSADS (promise 0.125):
+    K = 5                     8 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.027
+    K = all (7)               8 test worlds  finite limit 1.00  "all" 0.000 [0.000, 0.000] -> ok | "one" 0.003 [0.000, 0.008]   all alphas 0.05: inf 0.1: inf 0.125: 0.000 0.2: 0.062
+  REALDISP (promise 0.1):
+    K = 5                    17 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.026
+    K = 10                   17 test worlds  finite limit 1.00  "all" 0.013 [0.002, 0.029] -> ok | "one" 0.015 [0.002, 0.034]   all alphas 0.05: inf 0.1: 0.013 0.125: 0.030 0.2: 0.069
+    K = all (16)             17 test worlds  finite limit 1.00  "all" 0.038 [0.012, 0.070] -> ok | "one" 0.044 [0.016, 0.077]   all alphas 0.05: inf 0.1: 0.038 0.125: 0.045 0.2: 0.096
+  multi-mode TEP (promise 0.1):
+    K = 5                   139 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.043
+    K = 10                  139 test worlds  finite limit 1.00  "all" 0.017 [0.004, 0.032] -> ok | "one" 0.060 [0.032, 0.093]   all alphas 0.05: inf 0.1: 0.017 0.125: 0.022 0.2: 0.048
+    K = 20                  139 test worlds  finite limit 1.00  "all" 0.037 [0.016, 0.064] -> ok | "one" 0.086 [0.050, 0.127]   all alphas 0.05: 0.002 0.1: 0.037 0.125: 0.054 0.2: 0.082
+    K = all (21 to 23)      139 test worlds  finite limit 1.00  "all" 0.040 [0.014, 0.070] -> ok | "one" 0.074 [0.038, 0.115]   all alphas 0.05: 0.004 0.1: 0.040 0.125: 0.047 0.2: 0.076
+  PAMAP2 (promise 0.125):
+    K = 5                     8 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.059
+    K = all (7)               8 test worlds  finite limit 1.00  "all" 0.004 [0.000, 0.011] -> ok | "one" 0.004 [0.000, 0.011]   all alphas 0.05: inf 0.1: inf 0.125: 0.004 0.2: 0.073
+  TEP (promise 0.125):
+    K = 5                    20 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.052
+    K = 10                   20 test worlds  finite limit 1.00  "all" 0.032 [0.000, 0.075] -> ok | "one" 0.092 [0.020, 0.185]   all alphas 0.05: inf 0.1: 0.022 0.125: 0.032 0.2: 0.077
+    K = all (16)             20 test worlds  finite limit 1.00  "all" 0.010 [0.000, 0.030] -> ok | "one" 0.110 [0.005, 0.235]   all alphas 0.05: inf 0.1: 0.010 0.125: 0.010 0.2: 0.030
+  CinC (promise 0.125):
+    K = 5                   294 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.168
+    K = 10                  294 test worlds  finite limit 1.00  "one" 0.109 [0.084, 0.135] -> ok   all alphas 0.05: inf 0.1: 0.109 0.125: 0.109 0.2: 0.180
+    K = 20                  294 test worlds  finite limit 1.00  "one" 0.076 [0.057, 0.096] -> ok   all alphas 0.05: 0.045 0.1: 0.076 0.125: 0.076 0.2: 0.168
+    K = 50                  294 test worlds  finite limit 1.00  "one" 0.111 [0.084, 0.141] -> ok   all alphas 0.05: 0.039 0.1: 0.098 0.125: 0.111 0.2: 0.178
+    K = 100                 294 test worlds  finite limit 1.00  "one" 0.113 [0.085, 0.145] -> ok   all alphas 0.05: 0.054 0.1: 0.098 0.125: 0.113 0.2: 0.187
+    K = all (118)           294 test worlds  finite limit 1.00  "one" 0.116 [0.082, 0.153] -> ok   all alphas 0.05: 0.037 0.1: 0.102 0.125: 0.116 0.2: 0.173
+  VTaC (promise 0.1):
+    K = 5                    71 test worlds  finite limit 0.00  limit infinite (nobody blamed): not tested   all alphas 0.05: inf 0.1: inf 0.125: inf 0.2: 0.150
+    K = 10                   71 test worlds  finite limit 1.00  "one" 0.054 [0.029, 0.082] -> ok   all alphas 0.05: inf 0.1: 0.054 0.125: 0.061 0.2: 0.140
+    K = 20                   71 test worlds  finite limit 1.00  "one" 0.008 [0.000, 0.019] -> ok   all alphas 0.05: 0.001 0.1: 0.008 0.125: 0.008 0.2: 0.126
+    K = 50                   71 test worlds  finite limit 1.00  "one" 0.093 [0.050, 0.144] -> ok   all alphas 0.05: 0.010 0.1: 0.093 0.125: 0.118 0.2: 0.202
+    K = 100                  71 test worlds  finite limit 1.00  "one" 0.094 [0.048, 0.147] -> ok   all alphas 0.05: 0.044 0.1: 0.094 0.125: 0.156 0.2: 0.221
+    K = all (353)            71 test worlds  finite limit 1.00  "one" 0.106 [0.050, 0.171] -> ok   all alphas 0.05: 0.068 0.1: 0.106 0.125: 0.120 0.2: 0.248
+
+E4: 19 of 19 tested (set, K) within the promise -> PASS
+
+== (b) new mode, multi-mode TEP (described only): false blame at the promise 0.1, rule "all"; rows: the mode fitted, columns: the mode of the healthy test runs (the diagonal is (a)'s K = all) ==
+    fitted \ run                   2               3               4               5               6
+    mode 2                0.027 (28)      0.000 (28)      0.000 (27)      0.000 (28)      0.000 (28)
+    mode 3                0.000 (28)      0.027 (28)      0.000 (27)      0.000 (28)      0.000 (28)
+    mode 4                0.000 (28)      0.036 (28)      0.056 (27)      0.000 (28)      0.062 (28)
+    mode 5                0.000 (28)      0.054 (28)      0.000 (27)      0.054 (28)      0.062 (28)
+    mode 6                0.000 (28)      0.000 (28)      0.000 (27)      0.000 (28)      0.036 (28)
+    other modes, all pairs: 0.011 [0.005, 0.018] over 556 (fitted mode, test fault) pairs
+
+== (b) new activity, DSADS (described only): fitted on activities 1 to 12 of the 7 training people; the left-out person's healthy runs, false blame at the promise 0.125 [95%, resamples of the 8 people] ==
+    activities 1 to 12 (new person)                    "all" 0.013 [0.000, 0.039]   all alphas 0.05: 0.000 0.1: 0.000 0.125: 0.013 0.2: 0.056
+    activities 1 to 12 (new person)                    "one" 0.013 [0.000, 0.039]   all alphas 0.05: 0.000 0.1: 0.000 0.125: 0.013 0.2: 0.095
+    activities 13 to 19 (new person, new activities)   "all" 0.015 [0.000, 0.044]   all alphas 0.05: 0.000 0.1: 0.000 0.125: 0.015 0.2: 0.331
+    activities 13 to 19 (new person, new activities)   "one" 0.015 [0.000, 0.044]   all alphas 0.05: 0.000 0.1: 0.000 0.125: 0.015 0.2: 0.574
+
