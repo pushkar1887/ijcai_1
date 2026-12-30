@@ -2036,7 +2036,7 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 | Between relations | wearables, plant: kind `between`; ICU: `timing` | yes | yes | yes |
 | Joint relation | kind `joint` | yes | – | yes |
 | Copy check (VOUCH-3's part) | kind `copy`, which gives VOUCH-2: round 4's arms "V2 check" and "R4A copy" of the same run (`data/proc/dev2/<set>_r4a_*`, the same cases), no new run | yes | yes | yes |
-| Boundary rule | `boundary=False` | – (no boundary sensors) | yes | – |
+| Boundary rule (§5.3) | `boundary=False` | – (no boundary sensors) | yes | – |
 | Longer windows | `windows=(1,)` | yes | yes | – (one window) |
 | Waiting | `wait=0` | yes | yes | – (no wait) |
 | Pairs | `smax=1` | yes | – (single sensors only) | yes |
