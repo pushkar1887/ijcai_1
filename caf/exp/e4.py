@@ -5,7 +5,10 @@ false blame on the healthy runs of the test worlds only (no fault cases are need
                  on multi-mode TEP the K = all fit also scores the same fold's test faults in the other four modes ((b), new mode)
     what = act   (b), new activity: DSADS fitted on activities 1 to 12 of the training people, scored on the left-out person's 1 to 12 and 13 to 19
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e4.py <dsads|realdisp|plant|pamap2|tep|cinc|vtac> [k|act] [--procs 2] [--folds 0,1]
+E4L (plan 10, written down on 2026-12-30 before the run): what = k on the locked round-2 sets (Luo 2020, the hydraulic rig, VitalDB) with
+E1R-2's benches (caf/exp/e1r2.py, get); K = all repeats E1R-3's "V3 check" (data/proc/e1r3/). Refused unless the tag e4l exists.
+
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e4.py <dsads|realdisp|plant|pamap2|tep|cinc|vtac|luo|hydraulic|vitaldb> [k|act] [--procs 2] [--folds 0,1]
 Outcomes: data/proc/e4/<data>_<what>_<part>_<fold>.pkl (not in git). Tables and the test: caf/exp/e4_test.py -> caf/results/e4/e4.txt.
 """
 from __future__ import annotations
@@ -29,7 +32,10 @@ from caf import bench, recipe  # noqa: E402
 KEEP = ROOT / "data" / "proc" / "e4"
 R5DIR = ROOT / "data" / "proc" / "dev2"
 SETS = ("dsads", "realdisp", "plant", "pamap2", "tep", "cinc", "vtac")
-ALPHA = {"dsads": 0.125, "realdisp": 0.10, "plant": 0.10, "pamap2": 0.125, "tep": 0.125, "cinc": 0.125, "vtac": 0.10}
+LOCKED, TAG = ("luo", "hydraulic", "vitaldb"), "e4l"                        # E4L
+ALPHA = {"dsads": 0.125, "realdisp": 0.10, "plant": 0.10, "pamap2": 0.125, "tep": 0.125, "cinc": 0.125, "vtac": 0.10,
+         "luo": 0.10, "hydraulic": 0.10, "vitaldb": 0.10}
+E1R3 = ROOT / "data" / "proc" / "e1r3"
 DRAWS = 3
 ICU_K = (5, 10, 20, 50, 100)
 OTHER_K = (5, 10, 20)
@@ -37,6 +43,9 @@ OFFSET = 1000                                                               # wo
 
 
 def field_of(data):
+    if data in LOCKED:
+        import e1r2
+        return e1r2.FIELD[data]
     import dev2
     return dev2.FIELD[data]
 
@@ -49,16 +58,19 @@ def ks(data, n):
 
 
 def jobs(data, what="k"):
-    import dev2
     if what == "act":
         if data != "dsads":
             return []
         return [(data, "act", 0, k) for k in range(8)]
+    if data in LOCKED:
+        import e1r
+        return [(data, "k", 0, k) for k in range(e1r.FOLDS[data])]
+    import dev2
     return [(data, "k", p, k) for _, _, p, k in dev2.jobs(data, "r5")]
 
 
 def draw(data, part, k, K, d, tr):
-    g = np.random.default_rng([4, SETS.index(data), part, k, K, d])
+    g = np.random.default_rng([4, (SETS + LOCKED).index(data), part, k, K, d])
     if field_of(data) == "icu":                                             # split: first half fits, second sets the limit; random order
         return [int(x) for x in g.permutation(np.asarray(tr))[: 2 * K]]
     pick = set(g.choice(len(tr), K, replace=False).tolist())
@@ -107,8 +119,8 @@ def plant_ext(Ba, k, modes):
 
 
 def repeat(data, part, k, res):
-    """K = all against round 5's "V3 check" (the same fold): number of false-blame outcomes that differ at the four alphas, or None."""
-    p = R5DIR / f"{data}_r5_{part}_{k}.pkl"
+    """K = all against round 5's "V3 check" (E4L: E1R-3's) of the same fold: number of false-blame outcomes that differ at the four alphas, or None."""
+    p = E1R3 / f"{data}_vouch_0_{k}.pkl" if data in LOCKED else R5DIR / f"{data}_r5_{part}_{k}.pkl"
     if not p.exists():
         return None
     o = pickle.loads(p.read_bytes())
@@ -121,8 +133,12 @@ def repeat(data, part, k, res):
 
 
 def job_k(data, part, k):
-    import dev2
-    B = dev2.get(data, part, copy=True)
+    if data in LOCKED:
+        import e1r2
+        B = e1r2.get(data)                                                  # E1R-2's bench with the copy numbers, as E1R-3's "V3 check"
+    else:
+        import dev2
+        B = dev2.get(data, part, copy=True)
     tr, te = B.worlds(k)
     icu = field_of(data) == "icu"
     opt, nrel = recipe.V3[field_of(data)]
@@ -198,11 +214,15 @@ def job(a):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("data", choices=SETS)
+    ap.add_argument("data", choices=SETS + LOCKED)
     ap.add_argument("what", nargs="?", default="k", choices=("k", "act"))
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--folds", default="", help="comma-separated job numbers in the order of jobs() (default: all)")
     ar = ap.parse_args()
+    if ar.data in LOCKED:
+        from caf.data import fresh
+        if not (fresh.frozen(TAG) and fresh.frozen("freeze-3") and fresh.frozen("freeze-2")):
+            raise SystemExit(f"no tag {TAG}: E4L is not written down and pushed, the locked sets stay closed")
     KEEP.mkdir(parents=True, exist_ok=True)
     J = jobs(ar.data, ar.what)
     if ar.folds.strip():

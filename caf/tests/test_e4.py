@@ -28,3 +28,13 @@ def test_draws_are_fixed_subsets():
 
 def test_jobs():
     assert len(e4.jobs("dsads", "act")) == 8 and e4.jobs("plant", "act") == []
+
+
+def test_locked():
+    """E4L: the locked sets' values of K, their jobs (E1R's folds) and their own seeds, apart from E4's seven sets."""
+    assert e4.ks("luo", 27) == [5, 10, 20] and e4.ks("hydraulic", 30) == [5, 10, 20]
+    assert e4.ks("vitaldb", 299) == [5, 10, 20, 50, 100]
+    assert len(e4.jobs("luo")) == 10 and len(e4.jobs("hydraulic")) == 6 and e4.jobs("vitaldb") == [("vitaldb", "k", 0, 0)]
+    assert all(e4.ALPHA[d] == 0.10 for d in e4.LOCKED)
+    tr = list(range(30))
+    assert e4.draw("hydraulic", 0, 0, 10, 0, tr) != e4.draw("plant", 0, 0, 10, 0, tr)

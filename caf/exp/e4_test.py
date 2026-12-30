@@ -1,6 +1,9 @@
 """E4 (plan 10, written down on 2026-12-30 before any code or run): when does VOUCH's promise hold? Reads data/proc/e4/ (development data).
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e4_test.py   ->  caf/results/e4/e4.txt
+--locked: E4L (written down on 2026-12-30 before the run), the same tables of (a) and (c) and the same line on the locked round-2 sets; the
+repeat is against E1R-3's "V3 check". Nothing else is computed on them.
+
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e4_test.py [--locked]   ->  caf/results/e4/e4.txt (e4l.txt)
 """
 from __future__ import annotations
 
@@ -16,8 +19,13 @@ from caf import bench  # noqa: E402
 import e4  # noqa: E402
 
 OUT = ROOT / "caf" / "results" / "e4" / "e4.txt"
-NAME = {"dsads": "DSADS", "realdisp": "REALDISP", "plant": "multi-mode TEP", "pamap2": "PAMAP2", "tep": "TEP", "cinc": "CinC", "vtac": "VTaC"}
+NAME = {"dsads": "DSADS", "realdisp": "REALDISP", "plant": "multi-mode TEP", "pamap2": "PAMAP2", "tep": "TEP", "cinc": "CinC", "vtac": "VTaC",
+        "luo": "Luo 2020", "hydraulic": "hydraulic rig", "vitaldb": "VitalDB"}
 B = 10000
+LOCK = "--locked" in sys.argv
+if LOCK:
+    OUT = OUT.with_name("e4l.txt")
+SETS, TITLE, OLD = (e4.LOCKED, "E4L", "E1R-3") if LOCK else (e4.SETS, "E4", "round 5")
 
 
 def files(data, what="k"):
@@ -55,23 +63,24 @@ def fmt(v):
 
 
 def main():
-    L = [__doc__.splitlines()[0], ""]
+    L = ["E4L (plan 10, written down on 2026-12-30 before the run): E4's (a) and (c) on the locked round-2 sets" if LOCK else __doc__.splitlines()[0], ""]
     S, ok_all, verdict = {}, True, []
-    L.append("Files and the repeat of round 5 (K = all against round 5's \"V3 check\", false-blame outcomes at the four alphas):")
-    for d in e4.SETS:
+    L.append(f"Files and the repeat of {OLD} (K = all against {OLD}'s \"V3 check\", false-blame outcomes at the four alphas):")
+    for d in SETS:
         F, n = files(d)
         rep = [r["rep"] if r["rep"] is not None else e4.repeat(d, f["part"], f["fold"], r["res"])        # GitHub has no round-5 files: here
                for f in F for r in f["rows"] if r["K"] == "all"]
         miss = sum(x is None for x in rep)
         same = sum(x == 0 for x in rep)
         L.append(f"  {NAME[d]}: {len(F)} of {n} folds; repeat: {same} equal, {len(rep) - same - miss} differ "
-                 f"({sum(x for x in rep if x and x > 0)} outcomes), {miss} without round 5's file")
+                 f"({sum(x for x in rep if x and x > 0)} outcomes), {miss} without {OLD}'s file")
         if len(F) == n:
             S[d] = F
         else:
             ok_all = False
-    Fa, na = files("dsads", "act")
-    L.append(f"  DSADS new activity: {len(Fa)} of {na} folds")
+    Fa, na = files("dsads", "act") if not LOCK else ([], -1)
+    if not LOCK:
+        L.append(f"  DSADS new activity: {len(Fa)} of {na} folds")
     L.append("")
 
     L.append("== (a) and (c): measured false blame of the healthy runs of the test worlds, mean over worlds [95%, resamples of worlds];"
@@ -106,9 +115,9 @@ def main():
     L.append("")
     if ok_all:
         npass = sum(g for _, _, g in verdict)
-        L.append(f"E4: {npass} of {len(verdict)} tested (set, K) within the promise -> {'PASS' if npass == len(verdict) else 'NO PASS'}")
+        L.append(f"{TITLE}: {npass} of {len(verdict)} tested (set, K) within the promise -> {'PASS' if npass == len(verdict) else 'NO PASS'}")
     else:
-        L.append("E4: not all folds present; not judged")
+        L.append(f"{TITLE}: not all folds present; not judged")
     L.append("")
 
     if "plant" in S:
