@@ -1975,6 +1975,19 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 
 **Next:** stop for review with Pushkar.
 
+### E4L. E4 on the locked round-2 test sets (written down on 2026-12-30, before any of them is read for it; Pushkar's go)
+
+> **In plain words.** E4 passed on the seven development sets, but those are the sets VOUCH was designed on. E4L checks the same promise once on the three locked sets (Luo 2020, the hydraulic rig, VitalDB), which VOUCH-3 never saw while it was built. Sixth use of these sets. VOUCH-3 is fixed (Appendix B, 2026-12-29), so nothing seen here can change the method.
+
+- **Method, measure, interval:** as E4: VOUCH-3 (`recipe.V3`, the copy numbers on, E1R-2's benches through `e1r2.get`), measured false blame of the healthy runs of the test worlds, mean over test worlds, 95% interval from 10,000 resamples of test worlds (seed 0). The promise on all three sets is 0.10 (E1R's).
+- **(a) Number of training worlds K:** as E4, in every fold of E1R (Luo 10 folds of 27 training people, the rig 6 folds of 30 training worlds, VitalDB 1 fold of 299 training records). Luo and the rig: K = 5, 10, 20, all; VitalDB (split): 2K records drawn, K = 5, 10, 20, 50, 100, all. Draws: 3, seed `[4, set, 0, fold, K, draw]` with the set's index after E4's seven. At α = 0.10, K = 5 has no finite limit (1/(K+1) > α): shown, not tested.
+- **(c) One fit against every fit:** as E4, outside the ICU. Shown, not tested.
+- **Not done here:** (b) (no locked set has a new mode or new activities), any breakdown by fault kind or person, any α other than the four of `bench.ALPHAS`, any check after the run. The table and the verdict are reported as they come out.
+- **Pass line:** E4's: E4L passes if, for every set and every K whose limit at 0.10 is finite, the lower end of the 95% interval of "all" (VitalDB: its one split fit) is ≤ 0.10.
+- **Repeat check:** at K = all every fold must give back E1R-3's "V3 check" false-blame outcomes at the four α (`data/proc/e1r3/<set>_vouch_0_<fold>.pkl`); Luo and the rig ran on GitHub for E1R-3, so a difference is counted and shown, not a stop (§5.13).
+- **Where:** here, `caf/exp/e4.py <luo, hydraulic, vitaldb> k`, refused unless the tag `e4l` exists; scored by `caf/exp/e4_test.py --locked` → `caf/results/e4/e4l.txt`. Outcomes in `data/proc/e4/`. One run; no second run because a number looks bad.
+- **Forecast (Claude, written before the run):** passes on all three sets at every tested K. As in E4, false blame rises towards 0.10 as K grows; VitalDB is nearest the edge (its split fit and E3R's 0.124 around B3 and B4 point there), the rig lowest. "One" blames more than "all" on the rig, as on the development plants, and about the same on Luo.
+
 ### E5. Which parts matter?
 
 Remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, inside checks, between relations, joint relation, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
@@ -2416,6 +2429,7 @@ D:\ijcai\
 | 2026-12-30 | Round 5 | `e3.py <7 sets> <linear, learned> --r5` (GitHub and here), `dev2.py r5` (GitHub); `e3_r5_test.py`, `r5_select.py`, `plant_kernel.py` | this commit | the seven development sets | Nothing kept: E3 line fails rule (iv), 2 of 4 detectors add to the checks alone; R5J +0.006, R5C fails rule 8; E3 with step 0a 4 of 4 |
 | 2026-12-30 | E4: written down | none | this commit | none | E4's definitions, pass line and forecast before any code or run (§10, E4) |
 | 2026-12-30 | E4 | `e4.py <dsads, realdisp> k` on GitHub (52702309572, 52702315479); `e4.py <pamap2, tep, cinc, vtac, plant> k`, `e4.py dsads act` here; `e4_test.py` | f1e663c (written before), 6ef789c | the seven development sets | **Pass, 19 of 19**; repeat of round 5 69 of 69 folds; new mode 0.011, new activities 0.015 at the promise |
+| 2026-12-30 | E4L: written down | none | this commit (tag e4l on the code) | none | E4's (a) and (c) on the locked sets, pass line and forecast before any of them is read for it (§10, E4L) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2494,6 +2508,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-30 | Round 5: nothing kept by its rules; VOUCH-3 and E3's wrapper stay; E3 with step 0a passes 4 of 4 (§5.14) | result (§5.14) |
 | 2026-12-30 | E4 on the seven development sets as written in §10 (K training worlds, kind of newness, one fit against every fit), finished without a stop for review | Pushkar ("start e4 , i am allowing you , i want you to finsihe e4 , dont wait for my approval") |
 | 2026-12-30 | E4 passes, 19 of 19 (set, K) pairs within the promise; a new mode or new activities stay within it at the promise and break it at α = 0.20 (§10, E4) | result (§10, E4) |
+| 2026-12-30 | E4L: E4's (a) and (c) once on the locked round-2 sets (sixth use), as written in §10; nothing analysed beyond the pass line | Pushkar ("Yes, run it", to the narrow E4 on the locked sets) |
 
 ## Appendix C. Sources
 
