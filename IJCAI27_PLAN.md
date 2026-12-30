@@ -2035,8 +2035,9 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 | Inside checks | wearables, ICU: kind `inside`; plant: `floor` and `shape` | yes | yes | yes |
 | Between relations | wearables, plant: kind `between`; ICU: `timing` | yes | yes | yes |
 | Joint relation | kind `joint` | yes | – | yes |
+| The plant's spread relations (§15: −0.023 on TEP, "they must earn their place in E5") | the between kind with its level relations only (`spread = False` on the plant field, new; on = VOUCH-3 exactly) | – | yes | – |
 | Copy check (VOUCH-3's part) | kind `copy`, which gives VOUCH-2: round 4's arms "V2 check" and "R4A copy" of the same run (`data/proc/dev2/<set>_r4a_*`, the same cases), no new run | yes | yes | yes |
-| Boundary rule (§5.3) | `boundary=False` | – (no boundary sensors) | yes | – |
+| Boundary sensors' rule (§5.3) | `boundary=False` | – (no boundary sensors) | yes | – |
 | Longer windows | `windows=(1,)` | yes | yes | – (one window) |
 | Waiting | `wait=0` | yes | yes | – (no wait) |
 | Pairs | `smax=1` | yes | – (single sensors only) | yes |
@@ -2045,12 +2046,13 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 | Evidence sum (VOUCH-2's I3) | `combine="max"` | yes | yes | yes |
 | Agreement of the left-out fits | the rule "one" (one fit on all K worlds) of V3's own run | yes | yes | – (split) |
 
+- *Changed before any code or run (same day):* the spread relations added, as §15 asks; the boundary forecast corrected, since §15's +0.246 on TEP had been overlooked.
 - **Fewer sensors (DSADS, described only):** V3 on every subset of 2, 3 and 4 of the 5 IMUs (10, 10 and 5 subsets), each a bench of its own with E1's case rules and seed (`caf/exp/e5.py`); its cases differ from the five-IMU bench's, so it is not paired. Shown: net right at equal measured false blame per number of IMUs (mean, smallest and largest over the subsets), next to V3 with all five.
 - **Not done, and why:** the warm-up per recording is not a part of VOUCH-3 but a new one, so by the chat-first rule it needs its own design talk before any code; named as not done. The clear gate is inside "gate"; the contrast score was dropped in E0.
 - **Line (the card's own; §9.5's level 1 applied to a part):** a part **helps** if its mean Δ over the sets where it exists is above 0, however small; **no effect** if it is 0; **hurts** if below 0. Shown, not judged: Δ per set and per field, the intervals, each arm's measured false blame at the promised limit, and the one-sensor Δ of pairs and recheck.
 - **Repeat check:** V3 must give back round 5's "V3 check" outcomes on every fold (code, null, delay, false; meta and fault kinds equal); on wearables run on GitHub a difference is counted and shown, not a stop (the CPU kernel, §5.13).
 - **Where:** multi-mode TEP, DSADS and REALDISP on GitHub (`dev2.yml`, what = `e5`); TEP (Dataverse blocks GitHub, one fold at a time), PAMAP2, CinC, VTaC and the fewer-sensors runs here. Scored by `caf/exp/e5_test.py` → `caf/results/e5/e5.txt`. One run; no second run because a number looks bad.
-- **Forecast (Claude, written before the run):** the relations carry the most: removing the between relations costs most on the plants (+0.15 or more), removing the inside checks most in the ICU; on wearables the joint relation covers much of what the between relations see, so each alone costs less (+0.02 to +0.10). Scale by worlds helps clearly on the plants (§15 had +0.141 on TEP) and less on wearables. Pooled scales and the evidence sum help on most sets, as in round 2; the copy check by about +0.01 to +0.02, as in round 4. The gate, waiting and longer windows help a little (0 to +0.05). The agreement rule helps on the plants, little on wearables (E4). Pairs and recheck help on two broken sensors and cost a little on one. The boundary rule may not help: at equal false blame its safety for shared outside changes can cost more right names than it saves. Fewer IMUs lower net right steadily; with two, naming rests on the inside checks.
+- **Forecast (Claude, written before the run):** the relations carry the most: removing the between relations costs most on the plants (+0.15 or more), removing the inside checks most in the ICU; on wearables the joint relation covers much of what the between relations see, so each alone costs less (+0.02 to +0.10). Scale by worlds helps clearly on the plants (§15 had +0.141 on TEP) and less on wearables. Pooled scales and the evidence sum help on most sets, as in round 2; the copy check by about +0.01 to +0.02, as in round 4. The gate, waiting and longer windows help a little (0 to +0.05). The agreement rule helps on the plants, little on wearables (E4). Pairs and recheck help on two broken sensors and cost a little on one. The boundary rule helps on the plants (§15: +0.246 on TEP). The spread relations cost a little, as in §15 (−0.023 on TEP). Fewer IMUs lower net right steadily; with two, naming rests on the inside checks.
 
 ### E6. How small, how fast, and two at once?
 
