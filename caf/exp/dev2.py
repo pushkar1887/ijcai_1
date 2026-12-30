@@ -126,6 +126,15 @@ def jobs(data, what):
     return [(data, what, p, k) for _, _, p, k in e1.jobs(data, what)]
 
 
+def merge(r, x):
+    """Outcomes of one more arm on the same cases (E5): the cases and the clean runs must be the same, then its keys join r's."""
+    if not (np.array_equal(r["world"], x["world"]) and np.array_equal(r["meta"], x["meta"]) and list(r["fam"]) == list(x["fam"])):
+        raise RuntimeError("an arm's run made other cases than the first arm's")
+    for key in ("code", "null", "delay", "false", "cuts"):
+        r[key] |= x[key]
+    return r
+
+
 def job(a):
     data, what, part, k = a
     p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
@@ -140,24 +149,35 @@ def job(a):
         g = [list(tr[i::5]) for i in range(5)] if icu else None
         M = {m.name: bench.Method(m, fd, tr, g, wait=0 if icu else 2) for m in CLASSIC}
     else:
-        M, fd0 = {}, fd
-        for name, (opt, nrel) in VARIANTS(what, data).items():
-            fd = fd0
+        fd0, arms = fd, VARIANTS(what, data)
+        if not arms:
+            return f"{p.name}: no variant for {data}"
+
+        def make(name, opt, nrel):
+            f = fd0
             if name in SPREAD_OFF:                                          # E5: a plant field of the same worlds without spread relations
                 from caf.fields import plant, tep
                 plant.Plant.spread = tep.Tep.spread = False
                 try:
-                    fd = B.field(tr)
+                    f = B.field(tr)
                 finally:
                     plant.Plant.spread = tep.Tep.spread = True
-            fd.nrel = nrel                                                  # only fit() reads it; the models keep their relations
-            fd.joint_rows = JOINT_ROWS.get(name, "patient")                 # likewise (ICU only; other fields do not read it)
+            f.nrel = nrel                                                   # only fit() reads it; the models keep their relations
+            f.joint_rows = JOINT_ROWS.get(name, "patient")                  # likewise (ICU only; other fields do not read it)
             uses = ("one", "all") if (what, name) == ("e5", "V3") else ("all",)     # E5: V3's rule "one" is the agreement's arm
-            M[name] = bench.VouchMethod(fd, tr, opt, split=icu, uses=uses)
-            fd.nrel, fd.joint_rows = 1, "patient"
-        if not M:
-            return f"{p.name}: no variant for {data}"
-    r = bench.run(B, k, M)
+            m = bench.VouchMethod(f, tr, opt, split=icu, uses=uses)
+            f.nrel, f.joint_rows = 1, "patient"
+            return m
+
+        if what == "e5":                                                    # one arm at a time: in memory the bench and one arm only (11 arms
+            r = None                                                        # at once held 14 GB on TEP); the cases come from fixed seeds, so
+            for name, (opt, nrel) in arms.items():                          # every arm's run makes the same cases, which merge() checks
+                x = bench.run(B, k, {name: make(name, opt, nrel)})
+                r = x if r is None else merge(r, x)
+        else:
+            r = bench.run(B, k, {name: make(name, opt, nrel) for name, (opt, nrel) in arms.items()})
+    if what == "classic":
+        r = bench.run(B, k, M)
     p.write_bytes(pickle.dumps(r))
     return f"{p.name}: {len(r['meta'])} cases, {len(np.unique(r['world']))} unseen worlds, {time.time() - t0:.0f} s"
 
