@@ -54,6 +54,9 @@ class Options:
     context: int = 0                                                        # R4-B: number of context categories with their own scale (round 4: 5)
     # Round 5 (2026-12-29, plan 5.14). () keeps VOUCH-1 to VOUCH-3 exactly.
     branch: tuple = ()                                                      # R5C: kinds that add their evidence apart; the larger of the two sums counts
+    # E5 (2026-12-30, plan 10): a part removed. False keeps VOUCH-1 to VOUCH-3 exactly.
+    insample: bool = False                                                  # scales, gate, part scales and tails from each world's errors under the
+                                                                            #   fit that saw it (normal running), not the fit without it; the limit stays
 
     def __post_init__(self):
         if self.context and self.shape != "window":
@@ -417,7 +420,7 @@ class Vouch:
     def _fit(self, W):
         fd, model, E = self.fd, self.fd.fit(W), []
         for w in W:                                                         # errors of w under the fit without w
-            if not fd.refit:
+            if not fd.refit or self.opt.insample:                           # E5: under the fit that saw w
                 E.append(fd.errors(model, fd.data[w]))
                 continue
             key = frozenset(x for x in W if x != w)

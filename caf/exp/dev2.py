@@ -40,6 +40,8 @@ def VARIANTS(name, data):
         cp = v2.kinds + ("copy",)                                           # again (must equal sweep s1), and the combination (rule 3 only)
         return {"V2 check": (v2, 1), "R4A copy": (R(v2, kinds=cp), 1), "R4B context": (R(v2, context=5), 1),
                 "R4A+R4B": (R(v2, kinds=cp, context=5), 1)}
+    if name == "e5":                                                        # E5 (plan 10): VOUCH-3 and VOUCH-3 with one part removed
+        return E5(f)
     if name == "r5":                                                        # round 5 (plan 5.14): each change on VOUCH-3, VOUCH-3 itself again
         v3 = recipe.V3[f][0]                                                # (must repeat r4a's "R4A copy"), and the ICU's combination
         out = {"V3 check": (v3, 1), "R5C copy branch": (R(v3, branch=("copy",)), 1)}
@@ -65,6 +67,28 @@ def VARIANTS(name, data):
     return sets[name]
 
 
+def E5(f):
+    """E5 (plan 10, written down on 2026-12-30 before any code or run): {arm: (Options, 1)}, VOUCH-3 ("V3") first, then one part removed
+    per arm, only the parts that exist in field f. The copy check's arm is round 4's (r4a) and the agreement's is V3's own rule "one"."""
+    v3, R = recipe.V3[f][0], replace
+    k = v3.kinds
+    without = lambda *x: tuple(a for a in k if a not in x)                  # noqa: E731
+    inside = ("floor", "shape") if f == "plant" else ("inside",)
+    out = {"V3": v3, "no gate": R(v3, gate=False), "no inside checks": R(v3, kinds=without(*inside)),
+           "no between relations": R(v3, kinds=without("timing" if f == "icu" else "between")),
+           "no pooled scales": R(v3, shape="world"), "no evidence sum": R(v3, combine="max")}
+    if f != "icu":                                                          # the ICU has no refit, one window and no wait
+        out |= {"no scale by worlds": R(v3, insample=True), "no longer windows": R(v3, windows=(1,)), "no waiting": R(v3, wait=0)}
+    if "joint" in k:
+        out["no joint relation"] = R(v3, kinds=without("joint"))
+    if f == "plant":
+        out |= {"no boundary rule": R(v3, boundary=False), "no spread relations": v3}       # the field without spread: SPREAD_OFF
+    if v3.smax > 1:
+        out |= {"no pairs": R(v3, smax=1), "no recheck": R(v3, recheck=False)}
+    return {n: (o, 1) for n, o in out.items()}
+
+
+SPREAD_OFF = {"no spread relations"}                                        # E5: these arms get a plant field without spread relations
 JOINT_ROWS = {"R5J joint windows": "window", "R5J+R5C": "window"}           # R5J: the ICU field fits its joint relation on windows
 _B = {}
 
@@ -107,7 +131,7 @@ def job(a):
     p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), get(data, part, copy=what in ("r4a", "r5"))
+    t0, B = time.time(), get(data, part, copy=what in ("r4a", "r5", "e5"))
     tr, _ = B.worlds(k)
     fd = B.field(tr)
     icu = FIELD[data] == "icu"
@@ -116,11 +140,20 @@ def job(a):
         g = [list(tr[i::5]) for i in range(5)] if icu else None
         M = {m.name: bench.Method(m, fd, tr, g, wait=0 if icu else 2) for m in CLASSIC}
     else:
-        M = {}
+        M, fd0 = {}, fd
         for name, (opt, nrel) in VARIANTS(what, data).items():
+            fd = fd0
+            if name in SPREAD_OFF:                                          # E5: a plant field of the same worlds without spread relations
+                from caf.fields import plant, tep
+                plant.Plant.spread = tep.Tep.spread = False
+                try:
+                    fd = B.field(tr)
+                finally:
+                    plant.Plant.spread = tep.Tep.spread = True
             fd.nrel = nrel                                                  # only fit() reads it; the models keep their relations
             fd.joint_rows = JOINT_ROWS.get(name, "patient")                 # likewise (ICU only; other fields do not read it)
-            M[name] = bench.VouchMethod(fd, tr, opt, split=icu, uses=("all",))
+            uses = ("one", "all") if (what, name) == ("e5", "V3") else ("all",)     # E5: V3's rule "one" is the agreement's arm
+            M[name] = bench.VouchMethod(fd, tr, opt, split=icu, uses=uses)
             fd.nrel, fd.joint_rows = 1, "patient"
         if not M:
             return f"{p.name}: no variant for {data}"

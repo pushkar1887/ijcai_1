@@ -18,6 +18,7 @@ KINDS = ("between", "floor", "rise", "shape", "jump", "joint")
 class Tep:
     """Raw development runs plus everything needed to turn (corrupted) samples into batches."""
     copy = False                                                            # R4-A (plan 5.13): set by field() when its kinds hold "copy"
+    spread = True                                                           # E5 (plan 10): False = the between kind's level relations only
 
     def __init__(self):
         self.Z, self.f, self.r, self.live = s.load()
@@ -55,8 +56,9 @@ class Tep:
         self.copy = "copy" in kinds                                         # before any batch: every batch from now on carries own["copy"]
         data = {w: self.batch(np.flatnonzero((self.f == w) & np.isin(self.r, runs))) for w in sorted(set(worlds) | set(always))}
         copy = {w: [c, c] for w, c in ((w, self._copies(d)) for w, d in data.items())}
-        target = [np.arange(J)[:, None]] * 2
-        cols = [np.stack([np.arange(J), V + np.arange(J)], 1)] * 2
+        n = 2 if self.spread else 1                                         # relation groups: 0 level, 1 spread
+        target = [np.arange(J)[:, None]] * n
+        cols = [np.stack([np.arange(J), V + np.arange(J)], 1)] * n
         may = np.ones(J, bool)
         may[EDGE] = False
         floor = {"floor": 0.05, "rise": 0.05, "shape": 0.05, "jump": 0.05} | ({"copy": 0.05} if self.copy else {})

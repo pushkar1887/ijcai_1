@@ -119,6 +119,7 @@ def _sync(Y, st, H, t):
 
 class Plant:
     copy = False                                                            # R4-A: set by field() when its kinds hold "copy"
+    spread = True                                                           # E5 (plan 10): False = the between kind's level relations only
 
     def __init__(self, Z, world, ok, H, J, normal, edge=(), always=(0,)):
         """ok (N, T-1): windows that may be used, from the second on. normal: mask of runs that set the usual noise. edge: boundary sensors."""
@@ -164,9 +165,10 @@ class Plant:
             with np.errstate(all="ignore"):
                 c = np.abs(np.nan_to_num(np.corrcoef(d["A"][0][d["ok"]][:, :V].T))) > 0.999
             copy[w] = [np.tile(c[:J], (1, 2))] * 2
-        cols = [np.stack([np.arange(J), V + np.arange(J)], 1)] * 2
+        n = 2 if self.spread else 1                                         # relation groups: 0 level, 1 spread
+        cols = [np.stack([np.arange(J), V + np.arange(J)], 1)] * n
         floor = {"floor": 0.05, "rise": 0.05, "shape": 0.05} | ({"copy": 0.05} if self.copy else {})
-        fd = Linear(data, J, [np.arange(J)[:, None]] * 2, cols, self.always, npart, kinds, {"between": self.may},
+        fd = Linear(data, J, [np.arange(J)[:, None]] * n, cols, self.always, npart, kinds, {"between": self.may},
                     floor, copy, flat_kinds=tuple(k for k in ("floor", "shape") if k in kinds))
         fd.act = (1, np.arange(J))                                          # R4-B: the hourly log spread of every sensor that can be blamed
         return fd
