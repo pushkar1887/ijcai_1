@@ -2018,9 +2018,39 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 
 **Next:** stop for review with Pushkar.
 
-### E5. Which parts matter?
+### E5. Which parts matter? (written down on 2026-12-30, before any code or run; Pushkar's go)
 
-Remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, inside checks, between relations, joint relation, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
+> **In plain words.** VOUCH-3 has many parts. E5 takes them out one at a time on the seven development sets and measures what each adds, on the same faults. A part that adds nothing is named in the paper as adding nothing on these sets. VOUCH-3 itself does not change in E5 (Appendix B, 2026-12-29): dropping a part would make a new method, which needs Pushkar's go after E5.
+
+*The card as first sketched (2026-12-20):* remove one part at a time, on development data only: scale by worlds (use normal running instead), gate, inside checks, between relations, joint relation, boundary rule, longer windows, waiting, pairs. Also fewer sensors (2 of 5, 3 of 5, ...), and the warm-up per recording for wearables. A part that does not help is removed from the paper and named.
+
+- **Method:** VOUCH-3 ("V3": `recipe.V3`, the copy numbers on, as round 5's "V3 check") and VOUCH-3 with one part removed, all arms of a fold in one run on the same cases (`caf/exp/dev2.py <set> e5`, round 5's folds and benches). Development data only: DSADS, REALDISP, PAMAP2, TEP, multi-mode TEP, CinC, VTaC.
+- **Measure:** E1's: net right at equal measured false blame = the set's promise (DSADS, PAMAP2, TEP, CinC 0.125; REALDISP, multi-mode TEP, VTaC 0.10), one broken sensor, large faults, stuck left out, VOUCH's rule "all" (ICU: its split fit). **Δ(part, set) = V3 minus V3 without the part.** For pairs and recheck, whose job is two broken sensors, the measure is the same on the cases with two broken sensors, counting only cases where both and only both are named (the one-sensor Δ is shown beside it). Paired 95% interval, 10,000 resamples of test worlds (seed 0); a part's mean over the sets where it exists, each set the same weight (resampling the worlds of every set at once).
+- **Parts, and how each is removed:**
+
+| Part | Removed by | Wearables | Plant | ICU |
+|---|---|---|---|---|
+| Scale by worlds (§5.2) | scales, gate, part scales and healthy tails from each training world's errors under the fit that saw it (normal running), not the fit without it (`Options.insample`, new; off = VOUCH-3 exactly) | yes | yes | – (no refit: each patient is its own reference) |
+| Gate (§5.3) | `gate=False` | yes | yes | yes |
+| Inside checks | wearables, ICU: kind `inside`; plant: `floor` and `shape` | yes | yes | yes |
+| Between relations | wearables, plant: kind `between`; ICU: `timing` | yes | yes | yes |
+| Joint relation | kind `joint` | yes | – | yes |
+| Copy check (VOUCH-3's part) | kind `copy`, which gives VOUCH-2: round 4's arms "V2 check" and "R4A copy" of the same run (`data/proc/dev2/<set>_r4a_*`, the same cases), no new run | yes | yes | yes |
+| Boundary rule | `boundary=False` | – (no boundary sensors) | yes | – |
+| Longer windows | `windows=(1,)` | yes | yes | – (one window) |
+| Waiting | `wait=0` | yes | yes | – (no wait) |
+| Pairs | `smax=1` | yes | – (single sensors only) | yes |
+| Recheck | `recheck=False` | yes | – | yes |
+| Pooled scales (VOUCH-2's I2) | `shape="world"` | yes | yes | yes |
+| Evidence sum (VOUCH-2's I3) | `combine="max"` | yes | yes | yes |
+| Agreement of the left-out fits | the rule "one" (one fit on all K worlds) of V3's own run | yes | yes | – (split) |
+
+- **Fewer sensors (DSADS, described only):** V3 on every subset of 2, 3 and 4 of the 5 IMUs (10, 10 and 5 subsets), each a bench of its own with E1's case rules and seed (`caf/exp/e5.py`); its cases differ from the five-IMU bench's, so it is not paired. Shown: net right at equal measured false blame per number of IMUs (mean, smallest and largest over the subsets), next to V3 with all five.
+- **Not done, and why:** the warm-up per recording is not a part of VOUCH-3 but a new one, so by the chat-first rule it needs its own design talk before any code; named as not done. The clear gate is inside "gate"; the contrast score was dropped in E0.
+- **Line (the card's own; §9.5's level 1 applied to a part):** a part **helps** if its mean Δ over the sets where it exists is above 0, however small; **no effect** if it is 0; **hurts** if below 0. Shown, not judged: Δ per set and per field, the intervals, each arm's measured false blame at the promised limit, and the one-sensor Δ of pairs and recheck.
+- **Repeat check:** V3 must give back round 5's "V3 check" outcomes on every fold (code, null, delay, false; meta and fault kinds equal); on wearables run on GitHub a difference is counted and shown, not a stop (the CPU kernel, §5.13).
+- **Where:** multi-mode TEP, DSADS and REALDISP on GitHub (`dev2.yml`, what = `e5`); TEP (Dataverse blocks GitHub, one fold at a time), PAMAP2, CinC, VTaC and the fewer-sensors runs here. Scored by `caf/exp/e5_test.py` → `caf/results/e5/e5.txt`. One run; no second run because a number looks bad.
+- **Forecast (Claude, written before the run):** the relations carry the most: removing the between relations costs most on the plants (+0.15 or more), removing the inside checks most in the ICU; on wearables the joint relation covers much of what the between relations see, so each alone costs less (+0.02 to +0.10). Scale by worlds helps clearly on the plants (§15 had +0.141 on TEP) and less on wearables. Pooled scales and the evidence sum help on most sets, as in round 2; the copy check by about +0.01 to +0.02, as in round 4. The gate, waiting and longer windows help a little (0 to +0.05). The agreement rule helps on the plants, little on wearables (E4). Pairs and recheck help on two broken sensors and cost a little on one. The boundary rule may not help: at equal false blame its safety for shared outside changes can cost more right names than it saves. Fewer IMUs lower net right steadily; with two, naming rests on the inside checks.
 
 ### E6. How small, how fast, and two at once?
 
@@ -2461,6 +2491,7 @@ D:\ijcai\
 | 2026-12-30 | E4 | `e4.py <dsads, realdisp> k` on GitHub (52702309572, 52702315479); `e4.py <pamap2, tep, cinc, vtac, plant> k`, `e4.py dsads act` here; `e4_test.py` | f1e663c (written before), 6ef789c | the seven development sets | **Pass, 19 of 19**; repeat of round 5 69 of 69 folds; new mode 0.011, new activities 0.015 at the promise |
 | 2026-12-30 | E4L: written down | none | afbdcfb (tag e4l on the code, 0468518) | none | E4's (a) and (c) on the locked sets, pass line and forecast before any of them is read for it (§10, E4L) |
 | 2026-12-30 | E4L | `e4.py <vitaldb, hydraulic, luo> k` here; `e4_test.py --locked` | afbdcfb (written before), 0468518 (tag e4l) | Luo 2020, hydraulic rig, VitalDB (locked, sixth use) | **Pass, 11 of 11**; repeat of E1R-3 17 of 17 folds |
+| 2026-12-30 | E5: written down | none | this commit | none | E5's parts, measure, line and forecast before any code or run (§10, E5) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2541,6 +2572,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-30 | E4 passes, 19 of 19 (set, K) pairs within the promise; a new mode or new activities stay within it at the promise and break it at α = 0.20 (§10, E4) | result (§10, E4) |
 | 2026-12-30 | E4L: E4's (a) and (c) once on the locked round-2 sets (sixth use), as written in §10; nothing analysed beyond the pass line | Pushkar ("Yes, run it", to the narrow E4 on the locked sets) |
 | 2026-12-30 | E4L passes, 11 of 11 (set, K) pairs within the promise on the locked round-2 sets (§10, E4L) | result (§10, E4L) |
+| 2026-12-30 | E5 on the seven development sets as written in §10 (one part of VOUCH-3 removed at a time; fewer IMUs on DSADS), in parallel here and on GitHub; the warm-up left for a design talk | Pushkar ("start e5 , do in parallel") |
 
 ## Appendix C. Sources
 
