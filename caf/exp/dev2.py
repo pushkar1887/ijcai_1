@@ -126,6 +126,19 @@ def jobs(data, what):
     return [(data, what, p, k) for _, _, p, k in e1.jobs(data, what)]
 
 
+class Cases:
+    """A bench's fold k with its clean runs and cases made once, for bench.run (which reads clean(), horizon and cases() only)."""
+
+    def __init__(self, B, k):
+        self.horizon, self.cb, self.c = B.horizon, B.clean(k), list(B.cases(k))
+
+    def clean(self, k):
+        return self.cb
+
+    def cases(self, k):
+        return iter(self.c)
+
+
 def merge(r, x):
     """Outcomes of one more arm on the same cases (E5): the cases and the clean runs must be the same, then its keys join r's."""
     if not (np.array_equal(r["world"], x["world"]) and np.array_equal(r["meta"], x["meta"]) and list(r["fam"]) == list(x["fam"])):
@@ -169,10 +182,10 @@ def job(a):
             f.nrel, f.joint_rows = 1, "patient"
             return m
 
-        if what == "e5":                                                    # one arm at a time: in memory the bench and one arm only (11 arms
-            r = None                                                        # at once held 14 GB on TEP); the cases come from fixed seeds, so
-            for name, (opt, nrel) in arms.items():                          # every arm's run makes the same cases, which merge() checks
-                x = bench.run(B, k, {name: make(name, opt, nrel)})
+        if what == "e5":                                                    # one arm at a time: in memory the bench, the fold's cases (made
+            C, r = Cases(B, k), None                                        # once) and one arm only; 11 arms at once held 14 GB on TEP and
+            for name, (opt, nrel) in arms.items():                          # paged. merge() checks that every arm saw the same cases
+                x = bench.run(C, k, {name: make(name, opt, nrel)})
                 r = x if r is None else merge(r, x)
         else:
             r = bench.run(B, k, {name: make(name, opt, nrel) for name, (opt, nrel) in arms.items()})
