@@ -29,10 +29,11 @@ PPG_PAR = {"ppg_displacement": (10.0, -32.34, 6.03, 0.88, 0.04), "ppg_forearm": 
            "ppg_hand": (1 / 0.18, -25.45, 4.13, 1.40, 0.45), "ppg_contact": (1 / 0.17, -18.12, 4.10, 2.01, 1.24)}
 
 
-def draw(name, g, size, a, b, n, fs=1.0, win=None, ramp=None, min_lag=None):
+def draw(name, g, size, a, b, n, fs=1.0, win=None, ramp=None, min_lag=None, at=None):
     """One fault on samples [a, b) of a stream of n samples. size: 'large' (medium and large in the plan) or 'small'.
     win: samples per decision window (one spike each); ramp: samples until a drift is complete; min_lag: smallest replay lag in samples.
-    Returns None if the fault cannot be placed."""
+    at: E6 (plan 10) only, the size itself (bias and drift |d| in SD, noise k), set after the usual draw so that the random stream is
+    the same as without it. Returns None if the fault cannot be placed."""
     big = size == "large"
     p = dict(name=name, a=int(a), b=int(b), size=size, seed=int(g.integers(2 ** 31)), fs=float(fs))
     sign = float(g.choice([-1.0, 1.0]))
@@ -63,6 +64,13 @@ def draw(name, g, size, a, b, n, fs=1.0, win=None, ramp=None, min_lag=None):
         p.update(snr=float(g.choice([0.0, 6.0]) if big else 12.0), pos=float(g.random()))
     elif name == "stuck" and a < 1:
         return None
+    if at is not None:                                                      # E6: the grid value instead of the drawn size
+        if name in ("bias", "drift"):
+            p["d"] = sign * float(at)
+        elif name == "noise":
+            p["k"] = float(at)
+        else:
+            raise ValueError(f"no size grid for {name}")
     return p
 
 
@@ -79,16 +87,17 @@ def apply(x, f, mu=0.0, sd=1.0, bank=None):
     return y
 
 
-def held(x, per, phase, name, g, size, a, b, win, ramp, min_lag):
+def held(x, per, phase, name, g, size, a, b, win, ramp, min_lag, at=None):
     """A fault on a sensor that updates every `per`-th sample (first update at `phase`) and holds its value in between: the fault is added to the
     sensor's own readings, then they are held as before. Times in samples of x. Returns (broken copy of x, fault in readings) or (None, None).
     Adding the fault at every sample instead would break the hold, which no real analyser does and which any detector of noise would notice."""
     if per == 1:
-        f = draw(name, g, size, a, b, len(x), win=win, ramp=ramp, min_lag=min_lag)
+        f = draw(name, g, size, a, b, len(x), win=win, ramp=ramp, min_lag=min_lag, at=at)
         return (None, None) if f is None else (apply(x, f), f)
     u = x[phase::per]
     up = lambda t: -((phase - t) // per)                                    # noqa: E731  first reading at or after sample t
-    f = draw(name, g, size, up(a), min(up(b), len(u)), len(u), win=max(1, win // per), ramp=max(1, ramp // per), min_lag=max(1, min_lag // per))
+    f = draw(name, g, size, up(a), min(up(b), len(u)), len(u), win=max(1, win // per), ramp=max(1, ramp // per), min_lag=max(1, min_lag // per),
+             at=at)
     if f is None:
         return None, None
     y = np.array(x, float)
