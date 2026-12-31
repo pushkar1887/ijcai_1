@@ -1,0 +1,41 @@
+E7L test (plan 10, written down on 2026-12-31 before the run): E7 on the locked round-2 sets Luo 2020, the hydraulic rig and VitalDB, ninth use; VOUCH-3 against the count rule B2; every number over all of a set's changes
+
+== changes found (labels and raw numbers only; a sensor moves past the q quantile of comparable moments, q = 1 - 0.05/M) ==
+  Luo 2020: 190 changes; sensors moved 0: 5, 1: 77, 2: 97, 3 or more: 11; one-sensor changes 77 in 22 of 30 worlds -> counts
+  hydraulic rig: 108 changes; sensors moved 0: 108, 1: 0, 2: 0, 3 or more: 0; one-sensor changes 0 in 0 of 36 worlds -> does not count
+  VitalDB: 120 changes; sensors moved 0: 102, 1: 14, 2: 3, 3 or more: 1; one-sensor changes 14 in 14 of 101 worlds (at least two channels present) -> counts
+
+== repeat check: E7L's false blame on the healthy runs against E1R-2 (V3) and E1R's classic run (B2), fold by fold ==
+  Luo 2020: V3 equal on 10 of 10 folds, B2 equal on 10 of 10
+  hydraulic rig: V3 equal on 6 of 6 folds, B2 equal on 6 of 6
+  VitalDB: V3 equal on 1 of 1 folds, B2 equal on 1 of 1
+
+== (1) blamed at one-sensor changes, at equal measured false blame = the promise; B2 minus V3 [95%] ==
+  Luo 2020 (0.1): V3 0.064, B2 0.070  B2 minus V3 +0.007 [+0.000, +0.071]; the moved sensor itself named: V3 0.000, B2 0.000
+  hydraulic rig (0.1): V3 nan, B2 nan; the moved sensor itself named: V3 nan, B2 nan  (does not count)
+  VitalDB (0.1): V3 0.481, B2 0.071  B2 minus V3 -0.410 [-0.667, -0.140]; the moved sensor itself named: V3 0.481, B2 0.071
+
+== (2) net right on E1R's menu (one broken, medium and large, no stuck), at equal measured false blame = the promise; V3 minus B2 [95%] ==
+  Luo 2020 (0.1): V3 0.714, B2 0.367  V3 minus B2 +0.347 [+0.112, +0.420]
+  hydraulic rig (0.1): V3 0.795, B2 0.016  (does not count)
+  VitalDB (0.1): V3 0.509, B2 0.084  V3 minus B2 +0.425 [+0.311, +0.505]
+
+== fields that count (each field is one set) ==
+  wearables: Delta1 +0.007 [+0.000, +0.071], Delta2 +0.347 [+0.112, +0.420]
+  icu: Delta1 -0.410 [-0.667, -0.140], Delta2 +0.425 [+0.311, +0.505]
+
+== shown, not judged ==
+  Luo 2020:
+    changes that move two or more sensors (108), blamed at equal measured false blame: V3 0.057, B2 0.082
+    at the promised limit 0.1: false blame V3 0.070, B2 0.086; blamed at one-sensor changes V3 0.064, B2 0.064; net right V3 0.473, B2 0.333
+    pi 0.210 (worlds with a one-sensor change: 22 of 30); T3's ceiling min(1, alpha/pi) 0.477; shares blamed V3 0.064, B2 0.070
+  hydraulic rig:
+    changes that move two or more sensors (0), blamed at equal measured false blame: V3 nan, B2 nan
+    at the promised limit 0.1: false blame V3 0.028, B2 0.056; blamed at one-sensor changes V3 nan, B2 nan; net right V3 0.773, B2 0.016
+    pi 0.000 (worlds with a one-sensor change: 0 of 36); T3's ceiling min(1, alpha/pi) 1.000; shares blamed V3 nan, B2 nan
+  VitalDB:
+    changes that move two or more sensors (4), blamed at equal measured false blame: V3 0.500, B2 0.000
+    at the promised limit 0.1: false blame V3 0.089, B2 0.099; blamed at one-sensor changes V3 0.429, B2 0.071; net right V3 0.496, B2 0.073
+    pi 0.134 (worlds with a one-sensor change: 14 of 101); T3's ceiling min(1, alpha/pi) 0.748; shares blamed V3 0.481, B2 0.071
+
+E7L: no pass, Delta1 -0.201 [-0.323, -0.060] and Delta2 +0.386 [+0.247, +0.442] over the 2 fields that count (wearables, icu); sets that count: Luo 2020, VitalDB

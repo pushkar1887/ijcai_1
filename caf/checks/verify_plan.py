@@ -1084,6 +1084,82 @@ has("E7 flag numbers, near-tie", f"Δ1 = {m7[2]} [{m7[3]}, {m7[4]}]: DSADS ties 
 has("E7 flag numbers, ceiling", f"π = {h7['multi-mode TEP'][12]} and {h7['VTaC'][12]} give a ceiling of {h7['multi-mode TEP'][15]} and {h7['VTaC'][15]}")
 has("E7 flag numbers, two moved", f"{h7['VTaC'][3]} against {h7['VTaC'][4]} of VTaC's {h7['VTaC'][2]} true alarms that move two channels")
 
+
+# ---- E7L's result (plan 10), from caf/results/e7/e7l.txt; every check inside the E7L card unless it names another section
+e7lt = (R / "e7" / "e7l.txt").read_text(encoding="utf-8")
+E7LN = r"(Luo 2020|hydraulic rig|VitalDB)"
+e7ls = plan[plan.index("### E7L. "):plan.index("### E8. Do trust weights")]
+hl = lambda name, want: check(name, want in e7ls, want)                     # noqa: E731
+hln = lambda name, want: check(name, want in e7ls.replace("**", ""), want)  # noqa: E731
+fm7 = lambda x: "–" if x == "nan" else x                                    # noqa: E731
+m7l = re.search(r"^E7L: (PASS|no pass), Delta1 " + IV5 + r" and Delta2 " + IV5 + r" over the (\d) fields that count \(([^)]*)\); sets that count: (.*)$", e7lt, re.M)
+check("E7L judged in the result file", bool(m7l))
+hl("E7L pass line in the card", f"**Pass line met? {'Yes: PASS, both numbers' if m7l[1] == 'PASS' else 'No: no pass'}.**")
+c7l = {x[1]: x for x in re.finditer(rf"^  {E7LN}: (\d+) changes; sensors moved 0: (\d+), 1: (\d+), 2: (\d+), 3 or more: (\d+); one-sensor changes (\d+) in "
+                                    rf"(\d+) of (\d+) worlds(?: \(at least two channels present\))? -> (counts|does not count)$", e7lt, re.M)}
+check("E7L changes parsed", len(c7l) == 3, str(list(c7l)))
+for d, x in c7l.items():
+    hl(f"E7L changes row, {d}", f"| {d} | {x[2]} | {x[3]} | {x[4]} | {x[5]} | {x[6]} | {x[7]} ({x[8]} of {x[9]}) | {'yes' if x[10] == 'counts' else 'no'} |")
+r7l = re.findall(rf"^  {E7LN}: V3 equal on (\d+) of (\d+) folds, B2 equal on (\d+) of (\d+)$", e7lt, re.M)
+check("E7L repeat parsed", len(r7l) == 3, str(r7l))
+nv7l, na7l, nb7l = (sum(int(x[i]) for x in r7l) for i in (1, 2, 3))
+hl("E7L repeat count", f"equal E1R-2's on {nv7l} of {na7l} folds, and B2's equal E1R's \"B2 count rule\" on {nb7l} of {na7l}")
+s1l = e7lt[e7lt.index("== (1)"):e7lt.index("== (2)")]
+s2l = e7lt[e7lt.index("== (2)"):e7lt.index("== fields")]
+o7l = {x[1]: x for x in re.finditer(rf"^  {E7LN} \((\S+)\): V3 (\S+), B2 (\S+)(?:  B2 minus V3 {IV5})?; the moved sensor itself named: V3 (\S+), B2 (\S+)"
+                                    r"(  \(does not count\))?$", s1l, re.M)}
+t7l = {x[1]: x for x in re.finditer(rf"^  {E7LN} \((\S+)\): V3 (\S+), B2 ([0-9.]+)(?:  V3 minus B2 {IV5})?(  \(does not count\))?$", s2l, re.M)}
+check("E7L numbers (1) and (2) parsed", len(o7l) == len(t7l) == 3, f"{len(o7l)} {len(t7l)}")
+for d in o7l:
+    a, b = o7l[d], t7l[d]
+    if c7l[d][10] == "counts":
+        hl(f"E7L level-1 row, {d}", f"| {d} (0.10) | {c7l[d][7]} | {a[3]} | {a[4]} | {a[5]} [{a[6]}, {a[7]}] | {b[3]} | {b[4]} | {b[5]} [{b[6]}, {b[7]}] |")
+    else:
+        hl(f"E7L row that does not count, {d}", f"| {d} (0.10), does not count | {c7l[d][7]} | {fm7(a[3])} | {fm7(a[4])} | – | {b[3]} | {b[4]} | – |")
+wd7l = {"1": "one field", "2": "two fields", "3": "three fields"}[m7l[8]]
+hln("E7L mean row", f"| Mean over the {wd7l} | {sum(int(x[7]) for x in c7l.values() if x[10] == 'counts')} | | | {m7l[2]} [{m7l[3]}, {m7l[4]}] | | | "
+    f"{m7l[5]} [{m7l[6]}, {m7l[7]}] |")
+h7l = {x[1]: x for x in re.finditer(rf"^  {E7LN}:\n    changes that move two or more sensors \((\d+)\), blamed at equal measured false blame: V3 (\S+), B2 (\S+)\n"
+                                    r"    at the promised limit (\S+): false blame V3 (\S+), B2 (\S+); blamed at one-sensor changes V3 (\S+), B2 (\S+); net right "
+                                    r"V3 (\S+), B2 (\S+)\n    pi (\S+) \(worlds with a one-sensor change: (\d+) of (\d+)\); T3's ceiling min\(1, alpha/pi\) (\S+); "
+                                    r"shares blamed V3 (\S+), B2 (\S+)$", e7lt, re.M)}
+check("E7L shown parsed", len(h7l) == 3, str(list(h7l)))
+for d, x in h7l.items():
+    nm_ = "–" if o7l[d][8] == "nan" else f"{o7l[d][8]} / {o7l[d][9]}"
+    tw_ = "–" if x[3] == "nan" else f"{x[3]} / {x[4]}"
+    bl_ = "–" if x[8] == "nan" else f"{x[8]} / {x[9]}"
+    hl(f"E7L shown row, {d}", f"| {d} | {nm_} | {tw_} ({x[2]}) | {x[6]} / {x[7]} | {bl_} | {x[10]} / {x[11]} | {x[12]} ({x[13]} of {x[14]}) | {x[15]} |")
+lo7, vi7, hv7, hlu7, hg7 = o7l["Luo 2020"], o7l["VitalDB"], h7l["VitalDB"], h7l["Luo 2020"], h7l["hydraulic rig"]
+hl("E7L pass paragraph", f"Number 2 passes: Δ2 = {m7l[5]} ≥ 0, VOUCH-3 names faults far better than the count rule on both sets that count (Luo "
+   f"{t7l['Luo 2020'][5]}, VitalDB {t7l['VitalDB'][5]}). Number 1 fails: Δ1 = {m7l[2]} < 0.")
+hl("E7L pass paragraph, sets", f"({lo7[3]} against {lo7[4]}, {lo7[5]} [{lo7[6]}, {lo7[7]}]); on VitalDB VOUCH-3 blames {vi7[3]} of the "
+   f"{c7l['VitalDB'][7]} rhythm onsets that move one channel and the count rule {vi7[4]} ({vi7[5]} [{vi7[6]}, {vi7[7]}], the interval wholly below 0)")
+hl("E7L flag numbers, VitalDB", f"VOUCH-3 blames {vi7[3]} of VitalDB's {c7l['VitalDB'][7]} one-channel rhythm onsets and the count rule {vi7[4]}, and every "
+   f"blame of VOUCH-3 there names the channel that moved ({vi7[8]})")
+check("E7L: every blame of VOUCH-3 on VitalDB names the moved channel", vi7[3] == vi7[8], f"{vi7[3]} {vi7[8]}")
+hl("E7L flag numbers, limit", f"At its promised limit it blames {hv7[8]} of them (B2 {hv7[9]}). On Luo the two tie and neither names the IMU that moved "
+   f"({lo7[8]} each). VitalDB's interval rests on {c7l['VitalDB'][7]} events in {c7l['VitalDB'][8]} cases.")
+hl("E7L flag numbers, B2 names little", f"B2 names {t7l['VitalDB'][4]} of E1R's faults on VitalDB at equal false blame ({hv7[11]} at its limit), VOUCH-3 "
+   f"{t7l['VitalDB'][3]} ({hv7[10]})")
+hl("E7L flag numbers, ICU two moved", f"VitalDB {hv7[3]} against {hv7[4]} on {hv7[2]} events")
+hl("E7L flag numbers, rig", f"All {c7l['hydraulic rig'][2]} steps stay below every sensor's threshold (blocks of 5 cycles, q = 0.9964), so the rig does not "
+   f"count and its π is {hg7[12]}")
+check("E7L: the rig moves no sensor at all", c7l["hydraulic rig"][2] == c7l["hydraulic rig"][3], str(c7l["hydraulic rig"].groups()[1:6]))
+hl("E7L flag numbers, ceiling", f"Luo's π = {hlu7[12]} ({hlu7[13]} of {hlu7[14]} people have a run with a one-IMU change) gives a ceiling of {hlu7[15]} at "
+   f"α = 0.10, where the development wearables had π at most 0.033 and a ceiling of 1; VitalDB's π = {hv7[12]} gives {hv7[15]}.")
+has("E7L in 0.3", f"| E7L (31 Dec, Pushkar's go) | **{'PASS, both numbers' if m7l[1] == 'PASS' else 'No pass'}** (level 1) on the locked sets (ninth use): "
+    f"number 2 passes, VOUCH-3 names faults far better than the count rule B2, Δ2 = {m7l[5]} [{m7l[6]}, {m7l[7]}]; number 1 fails, Δ1 = {m7l[2]} "
+    f"[{m7l[3]}, {m7l[4]}]: on Luo 2020 the two tie at real one-IMU changes ({lo7[3]} against {lo7[4]}), on VitalDB VOUCH-3 blames {vi7[3]} of the "
+    f"one-channel rhythm onsets against {vi7[4]}.")
+has("E7L in 0.3, pi", f"π {hlu7[12]} on Luo (T3's ceiling {hlu7[15]})")
+has("9.5 row E7L", f"| E7L (31 Dec) | the count rule B2 (E7 on the locked sets) | blamed: Luo {lo7[5]}, ICU {vi7[5]}, mean {m7l[2]}; net right: mean "
+    f"{m7l[5]} | no pass (number 1) | the same line |")
+has("17 E7L written down", "| 2026-12-31 | E7L: written down | none | cd6ca4b | none |")
+has("17 E7L result", f"| **No pass**: Δ1 {m7l[2]} (Luo {lo7[5]}, VitalDB {vi7[5]}), Δ2 {m7l[5]} against the count rule B2; the rig does not count; repeat "
+    f"of E1R-2 and E1R {nv7l} of {na7l} folds (B2 {nb7l} of {na7l}) |")
+has("E7L in Appendix B", f"| 2026-12-31 | E7L: no pass; number 2 passes ({m7l[5]}), number 1 fails ({m7l[2]}): on VitalDB VOUCH-3 blames {vi7[3]} of the "
+    f"real one-channel rhythm onsets against the count rule's {vi7[4]}, on Luo 2020 the two tie; the rig does not count.")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)

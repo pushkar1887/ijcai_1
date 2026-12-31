@@ -99,6 +99,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E6 (31 Dec, Pushkar's go) | **No pass, 1 of 3 sets** (level 1): on bias, drift and noise from 1 to 10σ (k = 0.5 to 3), VOUCH-3 minus the best of B1 to B4 at equal false blame is −0.059 [−0.086, −0.041] on DSADS (B4), −0.004 [−0.027, +0.021] on REALDISP (B4) and +0.023 [−0.054, +0.097] on multi-mode TEP (B3, every method below 0.08). The accelerometer is named from 1σ, DSADS's gyroscope and the plant's sensors at no size; two broken one after the other are named about as often as at once. [FLAG] On level faults B4 is as good as VOUCH-3 or better (§10, E6) |
 | E6L (31 Dec, Pushkar's go) | **No pass, 1 of 2 sets** (level 1) on the locked sets with a level to shift (eighth use): VOUCH-3 minus the best of B1 to B4 is +0.012 [−0.169, +0.145] on Luo 2020 (B4, a tie that passes as a number) and −0.158 [−0.182, −0.124] on the hydraulic rig (B4 0.969 against 0.811). V3 repeats E1R-3 on 16 of 16 folds. [FLAG] With E6: where bias, drift and noise are named at all, VOUCH-3 at best ties B4 (§10, E6L) |
 | E7 (31 Dec, Pushkar's go) | **PASS, both numbers** (level 1) on the development sets: at equal measured false blame VOUCH-3 blames no more real one-sensor changes than the count rule B2, Δ1 = +0.028 [−0.077, +0.096] (DSADS a tie at 0.095, multi-mode TEP 0.000 against 0.033, VTaC 0.105 against 0.156), and names faults far better, Δ2 = +0.379 [+0.308, +0.433]. π 0.153 and 0.163 in the ICU and on the plant (T3's ceiling 0.655 and 0.612); PAMAP2 and REALDISP have too few such changes to count. [FLAG] Number 1 is a near-tie, and the count rule hardly blames these changes either (§10, E7) |
+| E7L (31 Dec, Pushkar's go) | **No pass** (level 1) on the locked sets (ninth use): number 2 passes, VOUCH-3 names faults far better than the count rule B2, Δ2 = +0.386 [+0.247, +0.442]; number 1 fails, Δ1 = −0.201 [−0.323, −0.060]: on Luo 2020 the two tie at real one-IMU changes (0.064 against 0.070), on VitalDB VOUCH-3 blames 0.481 of the one-channel rhythm onsets against 0.071. The rig does not count (no valve step moves one sensor). π 0.210 on Luo (T3's ceiling 0.477). [FLAG] In the ICU VOUCH-3 takes real one-channel changes for faults far more often than the count rule (§10, E7L) |
 | Next | Review with Pushkar |
 
 ---
@@ -1226,6 +1227,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E6 (31 Dec) | best of B1 to B4 (bias, drift and noise over the published sizes) | DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 | no pass, 1 of 3 | the same line |
 | E6L (31 Dec) | best of B1 to B4 (E6 on the locked sets) | Luo +0.012, rig −0.158 | no pass, 1 of 2 | the same line |
 | E7 (31 Dec) | the count rule B2 (real one-sensor changes blamed; net right) | blamed: DSADS +0.000, plant +0.033, ICU +0.051, mean +0.028; net right: mean +0.379 | **PASS, both numbers** | the same line |
+| E7L (31 Dec) | the count rule B2 (E7 on the locked sets) | blamed: Luo +0.007, ICU −0.410, mean −0.201; net right: mean +0.386 | no pass (number 1) | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -2505,6 +2507,53 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - [FLAG] **The rig's blocks are not E7's.** Blocks of 5 cycles in place of 8, set from the labels' structure (valve levels of 10 cycles, §7.5) before any signal of the rig is read for E7L; with E7's blocks the rule has no comparable moments on the rig.
 - [FLAG] **Luo's changes are joins of trials recorded apart,** as DSADS's: each trial is its own recording (§7.5), and E7's rule is kept although it is likely to find too few of them; choosing shorter blocks for Luo would choose the rule on a locked set.
 
+**Run card E7L** (2026-12-31)
+
+- **Commits and commands:** written down at cd6ca4b, code at d1cc923 (tag `e7l`: `caf/exp/e7l.py`; in `caf/exp/e7.py` the block length and the labels as arguments and the fit as `methods_on_changes`, with E7's VTaC job repeated exactly and `e7.txt` unchanged; `e7_test.py --locked`; `caf/tests/test_e7l.py`; `.github/workflows/e7l.yml`), pushed before any locked set was opened for it. Before the tag, on made-up data only: the whole job ran on a made-up rig and a made-up fold of Luo people (the planted sensor found at every change), and the scorer's number (2) gave E1R-2's table from its files (0.795 / 0.016, 0.714 / 0.367, 0.509 / 0.084). Luo on GitHub (run 53014706668, one job per fold; the data from its source, checksum OK; the code tests passed in every job: 110, 2 skipped); here the rig (`e7l.py hydraulic --procs 3`) and VitalDB (`e7l.py vitaldb`); `e7_test.py --locked` → `caf/results/e7/e7l.txt`. Every fold is present (Luo 10, the rig 6, VitalDB 1); no fold ran twice. Only the healthy runs were scored; nothing else was computed on these sets.
+- **Repeat check:** V3's false-blame outcomes on the healthy runs and the worlds equal E1R-2's on 17 of 17 folds, and B2's equal E1R's "B2 count rule" on 17 of 17, Luo's on GitHub as well. The Luo jobs ran on four kinds of CPU (AMD EPYC 7763, 9V74 and 9V45; Intel Xeon Platinum 8573C; OpenBLAS kernels SkylakeX and Haswell).
+- **Time:** Luo 154 to 291 s per fold on GitHub (5 to 7 min per job with the download); here the rig 34 to 43 s per fold (three workers) and VitalDB 7 s. **Seeds:** none drawn in the runs (no fault is added); resamples 0. **Warnings (rule 20):** none in the 10 Luo logs or the rig's; VitalDB 231 × "All-NaN slice" (`icu.py`, a channel missing from an event, as in E1R-2) and 6 + 6 in B2's fit (`classic.py`, as in E7); none in the scorer.
+- **Deviations from the card:** none. The rig does not count, so it is not drawn in the resamples (as in E7, only the sets that count are).
+
+**Changes found** (labels and raw numbers alone, before either method):
+
+| Set | Changes | Sensors moved: 0 | 1 | 2 | 3 or more | One-sensor changes (worlds with one) | Counts |
+|---|---|---|---|---|---|---|---|
+| Luo 2020 | 190 | 5 | 77 | 97 | 11 | 77 (22 of 30) | yes |
+| hydraulic rig | 108 | 108 | 0 | 0 | 0 | 0 (0 of 36) | no |
+| VitalDB | 120 | 102 | 14 | 3 | 1 | 14 (14 of 101) | yes |
+
+**Level 1.** (1) The share of one-sensor changes blamed and (2) net right on E1R's menu, both at equal measured false blame = the promise; VOUCH-3 against the count rule B2 [95%]:
+
+| Set (promise) | One-sensor changes | (1) blamed: VOUCH-3 | B2 | B2 minus VOUCH-3 | (2) net right: VOUCH-3 | B2 | VOUCH-3 minus B2 |
+|---|---|---|---|---|---|---|---|
+| Luo 2020 (0.10) | 77 | 0.064 | 0.070 | +0.007 [+0.000, +0.071] | 0.714 | 0.367 | +0.347 [+0.112, +0.420] |
+| VitalDB (0.10) | 14 | 0.481 | 0.071 | −0.410 [−0.667, −0.140] | 0.509 | 0.084 | +0.425 [+0.311, +0.505] |
+| hydraulic rig (0.10), does not count | 0 | – | – | – | 0.795 | 0.016 | – |
+| **Mean over the two fields** | 91 | | | **−0.201 [−0.323, −0.060]** | | | **+0.386 [+0.247, +0.442]** |
+
+**Pass line met? No: no pass.** Number 2 passes: Δ2 = +0.386 ≥ 0, VOUCH-3 names faults far better than the count rule on both sets that count (Luo +0.347, VitalDB +0.425). Number 1 fails: Δ1 = −0.201 < 0. On Luo the two blame the real one-IMU changes about as often (0.064 against 0.070, +0.007 [+0.000, +0.071]); on VitalDB VOUCH-3 blames 0.481 of the 14 rhythm onsets that move one channel and the count rule 0.071 (−0.410 [−0.667, −0.140], the interval wholly below 0). Each field is one set; the rig does not count (no valve step moves one sensor).
+
+**Shown** (VOUCH-3 / B2): the share of one-sensor changes where the moved sensor itself is named; the share blamed of the changes that move two or more sensors; at each method's promised limit its false blame, the share of one-sensor changes blamed and net right; π, the share of healthy runs with a one-sensor change, and T3's ceiling min(1, α/π):
+
+| Set | Moved sensor named | Two or more moved, blamed (changes) | At the limit: false blame | blamed | net right | π (worlds with one) | Ceiling |
+|---|---|---|---|---|---|---|---|
+| Luo 2020 | 0.000 / 0.000 | 0.057 / 0.082 (108) | 0.070 / 0.086 | 0.064 / 0.064 | 0.473 / 0.333 | 0.210 (22 of 30) | 0.477 |
+| VitalDB | 0.481 / 0.071 | 0.500 / 0.000 (4) | 0.089 / 0.099 | 0.429 / 0.071 | 0.496 / 0.073 | 0.134 (14 of 101) | 0.748 |
+| hydraulic rig | – | – (0) | 0.028 / 0.056 | – | 0.773 / 0.016 | 0.000 (0 of 36) | 1.000 |
+
+**Forecast against result.** E7L passes, both numbers: wrong, number 1 fails. (2) known before the run and positive: right (Luo +0.347, VitalDB +0.425; the rig does not count). (1) Δ1 between −0.05 and +0.10: right on Luo (+0.007), wrong on VitalDB (−0.410), the mean −0.201. VOUCH-3 and B2 each blaming 0.00 to 0.20 of the one-sensor changes: right for B2 (0.070 and 0.071) and for VOUCH-3 on Luo (0.064), wrong for VOUCH-3 on VitalDB (0.481). Counts: Luo wrong (190 changes and 77 one-sensor, so it counts; the forecast came from the average length of a trial); the rig wrong (108 changes, and none moves any sensor, so it does not count); VitalDB right (102 of 120 move no channel, 14 one-sensor, it counts). π: Luo wrong (0.210, ceiling 0.477), the rig wrong (0.000), VitalDB right (0.134, ceiling 0.748).
+
+- [FLAG] **E7L fails on number 1, from VitalDB alone.** At equal measured false blame VOUCH-3 blames 0.481 of VitalDB's 14 one-channel rhythm onsets and the count rule 0.071, and every blame of VOUCH-3 there names the channel that moved (0.481): the count rule's mistake, made here by VOUCH-3. At its promised limit it blames 0.429 of them (B2 0.071). On Luo the two tie and neither names the IMU that moved (0.000 each). VitalDB's interval rests on 14 events in 14 cases.
+- [FLAG] **In the ICU the count rule blames little because it names little.** B2 names 0.084 of E1R's faults on VitalDB at equal false blame (0.073 at its limit), VOUCH-3 0.509 (0.496). What lets VOUCH-3 name these faults also lets it blame real changes that one channel shows; why is not tested here (it would need a split of these sets). In the ICU the two numbers pull apart, and level 1 asks for both.
+- [FLAG] **E7 and E7L together: VOUCH-3 blames real one-sensor changes no more than the count rule on the wearables and the plant, not in the ICU.** At equal false blame: DSADS 0.095 each and Luo 0.064 against 0.070; multi-mode TEP 0.000 against 0.033; VTaC 0.105 against 0.156 but VitalDB 0.481 against 0.071; and where two or more channels move VOUCH-3 blames far more in both ICU sets (VTaC 0.400 against 0.000 on 11 alarms, VitalDB 0.500 against 0.000 on 4 events). The paper reports the ICU as where VOUCH-3 takes real changes for faults more often than the count rule.
+- [FLAG] **On the rig no valve step moves any sensor by the card's rule.** All 108 steps stay below every sensor's threshold (blocks of 5 cycles, q = 0.9964), so the rig does not count and its π is 0.000. A likely reason, not tested: the comparable moments include the first valve level of most runs, which follows the change of cooler, accumulator or pump at the run's start (§7.5), so the threshold may carry that change's settling. E7's plant evidence stays multi-mode TEP's (development).
+- [FLAG] **T3's ceiling binds on the wearables too.** Luo's π = 0.210 (22 of 30 people have a run with a one-IMU change) gives a ceiling of 0.477 at α = 0.10, where the development wearables had π at most 0.033 and a ceiling of 1; VitalDB's π = 0.134 gives 0.748.
+- [FLAG] **Ninth use of these sets.** VOUCH-3 does not change after E7L, nothing is run again on these data, and E7 and E7L are reported side by side.
+
+**Errors found:** none in the run or the code. The changes to `caf/exp/e7.py` for E7L repeat E7 exactly (its VTaC job and `e7.txt`).
+
+**Next:** stop for review with Pushkar.
+
 ### E8. Do trust weights help the task?
 
 - **Do.** One frozen classifier per sensor (activities; alarm true or false), or one model on all sensors with repaired inputs (plant fault type). Faults start and **end** inside the run. One and two broken sensors.
@@ -2943,7 +2992,8 @@ D:\ijcai\
 | 2026-12-31 | E6L | `e6l.py <luo, hydraulic>` on GitHub (52974892803, 52974904613); `e6_test.py --locked` | c6f97f0 (written before), f3e7cb0 (tag e6l) | Luo 2020, hydraulic rig (locked, eighth use) | **No pass, 1 of 2**: Luo +0.012, the rig −0.158 against B4; repeat of E1R-3 16 of 16 folds |
 | 2026-12-31 | E7: written down | none | 382b396 | none | E7's sets, the rule that finds real one-sensor changes, methods, the two numbers, line, what is shown and forecast before any code or run (§10, E7) |
 | 2026-12-31 | E7 | `dev2.py`'s what = `e7` on GitHub (52997343960, 52997357132) for DSADS and REALDISP; `e7.py <vtac, pamap2, plant>` here; `e7_test.py` | 382b396 (written before), 5160d7e | PAMAP2, DSADS, REALDISP, multi-mode TEP, VTaC (development) | **PASS, both numbers**: Δ1 +0.028, Δ2 +0.379 against the count rule B2; repeat of round 5 55 of 59 folds (B2 59 of 59) |
-| 2026-12-31 | E7L: written down | none | this commit | none | E7 once on the three locked sets (Luo 2020, the hydraulic rig, VitalDB; ninth use): the changes, the rule for the sensors each one moves (on the rig blocks of 5 cycles), methods, the two numbers, line, what is shown and forecast before any code or run (§10, E7L) |
+| 2026-12-31 | E7L: written down | none | cd6ca4b | none | E7 once on the three locked sets (Luo 2020, the hydraulic rig, VitalDB; ninth use): the changes, the rule for the sensors each one moves (on the rig blocks of 5 cycles), methods, the two numbers, line, what is shown and forecast before any code or run (§10, E7L) |
+| 2026-12-31 | E7L | `e7l.py luo` on GitHub (53014706668); `e7l.py <hydraulic, vitaldb>` here; `e7_test.py --locked` | cd6ca4b (written before), d1cc923 (tag e7l) | Luo 2020, hydraulic rig, VitalDB (locked, ninth use) | **No pass**: Δ1 −0.201 (Luo +0.007, VitalDB −0.410), Δ2 +0.386 against the count rule B2; the rig does not count; repeat of E1R-2 and E1R 17 of 17 folds (B2 17 of 17) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -3035,6 +3085,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-31 | E7 on the development sets as written in §10 (real changes that move one sensor, found from the labels and raw numbers alone; VOUCH-3 against the count rule B2); VOUCH-3 does not change | Pushkar ("Start E7") |
 | 2026-12-31 | E7: passes, both numbers; at equal false blame VOUCH-3 blames no more real one-sensor changes than the count rule (+0.028, a near-tie) and names faults far better (+0.379); the count rule hardly blames these changes either. VOUCH-3 does not change (§10, E7) | result (§10, E7) |
 | 2026-12-31 | E7L: E7 once on the three locked round-2 sets (Luo 2020, the hydraulic rig, VitalDB; ninth use), as written in §10; E7's rules, with blocks of 5 cycles on the rig (its valve levels last 10 cycles); only the numbers of the card, each over all of a set's changes; no split of E1R's menu by fault kind; VOUCH-3 does not change | Pushkar ("run e7 on locked set") |
+| 2026-12-31 | E7L: no pass; number 2 passes (+0.386), number 1 fails (−0.201): on VitalDB VOUCH-3 blames 0.481 of the real one-channel rhythm onsets against the count rule's 0.071, on Luo 2020 the two tie; the rig does not count. VOUCH-3 does not change (§10, E7L) | result (§10, E7L) |
 
 ## Appendix C. Sources
 
