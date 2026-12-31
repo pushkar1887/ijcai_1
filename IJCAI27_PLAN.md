@@ -2868,7 +2868,7 @@ D:\ijcai\
 | 2026-12-31 | E6 | `dev2.py`'s what = `e6` on GitHub (52935262468, 52935266817) for DSADS and REALDISP; `e6.py plant` here; `e6_test.py` | a5f5760 (written before), b2c8f93 | DSADS, REALDISP, multi-mode TEP (development) | **No pass, 1 of 3**: DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 against the best of B1 to B4; repeat of round 5 50 of 50 folds |
 | 2026-12-31 | E6L: written down | none | c6f97f0 | none | E6 on the locked sets with a level to shift (Luo 2020, the hydraulic rig): cases, methods, measure, line, what is shown and forecast before any code or run (§10, E6L) |
 | 2026-12-31 | E6L | `e6l.py <luo, hydraulic>` on GitHub (52974892803, 52974904613); `e6_test.py --locked` | c6f97f0 (written before), f3e7cb0 (tag e6l) | Luo 2020, hydraulic rig (locked, eighth use) | **No pass, 1 of 2**: Luo +0.012, the rig −0.158 against B4; repeat of E1R-3 16 of 16 folds |
-| 2026-12-31 | E7: written down | none | (this commit) | none | E7's sets, the rule that finds real one-sensor changes, methods, the two numbers, line, what is shown and forecast before any code or run (§10, E7) |
+| 2026-12-31 | E7: written down | none | 382b396 | none | E7's sets, the rule that finds real one-sensor changes, methods, the two numbers, line, what is shown and forecast before any code or run (§10, E7) |
 
 **Template for a run card** (goes under its experiment in §10):
 
