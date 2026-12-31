@@ -98,6 +98,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E5L (31 Dec, Pushkar's go) | **13 of 15 parts help** on the locked round-2 sets (seventh use); the same verdict as E5 for 12 of 15 (scale by worlds, the spread relations and agreement differ, each within noise in both). The relations between sensors +0.187 [+0.063, +0.234]; on the rig the between relations carry the naming (+0.290) and the inside checks add +0.017. V3 repeats E1R-3 and the copy check's arm E1R's VOUCH-2 on 17 of 17 folds (§10, E5L) |
 | E6 (31 Dec, Pushkar's go) | **No pass, 1 of 3 sets** (level 1): on bias, drift and noise from 1 to 10σ (k = 0.5 to 3), VOUCH-3 minus the best of B1 to B4 at equal false blame is −0.059 [−0.086, −0.041] on DSADS (B4), −0.004 [−0.027, +0.021] on REALDISP (B4) and +0.023 [−0.054, +0.097] on multi-mode TEP (B3, every method below 0.08). The accelerometer is named from 1σ, DSADS's gyroscope and the plant's sensors at no size; two broken one after the other are named about as often as at once. [FLAG] On level faults B4 is as good as VOUCH-3 or better (§10, E6) |
 | E6L (31 Dec, Pushkar's go) | **No pass, 1 of 2 sets** (level 1) on the locked sets with a level to shift (eighth use): VOUCH-3 minus the best of B1 to B4 is +0.012 [−0.169, +0.145] on Luo 2020 (B4, a tie that passes as a number) and −0.158 [−0.182, −0.124] on the hydraulic rig (B4 0.969 against 0.811). V3 repeats E1R-3 on 16 of 16 folds. [FLAG] With E6: where bias, drift and noise are named at all, VOUCH-3 at best ties B4 (§10, E6L) |
+| E7 (31 Dec, Pushkar's go) | **PASS, both numbers** (level 1) on the development sets: at equal measured false blame VOUCH-3 blames no more real one-sensor changes than the count rule B2, Δ1 = +0.028 [−0.077, +0.096] (DSADS a tie at 0.095, multi-mode TEP 0.000 against 0.033, VTaC 0.105 against 0.156), and names faults far better, Δ2 = +0.379 [+0.308, +0.433]. π 0.153 and 0.163 in the ICU and on the plant (T3's ceiling 0.655 and 0.612); PAMAP2 and REALDISP have too few such changes to count. [FLAG] Number 1 is a near-tie, and the count rule hardly blames these changes either (§10, E7) |
 | Next | Review with Pushkar |
 
 ---
@@ -182,7 +183,7 @@ This is the fault model of Dunia & Qin (1998). Every fault in §7.3 is a special
 **The gaps we attack.**
 
 - **G1. Real changes never seen in training.** Published methods either assume the training data cover all conditions (Kullaa 2011 says so himself) or never report false blame on new real changes.
-- **G2. Real changes that touch only one sensor.** The common rule "one sensor moves = fault, many move = world" is wrong here. On PAMAP2, 24 of 77 real changes (31%) moved one IMU only.
+- **G2. Real changes that touch only one sensor.** The common rule "one sensor moves = fault, many move = world" is wrong here. On PAMAP2, 24 of 77 real changes (31%) moved one IMU only. With E7's rule, written down before its run (§10, E7), they are 2 of 14 on PAMAP2, 12 of 96 on DSADS (joins of recordings made apart), 1 of 72 on REALDISP, 91 of the 556 process faults of multi-mode TEP and 19 of VTaC's 137 true alarms; at equal false blame the count rule blames 0.033 to 0.156 of them, and VOUCH-3 no more.
 - **G3. A controlled false-blame rate** for new people, patients and plants, with dependent sensors and unknown distributions.
 
 **Assumptions, and where they break.**
@@ -1224,6 +1225,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E5L (31 Dec) | VOUCH-3 without one part, on the locked sets (E5's line) | 15 parts; hurt: gate −0.003, agreement −0.003 | **13 of 15 help** | the same line |
 | E6 (31 Dec) | best of B1 to B4 (bias, drift and noise over the published sizes) | DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 | no pass, 1 of 3 | the same line |
 | E6L (31 Dec) | best of B1 to B4 (E6 on the locked sets) | Luo +0.012, rig −0.158 | no pass, 1 of 2 | the same line |
+| E7 (31 Dec) | the count rule B2 (real one-sensor changes blamed; net right) | blamed: DSADS +0.000, plant +0.033, ICU +0.051, mean +0.028; net right: mean +0.379 | **PASS, both numbers** | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -1247,7 +1249,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E4 | When does the promise hold, and when does it break? | all fresh | 3 | C2 |
 | E5 | Which parts matter? | development data | 3 | – |
 | E6 | How small a fault, how fast, and two at once? | as E1 | 3 | – |
-| E7 | Does it stay quiet when a real change hits one sensor? | REALDISP, multi-mode TEP, VTaC, 3W | 3 | C3 |
+| E7 | Does it stay quiet when a real change hits one sensor? | PAMAP2, DSADS, REALDISP, multi-mode TEP, VTaC | 3 | C3 |
 
 **Each card is filled in after its run:** command, commit, seed, time, result table, errors found, what to improve, next step. An independent checker in `caf/checks/` recomputes the numbers.
 
@@ -2432,6 +2434,59 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - [FLAG] **DSADS's changes are joins** of two recordings made apart, not a person changing activity; PAMAP2's and REALDISP's are real transitions.
 - [FLAG] **Development data.** VOUCH-3's settings were chosen on these sets (§7.5), so E7 is development evidence for C3.
 
+**Run card E7** (2026-12-31)
+
+- **Commits and commands:** written down at 382b396, code at 5160d7e (`caf/exp/e7.py`, the scorer `caf/exp/e7_test.py`, `caf/tests/test_e7.py`, what = `e7` in `dev2.yml`). Before the code commit, as a check of the code on the development sets only, the change finder alone was run on the five sets (no method fitted); the run found the same changes. DSADS and REALDISP on GitHub (`dev2.yml`, runs 52997343960 and 52997357132, one job per fold; the code tests passed in every job: 110); here VTaC (`e7.py vtac`) and PAMAP2's fold 0 first, as a check on real data (both kept), then `e7.py pamap2` (the other seven folds) and `e7.py plant --procs 4`; `e7_test.py` → `caf/results/e7/e7.txt`. Every fold is present (PAMAP2 8, DSADS 8, REALDISP 17, multi-mode TEP 25, VTaC 1); no fold ran twice.
+- **Repeat check:** B2's false-blame outcomes on the healthy runs equal the classic run's "B2 count rule" on 59 of 59 folds; V3's equal round 5's "V3 check" on 55 of 59. On the other four (DSADS folds 0, 4 and 6, REALDISP fold 13, all on GitHub: Xeon Platinum 8573C and 8370C, EPYC 7763) one entry of 1,288 or 1,008 (cuts × healthy runs) differs, the cut grids within 0.75% of round 5's: the CPU kernel (§5.13); folds on the same kinds of CPU elsewhere repeat exactly. The GitHub jobs ran on seven kinds of CPU (Intel Xeon Platinum 8573C and 8370C, Xeon 6975P-C and 6973P-C; AMD EPYC 9V74, 7763 and 9V45; OpenBLAS kernels SkylakeX and Haswell).
+- **Time:** PAMAP2 5 to 154 s per fold, VTaC 29 s, multi-mode TEP 73 to 95 s (four workers) here; DSADS 61 to 101 s and REALDISP 171 to 325 s on GitHub. **Seeds:** none drawn in the runs (no fault is added); resamples 0. **Warnings (rule 20):** VTaC 444 × "All-NaN slice" (`icu.py`, a channel missing from an alarm, as in E1R and E8) and 6 + 6 in B2's fit (`classic.py`, "All-NaN slice" and "Mean of empty slice": a relation with no value in any training world gets an infinite scale and never counts; B2's outcomes equal E1's classic run); none in the other logs (25 GitHub logs, the plant's and PAMAP2's).
+- **Deviations from the card:** none.
+
+**Changes found** (labels and raw numbers alone, before either method):
+
+| Set | Changes | Sensors moved: 0 | 1 | 2 | 3 or more | One-sensor changes (worlds with one) | Counts |
+|---|---|---|---|---|---|---|---|
+| PAMAP2 | 14 | 10 | 2 | 2 | 0 | 2 (2 of 8) | no |
+| DSADS | 96 | 24 | 12 | 10 | 50 | 12 (7 of 8) | yes |
+| REALDISP | 72 | 1 | 1 | 1 | 69 | 1 (1 of 17) | no |
+| multi-mode TEP | 556 | 178 | 91 | 41 | 246 | 91 (18 of 28) | yes |
+| VTaC | 137 | 107 | 19 | 11 | 0 | 19 (16 of 71) | yes |
+
+**Level 1.** (1) The share of one-sensor changes blamed and (2) net right on E1's menu, both at equal measured false blame = the promise; VOUCH-3 against the count rule B2 [95%]:
+
+| Set (promise) | One-sensor changes | (1) blamed: VOUCH-3 | B2 | B2 minus VOUCH-3 | (2) net right: VOUCH-3 | B2 | VOUCH-3 minus B2 |
+|---|---|---|---|---|---|---|---|
+| DSADS (0.125) | 12 | 0.095 | 0.095 | +0.000 [−0.083, +0.000] | 0.671 | 0.424 | +0.247 [+0.223, +0.269] |
+| multi-mode TEP (0.10) | 91 | 0.000 | 0.033 | +0.033 [+0.000, +0.078] | 0.421 | 0.011 | +0.411 [+0.237, +0.529] |
+| VTaC (0.10) | 19 | 0.105 | 0.156 | +0.051 [−0.244, +0.250] | 0.566 | 0.087 | +0.479 [+0.325, +0.567] |
+| PAMAP2 (0.125), does not count | 2 | 0.000 | 0.000 | – | 0.680 | 0.486 | – |
+| REALDISP (0.10), does not count | 1 | 0.000 | 0.000 | – | 0.776 | 0.420 | – |
+| **Mean over the three fields** | 122 | | | **+0.028 [−0.077, +0.096]** | | | **+0.379 [+0.308, +0.433]** |
+
+**Pass line met? Yes: PASS, both numbers.** Δ1 = +0.028 ≥ 0: at the same measured false blame VOUCH-3 blames no more of the real one-sensor changes than the count rule (DSADS a tie at 0.095, multi-mode TEP 0.000 against 0.033, VTaC 0.105 against 0.156); Δ2 = +0.379 ≥ 0: it names faults far better on every set. Each field is one set here (wearables: DSADS alone, since PAMAP2 and REALDISP do not count).
+
+**Shown** (VOUCH-3 / B2): the share of one-sensor changes where the moved sensor itself is named; the share blamed of the changes that move two or more sensors (where the count rule says "world"); at each method's promised limit its false blame, the share of one-sensor changes blamed and net right; π, the share of healthy runs with a one-sensor change, and T3's ceiling min(1, α/π); E1's net right on the faults of the menu that look most like a one-sensor change, at equal measured false blame:
+
+| Set | Moved sensor named | Two or more moved, blamed (changes) | At the limit: false blame | blamed | net right | π (worlds with one) | Ceiling | Look-alike faults, net right |
+|---|---|---|---|---|---|---|---|---|
+| DSADS | 0.095 / 0.000 | 0.061 / 0.072 (60) | 0.000 / 0.000 | 0.000 / 0.000 | 0.403 / 0.354 | 0.033 (7 of 8) | 1.000 | misplaced 0.119 / 0.035, replay 1.000 / 0.261 |
+| multi-mode TEP | 0.000 / 0.016 | 0.000 / 0.009 (287) | 0.039 / 0.054 | 0.000 / 0.021 | 0.249 / 0.009 | 0.163 (18 of 28) | 0.612 | replay 0.973 / 0.000 |
+| VTaC | 0.105 / 0.156 | 0.400 / 0.000 (11) | 0.106 / 0.123 | 0.125 / 0.156 | 0.578 / 0.077 | 0.153 (16 of 71) | 0.655 | – |
+| PAMAP2 | 0.000 / 0.000 | 0.000 / 0.443 (2) | 0.004 / 0.004 | 0.000 / 0.000 | 0.415 / 0.279 | 0.009 (2 of 8) | 1.000 | misplaced 0.094 / 0.004, replay 1.000 / 0.169 |
+| REALDISP | 0.000 / 0.000 | 0.078 / 0.013 (70) | 0.038 / 0.046 | 0.000 / 0.000 | 0.740 / 0.401 | 0.002 (1 of 17) | 1.000 | misplaced 0.079 / 0.018, replay 1.000 / 0.231 |
+
+**Forecast against result.** E7 passes, both numbers: right. (2) Δ2 between +0.15 and +0.45: right on DSADS (+0.247) and the plant (+0.411), above on VTaC (+0.479); the mean +0.379. (1) Δ1 between −0.05 and +0.15: right (+0.028). VOUCH-3 blaming 0.05 to 0.20 of the one-sensor changes: right on DSADS (0.095) and VTaC (0.105), below on the plant (0.000); B2 0.10 to 0.30: right on VTaC (0.156), below on DSADS (0.095) and the plant (0.033). The counts: DSADS (12) and VTaC (19) right; PAMAP2 (2) and REALDISP (1) far below, so neither counts; multi-mode TEP above (91 of 556). π below 0.10 on the wearables: right (0.002 to 0.033); 0.03 to 0.15 on the plant: just above (0.163); 0.07 to 0.30 in the ICU: right (0.153); the ICU the only field where the ceiling falls below 1: wrong, the plant's does too (0.612).
+
+- [FLAG] **Number 2 carries the pass; number 1 is a near-tie.** Δ1 = +0.028 [−0.077, +0.096]: DSADS ties exactly (0.095 each), multi-mode TEP +0.033 [+0.000, +0.078], VTaC +0.051 [−0.244, +0.250] on 19 alarms. Level 1 counts it as a pass; it is no evidence that VOUCH-3 blames such changes less often than the count rule in general.
+- [FLAG] **The count rule hardly blames real one-sensor changes either.** At equal measured false blame B2 blames 0.033 of the plant's one-sensor process faults and 0.095 and 0.156 of DSADS's joins and VTaC's one-channel alarms; at its promised limit 0.000 to 0.156. With the same relations and the same world-wise limit as VOUCH-3 (§8.3, rule 2), "one sensor moves = fault" costs little false blame on these sets. The paper can say that VOUCH-3 blames no more of these changes than the count rule while naming faults far better (+0.247 to +0.479); it cannot say that VOUCH-3 repairs a large failure of the count rule.
+- [FLAG] **When VOUCH-3 blames a one-sensor change, it names the sensor that moved** (DSADS 0.095 of 0.095, VTaC 0.105 of 0.105): the count rule's mistake, which B2 makes in the ICU too (0.156). On DSADS B2 blames as often but never names the IMU that moved (0.000).
+- [FLAG] **Where two or more sensors move, VOUCH-3 blames more than the count rule in the ICU:** 0.400 against 0.000 of VTaC's 11 true alarms that move two channels (the count rule calls them the world by design), and 0.078 against 0.013 on REALDISP; on DSADS and the plant the two are close (0.061 against 0.072; 0.000 against 0.009). Shown, not judged; the paper reports it.
+- [FLAG] **T3's ceiling binds on the plant and in the ICU.** π = 0.163 and 0.153 give a ceiling of 0.612 and 0.655: a fault whose data look exactly like one of these process faults or alarms can be caught at most that often by any method at α = 0.10. On the wearables π is at most 0.033 and the ceiling is 1. The faults of E1's menu that look most like such a change split: VOUCH-3 names a replay almost always (1.000 on DSADS, 0.973 on the plant) through its copy check, the kind of other information §6.3 names, while a misplaced IMU stays mostly unnamed (0.079 to 0.119).
+- [FLAG] **Two of the five sets do not count, and §2's G2 number came from another rule.** With E7's rule PAMAP2 has 2 one-sensor changes of 14 (most of its activity changes sit behind transients longer than 20 s) and REALDISP 1 of 72 (69 move three IMUs or more), so the wearables rest on DSADS's 12, which are joins of recordings made apart. G2's "24 of 77" on PAMAP2 used overlapping windows, other thresholds and changes across transients of any length (`caf/exp/second_cue.py`); G2 now gives both.
+
+**Errors found:** none. The four folds where V3 differs from round 5 by one entry are the CPU kernel (repeat check above).
+
+**Next:** stop for review with Pushkar. E7 on the locked sets has no go.
+
 ### E8. Do trust weights help the task?
 
 - **Do.** One frozen classifier per sensor (activities; alarm true or false), or one model on all sensors with repaired inputs (plant fault type). Faults start and **end** inside the run. One and two broken sensors.
@@ -2869,6 +2924,7 @@ D:\ijcai\
 | 2026-12-31 | E6L: written down | none | c6f97f0 | none | E6 on the locked sets with a level to shift (Luo 2020, the hydraulic rig): cases, methods, measure, line, what is shown and forecast before any code or run (§10, E6L) |
 | 2026-12-31 | E6L | `e6l.py <luo, hydraulic>` on GitHub (52974892803, 52974904613); `e6_test.py --locked` | c6f97f0 (written before), f3e7cb0 (tag e6l) | Luo 2020, hydraulic rig (locked, eighth use) | **No pass, 1 of 2**: Luo +0.012, the rig −0.158 against B4; repeat of E1R-3 16 of 16 folds |
 | 2026-12-31 | E7: written down | none | 382b396 | none | E7's sets, the rule that finds real one-sensor changes, methods, the two numbers, line, what is shown and forecast before any code or run (§10, E7) |
+| 2026-12-31 | E7 | `dev2.py`'s what = `e7` on GitHub (52997343960, 52997357132) for DSADS and REALDISP; `e7.py <vtac, pamap2, plant>` here; `e7_test.py` | 382b396 (written before), 5160d7e | PAMAP2, DSADS, REALDISP, multi-mode TEP, VTaC (development) | **PASS, both numbers**: Δ1 +0.028, Δ2 +0.379 against the count rule B2; repeat of round 5 55 of 59 folds (B2 59 of 59) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2958,6 +3014,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-31 | E6L: E6 once on the locked round-2 sets with a level to shift (Luo 2020, the hydraulic rig; eighth use), as written in §10; only the numbers of the card, each over all of a set's cases; VitalDB not used (E6's reason for VTaC); VOUCH-3 does not change | Pushkar ("do e6 on lock sets") |
 | 2026-12-31 | E6L: no pass, 1 of 2 sets; Luo a tie with B4 (+0.012), the rig −0.158 against B4: on bias, drift and noise B4 is as good as VOUCH-3 or better on the locked sets too. VOUCH-3 does not change (§10, E6L) | result (§10, E6L) |
 | 2026-12-31 | E7 on the development sets as written in §10 (real changes that move one sensor, found from the labels and raw numbers alone; VOUCH-3 against the count rule B2); VOUCH-3 does not change | Pushkar ("Start E7") |
+| 2026-12-31 | E7: passes, both numbers; at equal false blame VOUCH-3 blames no more real one-sensor changes than the count rule (+0.028, a near-tie) and names faults far better (+0.379); the count rule hardly blames these changes either. VOUCH-3 does not change (§10, E7) | result (§10, E7) |
 
 ## Appendix C. Sources
 

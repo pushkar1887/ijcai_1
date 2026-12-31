@@ -1026,6 +1026,64 @@ has("E6L in Appendix B", f"| 2026-12-31 | E6L: no pass, {m6l[2]} of {m6l[3]} set
 swl = re.search(rf"^  scale by worlds\s+{IV5}.*?\| Luo {IV5}  rig {IV5}", e5l, re.M)
 has("5.2 carries E5L's number", f"On the locked sets (E5L): {swl[1]} [{swl[2]}, {swl[3]}] (Luo {swl[4]}, the rig {swl[7]}).")
 
+# ---- E7's result (plan 10), from caf/results/e7/e7.txt
+e7t = (R / "e7" / "e7.txt").read_text(encoding="utf-8")
+E7N = r"(PAMAP2|DSADS|REALDISP|multi-mode TEP|VTaC)"
+m7 = re.search(r"^E7: (PASS|no pass), Delta1 " + IV5 + r" and Delta2 " + IV5 + r" over the (\d) fields that count \(([^)]*)\); sets that count: (.*)$", e7t, re.M)
+check("E7 judged in the result file", bool(m7))
+has("E7 pass line in the card", f"**Pass line met? {'Yes: PASS, both numbers' if m7[1] == 'PASS' else 'No: no pass'}.**")
+c7 = {x[1]: x for x in re.finditer(rf"^  {E7N}: (\d+) changes; sensors moved 0: (\d+), 1: (\d+), 2: (\d+), 3 or more: (\d+); one-sensor changes (\d+) in "
+                                   rf"(\d+) of (\d+) worlds(?: \(at least two channels present\))? -> (counts|does not count)$", e7t, re.M)}
+check("E7 changes parsed", len(c7) == 5, str(list(c7)))
+for d, x in c7.items():
+    has(f"E7 changes row, {d}", f"| {d} | {x[2]} | {x[3]} | {x[4]} | {x[5]} | {x[6]} | {x[7]} ({x[8]} of {x[9]}) | {'yes' if x[10] == 'counts' else 'no'} |")
+r7 = re.findall(rf"^  {E7N}: V3 equal on (\d+) of (\d+) folds, B2 equal on (\d+) of (\d+)$", e7t, re.M)
+check("E7 every fold repeated by B2", len(r7) == 5 and all(x[2] == x[3] == x[4] for x in r7), str(r7))
+nv7, na7, nb7 = (sum(int(x[i]) for x in r7) for i in (1, 2, 3))
+has("E7 repeat count", f"\"B2 count rule\" on {nb7} of {na7} folds; V3's equal round 5's \"V3 check\" on {nv7} of {na7}.")
+s1 = e7t[e7t.index("== (1)"):e7t.index("== (2)")]
+s2 = e7t[e7t.index("== (2)"):e7t.index("== fields")]
+o7 = {x[1]: x for x in re.finditer(rf"^  {E7N} \((\S+)\): V3 (\S+), B2 (\S+)(?:  B2 minus V3 {IV5})?; the moved sensor itself named: V3 (\S+), B2 (\S+)"
+                                   r"(  \(does not count\))?$", s1, re.M)}
+t7 = {x[1]: x for x in re.finditer(rf"^  {E7N} \((\S+)\): V3 (\S+), B2 ([0-9.]+)(?:  V3 minus B2 {IV5})?(  \(does not count\))?$", s2, re.M)}
+check("E7 numbers (1) and (2) parsed", len(o7) == len(t7) == 5, f"{len(o7)} {len(t7)}")
+pr7 = lambda x: "0.125" if x == "0.125" else "0.10"                       # noqa: E731
+for d in o7:
+    a, b = o7[d], t7[d]
+    if c7[d][10] == "counts":
+        has(f"E7 level-1 row, {d}", f"| {d} ({pr7(a[2])}) | {c7[d][7]} | {a[3]} | {a[4]} | {a[5]} [{a[6]}, {a[7]}] | {b[3]} | {b[4]} | {b[5]} [{b[6]}, {b[7]}] |")
+    else:
+        has(f"E7 row that does not count, {d}", f"| {d} ({pr7(a[2])}), does not count | {c7[d][7]} | {a[3]} | {a[4]} | – | {b[3]} | {b[4]} | – |")
+hasn("E7 mean row", f"| Mean over the three fields | {sum(int(x[7]) for x in c7.values() if x[10] == 'counts')} | | | {m7[2]} [{m7[3]}, {m7[4]}] | | | "
+     f"{m7[5]} [{m7[6]}, {m7[7]}] |")
+h7 = {x[1]: x for x in re.finditer(rf"^  {E7N}:\n    changes that move two or more sensors \((\d+)\), blamed at equal measured false blame: V3 (\S+), B2 (\S+)\n"
+                                   r"    at the promised limit (\S+): false blame V3 (\S+), B2 (\S+); blamed at one-sensor changes V3 (\S+), B2 (\S+); net right "
+                                   r"V3 (\S+), B2 (\S+)\n    pi (\S+) \(worlds with a one-sensor change: (\d+) of (\d+)\); T3's ceiling min\(1, alpha/pi\) (\S+); "
+                                   r"shares blamed V3 (\S+), B2 ([0-9.]+)(?:; net right on E1's faults most like such a change: (.*))?$", e7t, re.M)}
+check("E7 shown parsed", len(h7) == 5, str(list(h7)))
+for d, x in h7.items():
+    lk = ", ".join(f"{k} {a} / {b}" for k, a, b in re.findall(r"(\w+) V3 (\S+), B2 ([0-9.]+)", x[18] or "")) or "–"
+    has(f"E7 shown row, {d}", f"| {d} | {o7[d][8]} / {o7[d][9]} | {x[3]} / {x[4]} ({x[2]}) | {x[6]} / {x[7]} | {x[8]} / {x[9]} | {x[10]} / {x[11]} | "
+        f"{x[12]} ({x[13]} of {x[14]}) | {x[15]} | {lk} |")
+dd, pp, vv = o7["DSADS"], o7["multi-mode TEP"], o7["VTaC"]
+has("E7 in 0.3", f"Δ1 = {m7[2]} [{m7[3]}, {m7[4]}] (DSADS a tie at {dd[3]}, multi-mode TEP {pp[3]} against {pp[4]}, VTaC {vv[3]} against {vv[4]}), and "
+    f"names faults far better, Δ2 = {m7[5]} [{m7[6]}, {m7[7]}].")
+has("E7 in 0.3, pi", f"π {h7['VTaC'][12]} and {h7['multi-mode TEP'][12]} in the ICU and on the plant (T3's ceiling {h7['VTaC'][15]} and "
+    f"{h7['multi-mode TEP'][15]})")
+has("9.5 row E7", f"| E7 (31 Dec) | the count rule B2 (real one-sensor changes blamed; net right) | blamed: DSADS {dd[5]}, plant {pp[5]}, ICU {vv[5]}, mean "
+    f"{m7[2]}; net right: mean {m7[5]} | **PASS, both numbers** | the same line |")
+has("17 E7 written down", "| 2026-12-31 | E7: written down | none | 382b396 | none |")
+has("17 E7 result", f"| **PASS, both numbers**: Δ1 {m7[2]}, Δ2 {m7[5]} against the count rule B2; repeat of round 5 {nv7} of {na7} folds (B2 {nb7} of {na7}) |")
+has("E7 in Appendix B", f"| 2026-12-31 | E7: passes, both numbers; at equal false blame VOUCH-3 blames no more real one-sensor changes than the count rule "
+    f"({m7[2]}, a near-tie) and names faults far better ({m7[5]});")
+has("E7 in G2", f"they are {c7['PAMAP2'][7]} of {c7['PAMAP2'][2]} on PAMAP2, {c7['DSADS'][7]} of {c7['DSADS'][2]} on DSADS (joins of recordings made "
+    f"apart), {c7['REALDISP'][7]} of {c7['REALDISP'][2]} on REALDISP, {c7['multi-mode TEP'][7]} of the {c7['multi-mode TEP'][2]} process faults of "
+    f"multi-mode TEP and {c7['VTaC'][7]} of VTaC's {c7['VTaC'][2]} true alarms; at equal false blame the count rule blames {pp[4]} to {vv[4]} of them")
+has("E7 flag numbers, near-tie", f"Δ1 = {m7[2]} [{m7[3]}, {m7[4]}]: DSADS ties exactly ({dd[3]} each), multi-mode TEP {pp[5]} [{pp[6]}, {pp[7]}], VTaC "
+    f"{vv[5]} [{vv[6]}, {vv[7]}] on {c7['VTaC'][7]} alarms.")
+has("E7 flag numbers, ceiling", f"π = {h7['multi-mode TEP'][12]} and {h7['VTaC'][12]} give a ceiling of {h7['multi-mode TEP'][15]} and {h7['VTaC'][15]}")
+has("E7 flag numbers, two moved", f"{h7['VTaC'][3]} against {h7['VTaC'][4]} of VTaC's {h7['VTaC'][2]} true alarms that move two channels")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)
