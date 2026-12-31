@@ -2353,6 +2353,21 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 
 **Next:** stop for review with Pushkar. E7 has no go yet.
 
+### E6L. E6 on the locked round-2 test sets (written down on 2026-12-31, before any of them is read for it; Pushkar's go)
+
+> **In plain words.** On the development sets E6 found that on bias, drift and noise B4 names the broken sensor as well as VOUCH-3 or better. E6L asks E6's question once on the locked sets that have a level to shift: Luo 2020 (wearables) and the hydraulic rig (plant). Eighth use of these sets. Only the numbers written here are computed, each over all of a set's cases: no split by fault kind, size or sensor type (Pushkar's rule for these sets), so E6's size curves are not made here. VOUCH-3 does not change.
+
+- **Sets:** Luo 2020 (6 IMUs, 30 people, E1R's 10 folds of 3 test people) and the hydraulic rig (14 sensors, 36 worlds, E1R's 6 folds), with E1R's benches and the copy numbers (`e1r2.get`, as in E1R-2, E1R-3 and E5L). VitalDB is not used, for E6's reason for VTaC: it is the same bench (`VtacBench`), whose faults are the ICU's artifacts (F11 to F13), with one decision per event.
+- **(a) How small:** E6's cases on these benches. One broken sensor, one kind and size per case: bias and drift δ = 1, 2, 3, 4, 5, 6, 8 and 10σ, noise k = 0.5, 1, 1.5, 2 and 3 (`faults.draw(..., at=)`). Luo: the accelerometer or the gyroscope of one IMU, every IMU and every run of the fold's three test people, from window 12 to 20 of the run (31 to 51 s) for 60 s, as E1R. The rig: every sensor (all continuous: no boundary sensors, no analysers, `caf/bench_hyd.py`) in every test run, from E1R's start cycle of the run (2, 8, 12, 18, 22 or 28, in turn) to the run's end, drift ramp 8 cycles, as E1R. Case seeds `[0, 61, fold]`, one stream per fold.
+- **Methods:** VOUCH-3 ("V3": `recipe.V3`, rule "all") and B1 to B4 on the same cases in one run, as in E6. Not B5 to B7, as in E6; in E1R none of them was the best on these two sets (Luo B4 0.571, B7 0.523; the rig B4 0.792, B7 0.581).
+- **Measure and line (E6's, level 1):** net right at equal measured false blame = the promise 0.10 (E1R's), over all of a set's (a) cases; Δ = VOUCH-3 minus the best of B1 to B4 of that set; paired 95% interval from 10,000 resamples of test worlds (seed 0, the sets drawn in the order Luo, rig). **E6L passes if Δ ≥ 0 on at least two sets**, here both.
+- **Shown, not judged (each over all of a set's cases):** every method's net right at equal measured false blame; VOUCH-3's net right at its own promised limit; (b) the time from the fault's start to VOUCH-3's first blame in the cases it names right at that limit, median and 90th percentile (Luo in seconds, the rig in minutes: a window is one 60 s cycle); (c) Luo only, E6's two at once: two IMUs broken with large faults of E1's menu without stuck, the second at the same window as the first or 8 windows (20 s) later, and the share named completely at VOUCH-3's promised limit, net of the healthy runs (seeds `[0, 62, fold]`).
+- **Not done here:** Δ per kind or size band, the size curves, the smallest size named half of the time, any split by sensor type, person, world or record, any case looked at, any α other than the promise. The outcome files keep every case; nothing beyond this card is computed from them.
+- **Repeat check:** VOUCH-3's false-blame outcomes on the clean runs, and the worlds, must equal E1R-3's "V3 check" of the same fold (`data/proc/e1r3/<set>_vouch_0_<fold>.pkl`: the same benches, fit and clean runs); a difference is counted and shown, not a stop (another CPU, §5.13).
+- **Where:** both sets on GitHub (`.github/workflows/e6l.yml`, one job per fold, the data from their sources with checksums, as in E5L); `caf/exp/e6l.py <luo|hydraulic>`, refused unless the tag `e6l` exists; outcomes in `data/proc/e6l/`; scored here by `caf/exp/e6_test.py --locked` → `caf/results/e6/e6l.txt`. One run; no second run because a number looks bad.
+- **Forecast (Claude, written before the run):** no pass, 1 of 2. Luo passes: on E1R's menu VOUCH-3 leads B4 by +0.143 (0.714 against 0.571), where on DSADS it led by +0.036 and E6 then gave −0.059; Luo's Δ between −0.02 and +0.10, VOUCH-3 0.55 to 0.85. The rig does not: on E1R's menu VOUCH-3 and B4 tie (0.795 against 0.792), and on these faults B4 does relatively better; the rig's Δ between −0.06 and +0.02, VOUCH-3 0.40 to 0.80. Every method names far more on the rig than on multi-mode TEP: the rig's σ is the SD over the training worlds' runs, so 1σ is a large shift within one run. (b) Median delay: Luo 5 to 15 s, the rig 2 to 4 min (VOUCH-3 waits two windows). (c) Luo, named completely 0.15 to 0.35 at the same start, the same or up to 0.03 less 20 s later.
+- [FLAG] **Eighth use of these sets** (E1R, E1R-2, E1R-3, E3R, E8R, E4L, E5L, now E6L), at Pushkar's request. VOUCH-3 does not change, and nothing in E6L chooses anything; E6 and E6L are reported side by side.
+
 ### E7. Real changes on one sensor
 
 - **Why.** This is where "one sensor = fault" fails, and where no method can win completely (T3).
@@ -2794,6 +2809,7 @@ D:\ijcai\
 | 2026-12-31 | E5L | `e5l.py vitaldb` here; `e5l.py <hydraulic, luo>` on GitHub (52920812154, 52920807999); `e5_test.py --locked` | 2e44072 (written before), 13b8340 (tag e5l) | Luo 2020, hydraulic rig, VitalDB (locked, seventh use) | **13 of 15 parts help**; the same verdict as E5 for 12 of 15; repeat of E1R-3 and of E1R's VOUCH-2 17 of 17 folds |
 | 2026-12-31 | E6: written down | none | a5f5760 | none | E6's sets, fault sizes, methods, measure, line and forecast before any code or run (§10, E6) |
 | 2026-12-31 | E6 | `dev2.py`'s what = `e6` on GitHub (52935262468, 52935266817) for DSADS and REALDISP; `e6.py plant` here; `e6_test.py` | a5f5760 (written before), b2c8f93 | DSADS, REALDISP, multi-mode TEP (development) | **No pass, 1 of 3**: DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 against the best of B1 to B4; repeat of round 5 50 of 50 folds |
+| 2026-12-31 | E6L: written down | none | this commit | none | E6 on the locked sets with a level to shift (Luo 2020, the hydraulic rig): cases, methods, measure, line, what is shown and forecast before any code or run (§10, E6L) |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2880,6 +2896,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-31 | E5X: the relations between sensors help as a family, +0.114 [+0.077, +0.138] over the seven development sets, more than the between and joint kinds alone added together on 5 of 5 sets; E5L: 13 of 15 parts help on the locked sets, the same verdict as E5 for 12 of 15; VOUCH-3 does not change (§10, E5X and E5L) | result (§10, E5X and E5L) |
 | 2026-12-31 | E6 on the development sets as written in §10 (fault sizes over the published ranges against B1 to B4, the delay, two broken at once and one after the other) | Pushkar ("Start E6") |
 | 2026-12-31 | E6: no pass, 1 of 3 sets; on bias, drift and noise B4 is as good as VOUCH-3 or better on the wearables, and no method names them on multi-mode TEP. VOUCH-3 does not change (§10, E6) | result (§10, E6) |
+| 2026-12-31 | E6L: E6 once on the locked round-2 sets with a level to shift (Luo 2020, the hydraulic rig; eighth use), as written in §10; only the numbers of the card, each over all of a set's cases; VitalDB not used (E6's reason for VTaC); VOUCH-3 does not change | Pushkar ("do e6 on lock sets") |
 
 ## Appendix C. Sources
 
