@@ -990,6 +990,39 @@ has("9.5 row E6 verdict", f"| no pass, {m6[2]} of {m6[3]} | the same line |")
 has("17 E6 written down", "| 2026-12-31 | E6: written down | none | a5f5760 | none |")
 has("17 E6 result", f"| **No pass, {m6[2]} of {m6[3]}**: DSADS ")
 has("E6 in Appendix B", f"| 2026-12-31 | E6: no pass, {m6[2]} of {m6[3]} sets;")
+# ---- E6L's result (plan 10), from caf/results/e6/e6l.txt
+e6lt = (R / "e6" / "e6l.txt").read_text(encoding="utf-8")
+m6l = re.search(r"^E6L: (PASS|no pass), (\d) of (\d) sets with VOUCH-3 at least as good as the best of B1 to B4$", e6lt, re.M)
+check("E6L judged in the result file", bool(m6l))
+has("E6L pass line in the card", f"**Pass line met? {'Yes: PASS' if m6l[1] == 'PASS' else 'No: no pass'}, {m6l[2]} of {m6l[3]} sets.**")
+f6l = re.findall(r"^  (Luo 2020|hydraulic rig): (\d+) of (\d+) folds; repeat: (\d+) equal, (\d+) differ$", e6lt, re.M)
+check("E6L every fold present and repeated", len(f6l) == 2 and all(a == b == c and d == "0" for _, a, b, c, d in f6l), str(f6l))
+n6l = sum(int(x[1]) for x in f6l)
+has("E6L repeat count", f"equal E1R-3's \"V3 check\" on {n6l} of {n6l} folds")
+a6l = {}
+for x in re.finditer(rf"^  (Luo 2020|hydraulic rig) \((\d+) test worlds, (\d+) cases\): V3 (\S+), B1 (\S+), B2 (\S+), B3 (\S+), B4 (\S+); V3 minus (B\d) "
+                     rf"{IV5} -> (passes|does not pass); V3 at its promised limit (\S+)$", e6lt, re.M):
+    a6l[x[1]] = x                                                           # groups: set, worlds, cases, V3, B1 to B4, best, delta, limit
+    bs = dict(zip(("B1", "B2", "B3", "B4"), x.groups()[4:8]))
+    has(f"E6L level-1 row, {x[1]}", f"| {x[1]} | {x[2]} | {x[3]} | {x[4]} | " + " | ".join(f"**{bs[k]}**" if k == x[9] else bs[k] for k in bs)
+        + f" | {x[10]} [{x[11]}, {x[12]}] against {x[9]} | {'**passes**' if x[13] == 'passes' else 'does not pass'} |")
+check("E6L level-1 rows parsed", len(a6l) == 2, str(list(a6l)))
+d6l = {x[1]: x for x in re.finditer(r"^  (Luo 2020|hydraulic rig): (\S+) / (\S+) (s|min) \((\d+) cases\)$", e6lt, re.M)}
+c6l = re.search(r"^  Luo 2020: same start (\S+) \[(\S+), (\S+)\] \((\d+) cases\); second 20 s later (\S+) \[(\S+), (\S+)\] \((\d+) cases\)$", e6lt, re.M)
+check("E6L delay and pairs parsed", len(d6l) == 2 and bool(c6l))
+lu, rg, dl, dr = a6l["Luo 2020"], a6l["hydraulic rig"], d6l["Luo 2020"], d6l["hydraulic rig"]
+has("E6L shown row, Luo", f"| Luo 2020 | {lu[14]} | {dl[2]} / {dl[3]} {dl[4]} ({dl[5]}) | {c6l[1]} [{c6l[2]}, {c6l[3]}] ({c6l[4]} cases) | "
+    f"{c6l[5]} [{c6l[6]}, {c6l[7]}] ({c6l[8]} cases) |")
+has("E6L shown row, rig", f"| hydraulic rig | {rg[14]} | {dr[2]} / {dr[3]} {dr[4]} ({dr[5]}) | – | – |")
+has("E6L flag numbers, rig", f"{rg[8]} against {rg[4]}, {rg[10]} [{rg[11]}, {rg[12]}], while on E1R's whole menu")
+has("E6L flag numbers, limit", f"{lu[14]}, against {lu[4]} at equal measured false blame")
+has("E6L in 0.3", f"| E6L (31 Dec, Pushkar's go) | **No pass, {m6l[2]} of {m6l[3]} sets** (level 1) on the locked sets with a level to shift (eighth "
+    f"use): VOUCH-3 minus the best of B1 to B4 is {lu[10]} [{lu[11]}, {lu[12]}] on Luo 2020")
+has("E6L in 0.3, rig", f"and {rg[10]} [{rg[11]}, {rg[12]}] on the hydraulic rig (B4 {rg[8]} against {rg[4]}). V3 repeats E1R-3 on {n6l} of {n6l} folds.")
+has("9.5 row E6L", f"| E6L (31 Dec) | best of B1 to B4 (E6 on the locked sets) | Luo {lu[10]}, rig {rg[10]} | no pass, {m6l[2]} of {m6l[3]} | the same line |")
+has("17 E6L written down", "| 2026-12-31 | E6L: written down | none | c6f97f0 | none |")
+has("17 E6L result", f"| **No pass, {m6l[2]} of {m6l[3]}**: Luo {lu[10]}, the rig {rg[10]} against B4; repeat of E1R-3 {n6l} of {n6l} folds |")
+has("E6L in Appendix B", f"| 2026-12-31 | E6L: no pass, {m6l[2]} of {m6l[3]} sets; Luo a tie with B4 ({lu[10]}), the rig {rg[10]} against B4:")
 swl = re.search(rf"^  scale by worlds\s+{IV5}.*?\| Luo {IV5}  rig {IV5}", e5l, re.M)
 has("5.2 carries E5L's number", f"On the locked sets (E5L): {swl[1]} [{swl[2]}, {swl[3]}] (Luo {swl[4]}, the rig {swl[7]}).")
 

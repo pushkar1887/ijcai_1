@@ -97,6 +97,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E5X (31 Dec, Pushkar's go) | **The relations between sensors help, +0.114 [+0.077, +0.138]** over the seven development sets when the between and joint kinds are taken out together (DSADS +0.153, REALDISP +0.190, PAMAP2 +0.074, CinC +0.107, VTaC +0.246; the plant's +0.041 and −0.013 are E5's); more than the two single Δs added on 5 of 5 sets. [FLAG] The family names the sensor, not either kind alone; not on the development plants (§10, E5X) |
 | E5L (31 Dec, Pushkar's go) | **13 of 15 parts help** on the locked round-2 sets (seventh use); the same verdict as E5 for 12 of 15 (scale by worlds, the spread relations and agreement differ, each within noise in both). The relations between sensors +0.187 [+0.063, +0.234]; on the rig the between relations carry the naming (+0.290) and the inside checks add +0.017. V3 repeats E1R-3 and the copy check's arm E1R's VOUCH-2 on 17 of 17 folds (§10, E5L) |
 | E6 (31 Dec, Pushkar's go) | **No pass, 1 of 3 sets** (level 1): on bias, drift and noise from 1 to 10σ (k = 0.5 to 3), VOUCH-3 minus the best of B1 to B4 at equal false blame is −0.059 [−0.086, −0.041] on DSADS (B4), −0.004 [−0.027, +0.021] on REALDISP (B4) and +0.023 [−0.054, +0.097] on multi-mode TEP (B3, every method below 0.08). The accelerometer is named from 1σ, DSADS's gyroscope and the plant's sensors at no size; two broken one after the other are named about as often as at once. [FLAG] On level faults B4 is as good as VOUCH-3 or better (§10, E6) |
+| E6L (31 Dec, Pushkar's go) | **No pass, 1 of 2 sets** (level 1) on the locked sets with a level to shift (eighth use): VOUCH-3 minus the best of B1 to B4 is +0.012 [−0.169, +0.145] on Luo 2020 (B4, a tie that passes as a number) and −0.158 [−0.182, −0.124] on the hydraulic rig (B4 0.969 against 0.811). V3 repeats E1R-3 on 16 of 16 folds. [FLAG] With E6: where bias, drift and noise are named at all, VOUCH-3 at best ties B4 (§10, E6L) |
 | Next | Review with Pushkar |
 
 ---
@@ -1222,6 +1223,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E5X (31 Dec) | VOUCH-3 without its relations between sensors (E5's line) | 7 sets: +0.114 [+0.077, +0.138] | **helps** | the same line |
 | E5L (31 Dec) | VOUCH-3 without one part, on the locked sets (E5's line) | 15 parts; hurt: gate −0.003, agreement −0.003 | **13 of 15 help** | the same line |
 | E6 (31 Dec) | best of B1 to B4 (bias, drift and noise over the published sizes) | DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 | no pass, 1 of 3 | the same line |
+| E6L (31 Dec) | best of B1 to B4 (E6 on the locked sets) | Luo +0.012, rig −0.158 | no pass, 1 of 2 | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -2368,6 +2370,41 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Forecast (Claude, written before the run):** no pass, 1 of 2. Luo passes: on E1R's menu VOUCH-3 leads B4 by +0.143 (0.714 against 0.571), where on DSADS it led by +0.036 and E6 then gave −0.059; Luo's Δ between −0.02 and +0.10, VOUCH-3 0.55 to 0.85. The rig does not: on E1R's menu VOUCH-3 and B4 tie (0.795 against 0.792), and on these faults B4 does relatively better; the rig's Δ between −0.06 and +0.02, VOUCH-3 0.40 to 0.80. Every method names far more on the rig than on multi-mode TEP: the rig's σ is the SD over the training worlds' runs, so 1σ is a large shift within one run. (b) Median delay: Luo 5 to 15 s, the rig 2 to 4 min (VOUCH-3 waits two windows). (c) Luo, named completely 0.15 to 0.35 at the same start, the same or up to 0.03 less 20 s later.
 - [FLAG] **Eighth use of these sets** (E1R, E1R-2, E1R-3, E3R, E8R, E4L, E5L, now E6L), at Pushkar's request. VOUCH-3 does not change, and nothing in E6L chooses anything; E6 and E6L are reported side by side.
 
+**Run card E6L** (2026-12-31)
+
+- **Commits and commands:** written down at c6f97f0, code at f3e7cb0 (tag `e6l`: `caf/exp/e6l.py`, `e6.tested` for a fold of several test people, `e6_test.py --locked`, `caf/tests/test_e6l.py`, `.github/workflows/e6l.yml`), pushed before any locked set was opened for it. Before the tag, on made-up data only: `e6.tested` leaves E6's one-person cases unchanged (every case of `imu_cases` and `imu_pairs` equal to those of the code that ran E6), and the whole job ran on a made-up rig and a made-up fold of three people. Both sets on GitHub (runs 52974892803 for Luo and 52974904613 for the rig, one job per fold; the data from their sources, checksums OK; the code tests passed in every job: 97, 2 skipped); `e6_test.py --locked` here → `caf/results/e6/e6l.txt`. Every fold of E1R is present (Luo 10, the rig 6). Only E6L's cases ran; nothing else was computed on these sets.
+- **Repeat check:** VOUCH-3's false-blame outcomes on the clean runs and the worlds equal E1R-3's "V3 check" on 16 of 16 folds. The jobs ran on five kinds of CPU (AMD EPYC 7763, 9V74 and 9V45; Intel Xeon 6975P-C and Platinum 8573C; OpenBLAS kernels Haswell and SkylakeX).
+- **Time and cases:** Luo 482 to 911 s per fold (4,536 to 5,040 one-sensor cases and 210 to 238 pair cases per fold), the rig 116 to 270 s per fold (1,764 to 2,940 cases). **Seeds:** cases `[0, 61, fold]`, pairs `[0, 62, fold]`; resamples 0, the sets drawn in the order Luo, rig. **Warnings (rule 20):** none in the 16 run logs.
+- **Deviations from the card:** none.
+
+**(a) Level 1.** Net right at equal measured false blame = the promise 0.10, over all of a set's one-sensor cases (bias, drift and noise at every size):
+
+| Set | Test worlds | Cases | VOUCH-3 | B1 | B2 | B3 | B4 | VOUCH-3 minus the best of B1 to B4 [95%] | Level 1 |
+|---|---|---|---|---|---|---|---|---|---|
+| Luo 2020 | 30 | 48384 | 0.645 | 0.363 | 0.350 | 0.425 | **0.633** | +0.012 [−0.169, +0.145] against B4 | **passes** |
+| hydraulic rig | 36 | 14112 | 0.811 | 0.722 | 0.018 | 0.764 | **0.969** | −0.158 [−0.182, −0.124] against B4 | does not pass |
+
+**Pass line met? No: no pass, 1 of 2 sets.** VOUCH-3 ties B4 on Luo (+0.012, a pass as a number, the interval from −0.169 to +0.145) and loses to it on the rig (−0.158, the interval wholly below 0).
+
+**Shown** (each over all of a set's cases): VOUCH-3's net right at its own promised limit; (b) the time from the fault's start to its first blame in the cases it names right at that limit; (c) the share of two broken IMUs named completely at that limit, net of the healthy runs:
+
+| Set | VOUCH-3 at its promised limit | (b) median / 90th percentile (cases) | (c) same start [95%] | (c) second 20 s later [95%] |
+|---|---|---|---|---|
+| Luo 2020 | 0.369 | 7.7 / 35.8 s (18382) | 0.222 [0.196, 0.250] (1121 cases) | 0.223 [0.195, 0.251] (1121 cases) |
+| hydraulic rig | 0.778 | 2.0 / 5.0 min (10760) | – | – |
+
+**Forecast against result.** No pass, 1 of 2: right. Luo passes: right, +0.012 (forecast −0.02 to +0.10), VOUCH-3 0.645 (0.55 to 0.85). The rig does not pass: right, but by far more than said: −0.158 against −0.06 to +0.02; VOUCH-3 0.811, just above 0.40 to 0.80, and B4 0.969. Every method names far more on the rig than on multi-mode TEP: right for VOUCH-3, B1, B3 and B4 (0.722 to 0.969, against at most 0.070 there), wrong for B2, which names almost none (0.018; 0.016 on E1R's menu). (b) Luo 5 to 15 s: right (7.7 s); the rig 2 to 4 min: right (2.0 min, the two windows VOUCH-3 waits). (c) 0.15 to 0.35 at the same start: right (0.222); the same or up to 0.03 less 20 s later: right (0.223).
+
+- [FLAG] **On the rig B4 names these faults far better than VOUCH-3:** 0.969 against 0.811, −0.158 [−0.182, −0.124], while on E1R's whole menu the two tie (0.795 against 0.792, E1R-2). As on DSADS in E6, VOUCH-3's standing on E1R's menu then most likely rests on the other kinds of that menu; E6L may not split these sets by kind, so it cannot say which.
+- [FLAG] **Luo's pass is a tie.** +0.012, with an interval from −0.169 to +0.145: resamples of 30 test people swing far, as in E5L. Level 1 counts it as a pass; it is no evidence that VOUCH-3 names these faults better than B4 there. On E1R's whole menu VOUCH-3 led B4 on Luo by +0.143 (0.714 against 0.571).
+- [FLAG] **E6 and E6L together: where bias, drift and noise are named at all, VOUCH-3 at best ties B4.** Of the five sets, VOUCH-3 is at least as good as the best of B1 to B4 on two, both within noise (multi-mode TEP +0.023, where every method stays below 0.08; Luo +0.012); B4 is ahead on DSADS (−0.059) and the rig (−0.158), and REALDISP is a tie (−0.004). The paper cannot claim that VOUCH-3 names level faults better than Kullaa's regression with remove and re-test; on these faults B4 is the method to beat.
+- [FLAG] **At its own promised limit VOUCH-3 names much less on Luo:** 0.369, against 0.645 at equal measured false blame. The limit keeps the promise with room to spare there (measured false blame 0.070 against 0.10, E4L and E5L), and many of these faults score just under it; on the rig the two are close (0.778 against 0.811).
+- [FLAG] **Eighth use of these sets.** VOUCH-3 does not change after E6L, nothing is run again on these data, and E6 and E6L are reported side by side.
+
+**Errors found:** none.
+
+**Next:** stop for review with Pushkar. E7 has no go yet.
+
 ### E7. Real changes on one sensor
 
 - **Why.** This is where "one sensor = fault" fails, and where no method can win completely (T3).
@@ -2809,7 +2846,8 @@ D:\ijcai\
 | 2026-12-31 | E5L | `e5l.py vitaldb` here; `e5l.py <hydraulic, luo>` on GitHub (52920812154, 52920807999); `e5_test.py --locked` | 2e44072 (written before), 13b8340 (tag e5l) | Luo 2020, hydraulic rig, VitalDB (locked, seventh use) | **13 of 15 parts help**; the same verdict as E5 for 12 of 15; repeat of E1R-3 and of E1R's VOUCH-2 17 of 17 folds |
 | 2026-12-31 | E6: written down | none | a5f5760 | none | E6's sets, fault sizes, methods, measure, line and forecast before any code or run (§10, E6) |
 | 2026-12-31 | E6 | `dev2.py`'s what = `e6` on GitHub (52935262468, 52935266817) for DSADS and REALDISP; `e6.py plant` here; `e6_test.py` | a5f5760 (written before), b2c8f93 | DSADS, REALDISP, multi-mode TEP (development) | **No pass, 1 of 3**: DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 against the best of B1 to B4; repeat of round 5 50 of 50 folds |
-| 2026-12-31 | E6L: written down | none | this commit | none | E6 on the locked sets with a level to shift (Luo 2020, the hydraulic rig): cases, methods, measure, line, what is shown and forecast before any code or run (§10, E6L) |
+| 2026-12-31 | E6L: written down | none | c6f97f0 | none | E6 on the locked sets with a level to shift (Luo 2020, the hydraulic rig): cases, methods, measure, line, what is shown and forecast before any code or run (§10, E6L) |
+| 2026-12-31 | E6L | `e6l.py <luo, hydraulic>` on GitHub (52974892803, 52974904613); `e6_test.py --locked` | c6f97f0 (written before), f3e7cb0 (tag e6l) | Luo 2020, hydraulic rig (locked, eighth use) | **No pass, 1 of 2**: Luo +0.012, the rig −0.158 against B4; repeat of E1R-3 16 of 16 folds |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2897,6 +2935,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-31 | E6 on the development sets as written in §10 (fault sizes over the published ranges against B1 to B4, the delay, two broken at once and one after the other) | Pushkar ("Start E6") |
 | 2026-12-31 | E6: no pass, 1 of 3 sets; on bias, drift and noise B4 is as good as VOUCH-3 or better on the wearables, and no method names them on multi-mode TEP. VOUCH-3 does not change (§10, E6) | result (§10, E6) |
 | 2026-12-31 | E6L: E6 once on the locked round-2 sets with a level to shift (Luo 2020, the hydraulic rig; eighth use), as written in §10; only the numbers of the card, each over all of a set's cases; VitalDB not used (E6's reason for VTaC); VOUCH-3 does not change | Pushkar ("do e6 on lock sets") |
+| 2026-12-31 | E6L: no pass, 1 of 2 sets; Luo a tie with B4 (+0.012), the rig −0.158 against B4: on bias, drift and noise B4 is as good as VOUCH-3 or better on the locked sets too. VOUCH-3 does not change (§10, E6L) | result (§10, E6L) |
 
 ## Appendix C. Sources
 

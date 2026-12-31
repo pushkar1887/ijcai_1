@@ -1,0 +1,18 @@
+E6L (plan 10, written down on 2026-12-31 before the run): E6 on the locked round-2 sets Luo 2020 and the hydraulic rig, eighth use; every number over all of a set's cases
+
+Files; the repeat of E1R-3 (V3's false blame on the clean runs and the worlds against its "V3 check", every fold):
+  Luo 2020: 10 of 10 folds; repeat: 10 equal, 0 differ
+  hydraulic rig: 6 of 6 folds; repeat: 6 equal, 0 differ
+
+== (a) level 1: net right at equal measured false blame = the promise 0.10, all one-sensor cases of the set; VOUCH-3 minus the best of B1 to B4 [95%, resamples of test worlds]; V3's net right at its own promised limit (shown) ==
+  Luo 2020 (30 test worlds, 48384 cases): V3 0.645, B1 0.363, B2 0.350, B3 0.425, B4 0.633; V3 minus B4 +0.012 [-0.169, +0.145] -> passes; V3 at its promised limit 0.369
+  hydraulic rig (36 test worlds, 14112 cases): V3 0.811, B1 0.722, B2 0.018, B3 0.764, B4 0.969; V3 minus B4 -0.158 [-0.182, -0.124] -> does not pass; V3 at its promised limit 0.778
+
+== (b) shown: V3's time from the fault's start to the first blame, all one-sensor cases it names right at its promised limit; median and 90th percentile ==
+  Luo 2020: 7.7 / 35.8 s (18382 cases)
+  hydraulic rig: 2.0 / 5.0 min (10760 cases)
+
+== (c) shown, Luo 2020: V3's "named completely" at its promised limit, net of the healthy runs, mean over test worlds [95%] ==
+  Luo 2020: same start 0.222 [0.196, 0.250] (1121 cases); second 20 s later 0.223 [0.195, 0.251] (1121 cases)
+
+E6L: no pass, 1 of 2 sets with VOUCH-3 at least as good as the best of B1 to B4
