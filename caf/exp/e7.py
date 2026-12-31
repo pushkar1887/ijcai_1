@@ -91,21 +91,21 @@ def stretches(lab, block):
     return out
 
 
-def imu_changes(lab, block):
-    """[(run, start, first window of B, A, B)]: at least BLOCK8 windows of A, then at most GAP unlabelled windows, then at least BLOCK8 of
-    another activity B, all in one run; the start is the first window after A."""
+def imu_changes(lab, block, n=BLOCK8):
+    """[(run, start, first window of B, A, B)]: at least n windows of A, then at most GAP unlabelled windows, then at least n of another
+    activity B, all in one run; the start is the first window after A. n = BLOCK8 (E7; E7L's rig: 5 cycles, caf/exp/e7l.py)."""
     S, out = stretches(lab, block), []
     for (r, a0, a1, A), (r2, b0, b1, B_) in zip(S[:-1], S[1:]):
-        if r2 == r and A != B_ and a1 - a0 >= BLOCK8 and b1 - b0 >= BLOCK8 and b0 - a1 <= GAP:
+        if r2 == r and A != B_ and a1 - a0 >= n and b1 - b0 >= n and b0 - a1 <= GAP:
             out.append((r, a1, b0, A, B_))
     return out
 
 
-def shift(F, a, b, sp):
-    """Largest shift of one IMU's between numbers from the BLOCK8 windows at a to those at b (windows of the recording), in units of sp;
+def shift(F, a, b, sp, n=BLOCK8):
+    """Largest shift of one IMU's between numbers from the n windows at a to those at b (windows of the recording), in units of sp;
     None if either block has fewer than 4 judged windows. F = Imu.F[p][m]: (between (n, 5), inside, judged (n,))."""
     f, ok = F[0], F[2]
-    x, y = f[a:a + BLOCK8][ok[a:a + BLOCK8]], f[b:b + BLOCK8][ok[b:b + BLOCK8]]
+    x, y = f[a:a + n][ok[a:a + n]], f[b:b + n][ok[b:b + n]]
     if len(x) < 4 or len(y) < 4:
         return None
     return float(np.max(np.abs(np.median(y, 0) - np.median(x, 0)) / sp))
@@ -134,11 +134,12 @@ def imu_rule(I, labs, block):
     return sp, np.array([np.quantile(v, q_of(M)) for v in null])
 
 
-def imu_cases(B, k, data):
+def imu_cases(B, k, data, ys=None):
+    """E7's wearables changes of fold k's test people; ys: {person: activity per sample}, else from labels() (E7L passes Luo's)."""
     from caf.fields.imu import BLOCK
     import e6
     I = B.I
-    labs = {p: window_labels(y, I.L, len(I.F[p][0][0])) for p, y in labels(data, list(I.X)).items()}
+    labs = {p: window_labels(y, I.L, len(I.F[p][0][0])) for p, y in (labels(data, list(I.X)) if ys is None else ys).items()}
     sp, tau = imu_rule(I, labs, BLOCK)
     out = []
     for p, at in e6.tested(B, k):
@@ -228,17 +229,13 @@ def changes(B, k, data):
 
 
 # ------------------------------------------------------------------------------------------------ the run
-def job(a):
-    data, _, part, k = a
-    p = KEEP / f"{data}_e7_{part}_{k}.pkl"
-    if p.exists():
-        return f"{p.name} exists"
+def methods_on_changes(B, k, C, tau, f):
+    """VOUCH-3 ("V3", rule "all"; ICU split, rule "one") and B2, the count rule, fitted on fold k's training worlds as in round 5 and E1 (E7)
+    or E1R-2 and E1R (E7L, caf/exp/e7l.py); only the healthy runs are scored: per cut of each method's grid whether each healthy run has a
+    blame, and each change's outcome (bench.outcome with the moved sensors as "broken"). C, tau: changes() of the same fold, made before."""
     from caf.baselines.classic import Count
-    t0, B = time.time(), dev2.get(data, part, copy=True)
-    f = dev2.FIELD[data]
     icu = f == "icu"
     tr, _ = B.worlds(k)
-    C, tau = changes(B, k, data)                                            # before either method is fitted
     fd = B.field(tr)
     v3, nrel = recipe.V3[f]
     fd.nrel, fd.joint_rows = nrel, "patient"                                # as dev2.job's make(); only fit() reads them
@@ -258,10 +255,21 @@ def job(a):
             out["false"][n, u] = S.max((1, 2))[None] > cs[:, None]
             out["code"][n, u] = (np.stack([bench.outcome(S[run], x, moved, start, B.horizon)[0] for x in cs]) if len(C)
                                  else np.zeros((len(cs), 0), np.int8))
-    p.write_bytes(pickle.dumps(out))
-    one = int((moved.sum(1) == 1).sum())
-    return f"{p.name}: {len(C)} changes, {one} one-sensor, {len(world)} healthy runs, {len(np.unique(world))} unseen worlds, {time.time() - t0:.0f} s"
+    return out
 
+
+def job(a):
+    data, _, part, k = a
+    p = KEEP / f"{data}_e7_{part}_{k}.pkl"
+    if p.exists():
+        return f"{p.name} exists"
+    t0, B = time.time(), dev2.get(data, part, copy=True)
+    C, tau = changes(B, k, data)                                            # before either method is fitted
+    out = methods_on_changes(B, k, C, tau, dev2.FIELD[data])
+    p.write_bytes(pickle.dumps(out))
+    w = out["world"]
+    one = int((out["moved"].sum(1) == 1).sum())
+    return f"{p.name}: {len(C)} changes, {one} one-sensor, {len(w)} healthy runs, {len(np.unique(w))} unseen worlds, {time.time() - t0:.0f} s"
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

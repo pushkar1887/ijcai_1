@@ -10,7 +10,13 @@ A set counts with at least 10 one-sensor changes; fields as in E1 (wearables wei
 Delta2 >= 0, each the mean over the fields that count. Paired 95% intervals from 10,000 resamples of test worlds within each set (seed 0, the
 sets drawn in the order of SETS, one draw per set for both numbers). Also shown: what plan 10's card lists.
 
-Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e7_test.py      -> caf/results/e7/e7.txt
+--locked (E7L, plan 10, written down on 2026-12-31 before the run): the same on the locked sets Luo 2020, the hydraulic rig and VitalDB from
+data/proc/e7l/ (caf/exp/e7l.py), at the promise 0.10; (2) from E1R-2's VOUCH-3 (data/proc/e1r2/<set>_vouch_0_*) and E1R's B2
+(data/proc/e1r/<set>_classic_0_*); each field is one set; the repeat check against the same two files. Only the card's numbers, each over all
+of a set's changes: no split of E1R's menu by fault kind (Pushkar's rule for these sets).
+
+Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e7_test.py            -> caf/results/e7/e7.txt
+                    .venv\\Scripts\\python -I caf\\exp\\e7_test.py --locked   -> caf/results/e7/e7l.txt
 """
 import pickle
 import sys
@@ -26,12 +32,15 @@ import e1_test  # noqa: E402
 import e7  # noqa: E402
 
 OUT = ROOT / "caf" / "results" / "e7" / "e7.txt"
-E1 = ROOT / "data" / "proc" / "e1"
+E1, PROC = ROOT / "data" / "proc" / "e1", ROOT / "data" / "proc"
 SETS = e7.SETS
 ALPHA = {"pamap2": .125, "dsads": .125, "realdisp": .10, "plant": .10, "vtac": .10}
 FIELDS = {"wearables": ("pamap2", "dsads", "realdisp"), "plant": ("plant",), "icu": ("vtac",)}
 NAME = {"pamap2": "PAMAP2", "dsads": "DSADS", "realdisp": "REALDISP", "plant": "multi-mode TEP", "vtac": "VTaC"}
 LOOK = {"pamap2": ("misplaced", "replay"), "dsads": ("misplaced", "replay"), "realdisp": ("misplaced", "replay"), "plant": ("replay",), "vtac": ()}
+LSETS = ("luo", "hydraulic", "vitaldb")
+LFIELDS = {"wearables": ("luo",), "plant": ("hydraulic",), "icu": ("vitaldb",)}
+LNAME = {"luo": "Luo 2020", "hydraulic": "hydraulic rig", "vitaldb": "VitalDB"}
 MIN, NB = 10, 10000
 B2K, B2O = ("B2", "one"), ("B2 count rule", "one")
 
@@ -45,13 +54,13 @@ def classic_dir(d):
 
 
 # ------------------------------------------------------------------------------------------------ loading
-def stack7(R, d):
+def stack7(R, icu):
     """E7's fold files joined: healthy runs, changes (their world and run among all healthy runs), one-sensor mask, false blame and codes."""
     off, world, cw, crun, moved, one = 0, [], [], [], [], []
     for r in R:
         w = np.asarray(r["world"])
         run = np.array([c["run"] for c in r["changes"]], int)
-        ok = (np.array([c["present"].sum() >= 2 for c in r["changes"]], bool) if dev2.FIELD[d] == "icu" else np.ones(len(run), bool))
+        ok = (np.array([c["present"].sum() >= 2 for c in r["changes"]], bool) if icu else np.ones(len(run), bool))
         world.append(w), cw.append(w[run]), crun.append(run + off), moved.append(r["moved"]), one.append((r["moved"].sum(1) == 1) & ok)
         off += len(w)
     o = dict(world=np.concatenate(world), cworld=np.concatenate(cw), crun=np.concatenate(crun), moved=np.concatenate(moved),
@@ -69,7 +78,7 @@ def load(d):
         return None, None, None, miss
     r5 = [dev2.KEEP / f"{a}_r5_{p}_{k}.pkl" for a, _, p, k in dev2.jobs(d, "r5")]
     cl = [classic_dir(d) / f"{a}_classic_{p}_{k}.pkl" for a, _, p, k in dev2.jobs(d, "classic")]
-    o = stack7([pickle.loads(f.read_bytes()) for f in f7], d)
+    o = stack7([pickle.loads(f.read_bytes()) for f in f7], dev2.FIELD[d] == "icu")
     v, c = (bench.stack([pickle.loads(f.read_bytes()) for f in fs]) for fs in (r5, cl))
     assert (v["meta"] == c["meta"]).all() and (v["fam"] == c["fam"]).all(), f"{d}: round 5 and the classic run have different cases"
     return o, v, c, []
@@ -86,6 +95,27 @@ def repeat(d):
         eq["B2"] += bool(np.array_equal(x["false"][B2K], z["false"][B2O]) and np.array_equal(x["world"], z["world"]))
         n += 1
     return eq, n
+
+
+def load_locked(d):
+    """E7L: (E7L's outcomes, E1R-2's VOUCH-3 outcomes, E1R's B2 outcomes, missing folds, the repeat check per fold {"V3": equal, "B2": equal}, folds)."""
+    import e1r
+    import e7l
+    n = e1r.FOLDS[d]
+    f7 = [e7l.KEEP / f"{d}_e7l_0_{k}.pkl" for k in range(n)]
+    miss = [f.name for f in f7 if not f.exists()]
+    if miss:
+        return None, None, None, miss, None, n
+    u = "one" if e7l.FIELD[d] == "icu" else "all"
+    R = [pickle.loads(f.read_bytes()) for f in f7]
+    V = [pickle.loads((PROC / "e1r2" / f"{d}_vouch_0_{k}.pkl").read_bytes()) for k in range(n)]
+    C = [pickle.loads((PROC / "e1r" / f"{d}_classic_0_{k}.pkl").read_bytes()) for k in range(n)]
+    eq = {"V3": sum(bool(np.array_equal(r["false"]["V3", u], v["false"]["VOUCH", u]) and np.array_equal(r["world"], v["world"])) for r, v in zip(R, V)),
+          "B2": sum(bool(np.array_equal(r["false"][B2K], c["false"][B2O]) and np.array_equal(r["world"], c["world"])) for r, c in zip(R, C))}
+    o = stack7(R, e7l.FIELD[d] == "icu")
+    v, c = bench.stack(V), bench.stack(C)
+    assert (v["meta"] == c["meta"]).all() and (v["fam"] == c["fam"]).all(), f"{d}: E1R-2 and E1R have different cases"
+    return o, v, c, [], eq, n
 
 
 # ------------------------------------------------------------------------------------------------ number (1)
@@ -143,33 +173,65 @@ def main():
     if len(S) < len(SETS):
         L.append("E7: not every set has run yet")
         return finish(L)
+    K = {d: dict(name=NAME[d], al=ALPHA[d], icu=dev2.FIELD[d] == "icu", q1=v3k(d), q2=("V3 check", v3k(d)[1]), look=LOOK[d]) for d in SETS}
+    rep = ["== repeat check: E7's false blame on the healthy runs against round 5 (V3) and the classic run (B2), fold by fold =="]
+    for d in S:
+        eq, n = repeat(d)
+        rep.append(f"  {NAME[d]}: V3 equal on {eq['V3']} of {n} folds, B2 equal on {eq['B2']} of {n}")
+    judge(L, S, K, FIELDS, rep, "E7", "E1's menu", "wearables: PAMAP2, DSADS, REALDISP weighted by their people")
+    return finish(L)
 
+
+def locked():
+    """E7L (plan 10, written down on 2026-12-31 before the run): E7 on the locked sets, at the promise 0.10; only the card's numbers."""
+    global OUT
+    OUT = OUT.with_name("e7l.txt")
+    L = ["E7L test (plan 10, written down on 2026-12-31 before the run): E7 on the locked round-2 sets Luo 2020, the hydraulic rig and VitalDB, "
+         "ninth use; VOUCH-3 against the count rule B2; every number over all of a set's changes", ""]
+    S, rep = {}, ["== repeat check: E7L's false blame on the healthy runs against E1R-2 (V3) and E1R's classic run (B2), fold by fold =="]
+    for d in LSETS:
+        o, v, c, miss, eq, n = load_locked(d)
+        if o is None:
+            L.append(f"{LNAME[d]}: E7L folds missing ({len(miss)}): {', '.join(miss[:4])}{' ...' if len(miss) > 4 else ''}")
+            continue
+        S[d] = (o, v, c)
+        rep.append(f"  {LNAME[d]}: V3 equal on {eq['V3']} of {n} folds, B2 equal on {eq['B2']} of {n}")
+    if len(S) < len(LSETS):
+        L.append("E7L: not every set has run yet")
+        return finish(L)
+    import e7l
+    K = {d: dict(name=LNAME[d], al=.10, icu=e7l.FIELD[d] == "icu", q1=("V3", "one" if e7l.FIELD[d] == "icu" else "all"),
+                 q2=("VOUCH", "one" if e7l.FIELD[d] == "icu" else "all"), look=()) for d in LSETS}
+    judge(L, S, K, LFIELDS, rep, "E7L", "E1R's menu", "each field is one set")
+    return finish(L)
+
+
+def judge(L, S, K, FLD, rep, tag, menu, note):
+    """The card's numbers for the sets S {set: (E7 outcomes, VOUCH-3's E1 outcomes, B2's E1 outcomes)}, appended to L. K per set: name, al (the
+    promise), icu, q1 (V3's key in the E7 outcomes), q2 (V3's key in its E1 outcomes), look (fault kinds shown)."""
     L.append("== changes found (labels and raw numbers only; a sensor moves past the q quantile of comparable moments, q = 1 - 0.05/M) ==")
     count = {}
     for d, (o, v, c) in S.items():
         nm = o["moved"].sum(1)
         n1, (pi, nw, nu) = int(o["one"].sum()), pi_of(o)
         count[d] = n1
-        L.append(f"  {NAME[d]}: {len(nm)} changes; sensors moved 0: {int((nm == 0).sum())}, 1: {int((nm == 1).sum())}, 2: {int((nm == 2).sum())}, "
+        L.append(f"  {K[d]['name']}: {len(nm)} changes; sensors moved 0: {int((nm == 0).sum())}, 1: {int((nm == 1).sum())}, 2: {int((nm == 2).sum())}, "
                  f"3 or more: {int((nm >= 3).sum())}; one-sensor changes {n1} in {nw} of {nu} worlds"
-                 + ("" if dev2.FIELD[d] != "icu" else f" (at least two channels present)") + f" -> {'counts' if n1 >= MIN else 'does not count'}")
+                 + ("" if not K[d]["icu"] else f" (at least two channels present)") + f" -> {'counts' if n1 >= MIN else 'does not count'}")
     L.append("")
-    L.append("== repeat check: E7's false blame on the healthy runs against round 5 (V3) and the classic run (B2), fold by fold ==")
-    for d in S:
-        eq, n = repeat(d)
-        L.append(f"  {NAME[d]}: V3 equal on {eq['V3']} of {n} folds, B2 equal on {eq['B2']} of {n}")
+    L += rep
     L.append("")
 
     # point values and per-world tables
     T = {}
     for d, (o, v, c) in S.items():
-        al, one = ALPHA[d], o["one"]
-        t1 = {m: table(o, q, one) for m, q in (("V3", v3k(d)), ("B2", B2K))}
-        tm = {m: table(o, q, one, lambda x: (x == 1) | (x == 2)) for m, q in (("V3", v3k(d)), ("B2", B2K))}
-        t2s = {m: table(o, q, o["moved"].sum(1) >= 2) for m, q in (("V3", v3k(d)), ("B2", B2K))}
+        al, one, q1 = K[d]["al"], o["one"], K[d]["q1"]
+        t1 = {m: table(o, q, one) for m, q in (("V3", q1), ("B2", B2K))}
+        tm = {m: table(o, q, one, lambda x: (x == 1) | (x == 2)) for m, q in (("V3", q1), ("B2", B2K))}
+        t2s = {m: table(o, q, o["moved"].sum(1) >= 2) for m, q in (("V3", q1), ("B2", B2K))}
         sel = bench.select(v)
-        t2 = {"V3": e1_test.per_world(v, ("V3 check", v3k(d)[1]), sel), "B2": e1_test.per_world(c, B2O, sel)}
-        assert (np.unique(v["world"]) == np.unique(o["world"])).all(), f"{d}: other worlds in E7 than in round 5"
+        t2 = {"V3": e1_test.per_world(v, K[d]["q2"], sel), "B2": e1_test.per_world(c, B2O, sel)}
+        assert (np.unique(v["world"]) == np.unique(o["world"])).all(), f"{d}: other worlds in {tag} than in the E1 outcomes"
         T[d] = (t1, tm, t2s, t2, len(np.unique(o["world"])), al)
 
     def deltas(d, idx):
@@ -178,7 +240,10 @@ def main():
         d2 = e1_test.at_equal(*t2["V3"], idx, al) - e1_test.at_equal(*t2["B2"], idx, al)
         return d1, d2
 
-    use = [d for d in SETS if count[d] >= MIN]
+    use = [d for d in S if count[d] >= MIN]
+    if not use:
+        L.append(f"{tag}: no set has at least {MIN} one-sensor changes; not judged")
+        return
     point = {d: deltas(d, np.arange(T[d][4])) for d in use}
     g, boot = np.random.default_rng(0), {d: [] for d in use}
     for _ in range(NB):
@@ -188,9 +253,9 @@ def main():
     boot = {d: np.array(b) for d, b in boot.items()}
 
     def field_val(vals):
-        """{set: (d1, d2)} -> {field: (d1, d2)} over the fields that count; wearables weighted by people."""
+        """{set: (d1, d2)} -> {field: (d1, d2)} over the fields that count; weighted by people."""
         out = {}
-        for fld, ds in FIELDS.items():
+        for fld, ds in FLD.items():
             ds = [d for d in ds if d in use]
             if ds:
                 w = np.array([T[d][4] for d in ds], float)
@@ -215,10 +280,10 @@ def main():
         if d in use:
             (lo, hi), nan = ci(boot[d][:, 0])
             s = f"  B2 minus V3 {b - a:+.3f} [{lo:+.3f}, {hi:+.3f}]" + (f" ({nan} draws without a change left out)" if nan else "")
-        L.append(f"  {NAME[d]} ({al}): V3 {a:.3f}, B2 {b:.3f}{s}; the moved sensor itself named: V3 {ma:.3f}, B2 {mb:.3f}"
+        L.append(f"  {K[d]['name']} ({al}): V3 {a:.3f}, B2 {b:.3f}{s}; the moved sensor itself named: V3 {ma:.3f}, B2 {mb:.3f}"
                  + ("" if d in use else "  (does not count)"))
     L.append("")
-    L.append("== (2) net right on E1's menu (one broken, medium and large, no stuck), at equal measured false blame = the promise; V3 minus B2 [95%] ==")
+    L.append(f"== (2) net right on {menu} (one broken, medium and large, no stuck), at equal measured false blame = the promise; V3 minus B2 [95%] ==")
     for d in S:
         _, _, _, t2, n, al = T[d]
         idx = np.arange(n)
@@ -227,9 +292,9 @@ def main():
         if d in use:
             (lo, hi), _ = ci(boot[d][:, 1])
             s = f"  V3 minus B2 {a - b:+.3f} [{lo:+.3f}, {hi:+.3f}]"
-        L.append(f"  {NAME[d]} ({al}): V3 {a:.3f}, B2 {b:.3f}{s}" + ("" if d in use else "  (does not count)"))
+        L.append(f"  {K[d]['name']} ({al}): V3 {a:.3f}, B2 {b:.3f}{s}" + ("" if d in use else "  (does not count)"))
     L.append("")
-    L.append("== fields that count (wearables: PAMAP2, DSADS, REALDISP weighted by their people) ==")
+    L.append(f"== fields that count ({note}) ==")
     for fld, (x1, x2) in pf.items():
         (l1, h1), _ = ci([b.get(fld, (np.nan, np.nan))[0] for b in bf])
         (l2, h2), _ = ci([b.get(fld, (np.nan, np.nan))[1] for b in bf])
@@ -244,21 +309,21 @@ def main():
         o, v, c = S[d]
         t1, tm, t2s, t2, n, al = T[d]
         idx, a = np.arange(n), bench.ALPHAS.index(al)
-        L.append(f"  {NAME[d]}:")
+        L.append(f"  {K[d]['name']}:")
         k2 = int((o["moved"].sum(1) >= 2).sum())
         L.append(f"    changes that move two or more sensors ({k2}), blamed at equal measured false blame: V3 {at_fb(*t2s['V3'], idx, al):.3f}, "
                  f"B2 {at_fb(*t2s['B2'], idx, al):.3f}")
         fb = {m: float(t1[m][0][a].mean()) for m in ("V3", "B2")}
-        nr = {"V3": float(bench.net(v, ("V3 check", v3k(d)[1]), a, bench.select(v))[1].mean()), "B2": float(bench.net(c, B2O, a, bench.select(c))[1].mean())}
+        nr = {"V3": float(bench.net(v, K[d]["q2"], a, bench.select(v))[1].mean()), "B2": float(bench.net(c, B2O, a, bench.select(c))[1].mean())}
         L.append(f"    at the promised limit {al}: false blame V3 {fb['V3']:.3f}, B2 {fb['B2']:.3f}; blamed at one-sensor changes V3 {mean_h(t1['V3'][1], a):.3f}, "
                  f"B2 {mean_h(t1['B2'][1], a):.3f}; net right V3 {nr['V3']:.3f}, B2 {nr['B2']:.3f}")
         pi, nw, nu = pi_of(o)
         ceil = min(1.0, al / pi) if pi > 0 else 1.0
         look = []
-        for kind in LOOK[d]:
+        for kind in K[d]["look"]:
             s = bench.select(v, only=(kind,))
             if s.any():
-                x = e1_test.at_equal(*e1_test.per_world(v, ("V3 check", v3k(d)[1]), s), idx, al)
+                x = e1_test.at_equal(*e1_test.per_world(v, K[d]["q2"], s), idx, al)
                 y = e1_test.at_equal(*e1_test.per_world(c, B2O, s), idx, al)
                 look.append(f"{kind} V3 {x:.3f}, B2 {y:.3f}")
         L.append(f"    pi {pi:.3f} (worlds with a one-sensor change: {nw} of {nu}); T3's ceiling min(1, alpha/pi) {ceil:.3f}; "
@@ -266,10 +331,9 @@ def main():
                  + (f"; net right on E1's faults most like such a change: {'; '.join(look)}" if look else ""))
     L.append("")
     ok = D1 >= 0 and D2 >= 0
-    L.append(f"E7: {'PASS' if ok else 'no pass'}, Delta1 {D1:+.3f} [{l1:+.3f}, {h1:+.3f}] and Delta2 {D2:+.3f} [{l2:+.3f}, {h2:+.3f}] over the "
-             f"{len(pf)} fields that count ({', '.join(pf)}); sets that count: {', '.join(NAME[d] for d in use)}"
+    L.append(f"{tag}: {'PASS' if ok else 'no pass'}, Delta1 {D1:+.3f} [{l1:+.3f}, {h1:+.3f}] and Delta2 {D2:+.3f} [{l2:+.3f}, {h2:+.3f}] over the "
+             f"{len(pf)} fields that count ({', '.join(pf)}); sets that count: {', '.join(K[d]['name'] for d in use)}"
              + (f"; {n1} draws without a change left out of Delta1's interval" if n1 else ""))
-    return finish(L)
 
 
 def finish(L):
@@ -280,4 +344,4 @@ def finish(L):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    locked() if "--locked" in sys.argv[1:] else main()

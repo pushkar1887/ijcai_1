@@ -1,0 +1,98 @@
+name: e7l
+# E7L (plan 10, written down on 2026-12-31 before the run, Pushkar's go): E7 (real changes that move one sensor, VOUCH-3 against the count rule B2) on
+# the locked round-2 test sets Luo 2020 and the hydraulic rig, on GitHub CPU, one job per fold (VitalDB runs locally: its case file is ours). Runs only at
+# the commit that carries the tag e7l, so nothing is opened before the run is written down and pushed. Data come from their original sources
+# and are checked against published checksums; no data are stored in the repository, in a cache or in an artifact. Artifacts hold per-fold
+# outcome files only (changes found, outcome codes, cuts and false-blame tables) and logs, kept for 7 days and scored locally (caf/exp/e7_test.py --locked).
+# caf/tests/test_bench_hyd.py is not run (it reads the locked labels).
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: "luo or hydraulic"
+        required: true
+        type: choice
+        options: [luo, hydraulic]
+        default: luo
+      folds:
+        description: 'JSON list of folds, one job each, e.g. [0,1,2,3,4,5]'
+        required: true
+        default: "[0,1,2,3,4,5,6,7,8,9]"
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        fold: ${{ fromJSON(github.event.inputs.folds) }}
+    env:                                                     # inputs reach the shell as variables, never pasted into the script
+      data: ${{ github.event.inputs.data }}
+      fold: ${{ matrix.fold }}
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The commit must carry the tag e7l (and the tags freeze-2 and freeze-3 must exist)
+        run: |
+          set -e
+          git fetch -q --tags --force
+          for t in freeze-2 freeze-3 e7l; do test "$(git tag --list $t)" = "$t" || { echo "no tag $t"; exit 1; }; done
+          git tag --points-at HEAD | grep -qx e7l || { echo "HEAD is not the e7l commit"; git log --oneline -1; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install the same versions as the local machine (torch on CPU)
+        run: |
+          set -e
+          python -m pip install -q --upgrade pip
+          pip install -q "numpy==2.2.6" "scipy==1.15.3" "pandas==2.3.3" "wfdb==4.3.1" pytest
+          pip install -q "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
+          python -c "import numpy, scipy, pandas, torch; print(numpy.__version__, scipy.__version__, pandas.__version__, torch.__version__)"
+      - name: The machine (its CPU and the BLAS kernel numpy uses; runners differ, plan 5.13 and 5.14)
+        run: |
+          lscpu | grep -E '^(Vendor ID|Model name|CPU\(s\)):' || true
+          grep -q -m1 -w avx512f /proc/cpuinfo && echo "avx512f: yes" || echo "avx512f: no"
+          pip install -q "threadpoolctl==3.6.0"
+          python -c "import numpy, threadpoolctl; print('blas:', [(i['internal_api'], i.get('architecture'), i['version']) for i in threadpoolctl.threadpool_info()])"
+      - name: Code tests that need no data
+        run: python -m pytest -q caf/tests/test_core.py caf/tests/test_vouch2.py caf/tests/test_luo.py caf/tests/test_hydraulic.py caf/tests/test_recipe.py caf/tests/test_copycheck.py caf/tests/test_r5.py caf/tests/test_e1r3.py caf/tests/test_e5.py caf/tests/test_e6.py caf/tests/test_e6l.py caf/tests/test_e7.py caf/tests/test_e7l.py
+      - name: Download the dataset from its source and check it
+        run: |
+          set -euo pipefail
+          if [ "$data" = "hydraulic" ]; then
+            mkdir -p data/raw/hydraulic
+            curl -fsSL --retry 5 --retry-delay 20 -o data/raw/hydraulic/hydraulic.zip \
+              "https://archive.ics.uci.edu/static/public/447/condition+monitoring+of+hydraulic+systems.zip"
+            echo "24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2  data/raw/hydraulic/hydraulic.zip" | sha256sum -c -
+          elif [ "$data" = "luo" ]; then
+            mkdir -p data/raw/luo2020
+            curl -fsSL --retry 5 --retry-delay 30 -o data/raw/luo2020/input_data_SD.zip "https://ndownloader.figshare.com/files/21998373"
+            echo "f96a7d079ed9d5517dcf86a701eff54a  data/raw/luo2020/input_data_SD.zip" | md5sum -c -
+          else
+            echo "unknown data $data"; exit 1
+          fi
+      - name: Run fold ${{ matrix.fold }}
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          python -I caf/exp/e7l.py "$data" --folds "$fold" --procs 1 2>&1 | tee "logs/e7l_${data}_${fold}.log"
+          ls -la data/proc/e7l/
+      - name: Every warning in the log is listed (rule 20 of plan 15)
+        if: always()
+        run: grep -h "Warning" logs/*.log | sort | uniq -c | sort -rn | head -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e7l-${{ github.event.inputs.data }}-${{ matrix.fold }}
+          path: |
+            data/proc/e7l/*.pkl
+            logs/*.log
+          retention-days: 7
+          if-no-files-found: warn
