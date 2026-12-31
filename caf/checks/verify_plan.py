@@ -881,6 +881,79 @@ has("17 E5 result", f"| **{m5[1]} of {m5[2]} parts help**; hurt: scale by worlds
 has("E5 in Appendix B", f"| 2026-12-31 | E5: {m5[1]} of {m5[2]} parts of VOUCH-3 help on the development sets;")
 has("15 mistake 34", "| 34 | A run whose warnings were filtered from the screen:")
 
+# ---- E5X's result (plan 10), from caf/results/e5/e5x.txt
+e5x = (R / "e5" / "e5x.txt").read_text(encoding="utf-8")
+mx = re.search(r"^E5X: relations between sensors (helps|no effect|hurts) \(mean Delta over the seven sets " + IV5
+               + r"\); above the sum of E5's two single Deltas on (\d) of (\d) sets$", e5x, re.M)
+check("E5X judged in the result file", bool(mx))
+fx = re.findall(r"^  (\S.*?): (\d+) of (\d+) folds; cases equal to E5's: (\w+)", e5x, re.M)
+check("E5X every fold present, the arm's cases equal E5's", len(fx) == 5 and all(a == b and c == "yes" for _, a, b, c in fx), str(fx))
+verb = {"helps": "help", "hurts": "hurt", "no effect": "have no effect"}[mx[1]]                    # the card says "the relations ... help"
+has("E5X line in the card", f"**Line: the relations between sensors {verb}**, {mx[2]} [{mx[3]}, {mx[4]}] over the seven sets")
+has("E5X above the sum in the card", f"costs more than the sum of removing each alone on {mx[5]} of {mx[6]} sets.")
+DX = {}
+for sec in ("== Delta = ", "== The same on two broken"):
+    ln = e5x[e5x.index(sec):].split("\n")[1]
+    DX[sec] = {s_: f"{a} [{b}, {c}]" for s_, a, b, c in re.findall(rf"{SET5} {IV5}", ln.split(" | ", 1)[1])}
+has("E5X table, one broken", "| Δ: relations between sensors removed (one broken) | " + " | ".join(DX["== Delta = "][s_] for s_ in S5) + " |")
+has("E5X table, two broken", "| Δ on two broken sensors (shown) | " + " | ".join(DX["== The same on two broken"].get(s_, "–") for s_ in S5) + " |")
+sgx = {s_: (a, b, c) for s_, a, b, c, _ in re.findall(rf"{SET5} ([+-]\d\.\d{{3}}) \+ ([+-]\d\.\d{{3}}) = ([+-]\d\.\d{{3}}) \(both: ([+-]\d\.\d{{3}})\)", e5x)}
+has("E5X table, single sums", "| E5's single Δs: between + joint = sum | " + " | ".join(
+    (f"{sgx[s_][0]} + {sgx[s_][1]} = {sgx[s_][2]}" if s_ in sgx else "– (no joint relation)") for s_ in S5) + " |")
+fbx = dict(re.findall(rf"{SET5} ([+-]\d\.\d{{3}})(?=\s|$)", e5x[e5x.index("== Measured false blame"):].split("\n")[1][34:]))
+has("E5X table, false blame", "| the arm's false blame at the limit minus the promise | " + " | ".join(fbx[s_] for s_ in S5) + " |")
+check("E5X's plant values are E5's between relations", all(DX["== Delta = "][s_] == D5["between relations"][1][s_] for s_ in ("TEP", "multi-mode TEP")))
+check("E5X's single deltas are E5's", all(sgx[s_][0] == D5["between relations"][1][s_].split()[0] and sgx[s_][1] == D5["joint relation"][1][s_].split()[0] for s_ in sgx))
+has("E5X in 0.3", f"| E5X (31 Dec, Pushkar's go) | **The relations between sensors help, {mx[2]} [{mx[3]}, {mx[4]}]** over the seven development sets")
+has("9.5 row E5X", f"| E5X (31 Dec) | VOUCH-3 without its relations between sensors (E5's line) | 7 sets: {mx[2]} [{mx[3]}, {mx[4]}] | **{mx[1]}** | the same line |")
+has("17 E5X and E5L written down", "| 2026-12-31 | E5X and E5L: written down | none | 2e44072 | none |")
+has("17 E5X result", f"| **The relations between sensors help**, {mx[2]} [{mx[3]}, {mx[4]}] over seven sets; above the sum of the two single Δs on {mx[5]} of {mx[6]};")
+
+# ---- E5L's result (plan 10), from caf/results/e5/e5l.txt
+e5l = (R / "e5" / "e5l.txt").read_text(encoding="utf-8")
+ml = re.search(r"^E5L: (\d+) of (\d+) parts help; helps: (.*?); no effect: (.*?); hurts: (.*?); the same verdict as E5 \(E5X\) for (\d+) of (\d+)$", e5l, re.M)
+check("E5L judged in the result file", bool(ml) and ml[2] == ml[7] == "15")
+fl = re.findall(r"^  (\S+): (\d+) of (\d+) folds; repeat of E1R-3: (\d+) equal, (\d+) differ; the copy check's arm against E1R's VOUCH-2: (\d+) equal, (\d+) differ", e5l, re.M)
+check("E5L every fold present", len(fl) == 3 and all(a == b for _, a, b, *_ in fl), str(fl))
+check("E5L repeats E1R-3 and E1R exactly on every fold", all(a == c == e and d == f == "0" for _, a, b, c, d, e, f in fl), str(fl))
+nf = sum(int(x[1]) for x in fl)
+has("E5L repeat count", f"V3 gives back E1R-3's \"V3 check\" outcomes exactly on {nf} of {nf} folds, and the copy check's arm gives back E1R's VOUCH-2 exactly on {nf} of {nf} folds")
+other = re.search(r"^  verdicts not the same as E5's \(E5X's\): (.*)$", e5l, re.M)[1]
+has("E5L line in the card", f"**Line: {ml[1]} of {ml[2]} parts help** on the locked sets. Helps: {ml[3]}. No effect: {ml[4]}. Hurts: {ml[5]}. "
+    f"**The same verdict as E5 (E5X) for {ml[6]} of {ml[7]}**; not the same: {other}.")
+SL, SETL = ["Luo", "rig", "VitalDB"], r"(Luo|rig|VitalDB)"
+v5l = e5l[e5l.index("== VOUCH-3"):].split("\n")
+o1, o2 = (dict(re.findall(rf"{SETL} (\d\.\d{{3}})", v5l[i])) for i in (1, 2))
+has("E5L VOUCH-3 row", "| VOUCH-3, one broken | " + " | ".join(o1[s_] for s_ in SL) + " |")
+has("E5L VOUCH-3 two broken", "| VOUCH-3, two broken (both and only both named) | " + " | ".join(o2.get(s_, "–") for s_ in SL) + " |")
+REF = {x: v for v, g in zip(("helps", "no effect", "hurts"), m5.groups()[2:]) for x in g.split(", ") if x != "none"}
+REF["relations between sensors"] = mx[1]
+nl = 0
+for two, sec in ((False, "== Delta = "), (True, "== Pairs and recheck")):
+    for ln in e5l[e5l.index(sec):].split("\n\n")[0].splitlines()[1:]:
+        mm = re.match(rf"^  (.{{32}}) {IV5}  (helps|no effect|hurts)\s*(\(one broken; judged on two below\))? \| (.*)$", ln)
+        check(f"E5L result line parsed: {ln[:40]}", bool(mm))
+        lab0 = mm[1].strip()
+        lab = lab0 + (" (two broken)" if two else (" (one broken; shown)" if mm[6] else ""))
+        cells = {s_: f"{a} [{b}, {c}]" for s_, a, b, c in re.findall(rf"{SETL} {IV5}", mm[7])}
+        has(f"E5L table, {lab}", f"| {lab} | {mm[2]} [{mm[3]}, {mm[4]}] | {'–' if mm[6] else '**' + mm[5] + '**'} | {'–' if mm[6] else REF[lab0]} | "
+            + " | ".join(cells.get(s_, "–") for s_ in SL) + " |")
+        nl += 1
+check("E5L table has every part", nl == 17, str(nl))
+FBL = {"V3": "VOUCH-3", "copy check": "no copy check (VOUCH-2)", "agreement of the left-out fits": "no agreement (VOUCH-3's rule \"one\")",
+       "relations between sensors": "no relations between sensors (E5X's arm)"}
+for ln in e5l[e5l.index("== Measured false blame"):].split("\n\n")[0].splitlines()[1:]:
+    lab0 = ln[2:34].strip()
+    cells = dict(re.findall(rf"{SETL} ([+-]\d\.\d{{3}})(?=\s|$)", ln[34:]))
+    has(f"E5L false blame, {lab0}", f"| {FBL.get(lab0, 'no ' + lab0)} | " + " | ".join(cells.get(s_, "–") for s_ in SL) + " |")
+has("E5L in 0.3", f"| E5L (31 Dec, Pushkar's go) | **{ml[1]} of {ml[2]} parts help** on the locked round-2 sets (seventh use); the same verdict as E5 for {ml[6]} of {ml[7]}")
+has("9.5 row E5L", f"| E5L (31 Dec) | VOUCH-3 without one part, on the locked sets (E5's line) | {ml[2]} parts; hurt: gate ")
+has("9.5 row E5L verdict", f"| **{ml[1]} of {ml[2]} help** | the same line |")
+has("17 E5L result", f"| **{ml[1]} of {ml[2]} parts help**; the same verdict as E5 for {ml[6]} of {ml[7]}; repeat of E1R-3 and of E1R's VOUCH-2 {nf} of {nf} folds |")
+has("E5X and E5L in Appendix B", f"E5L: {ml[1]} of {ml[2]} parts help on the locked sets, the same verdict as E5 for {ml[6]} of {ml[7]}")
+swl = re.search(rf"^  scale by worlds\s+{IV5}.*?\| Luo {IV5}  rig {IV5}", e5l, re.M)
+has("5.2 carries E5L's number", f"On the locked sets (E5L): {swl[1]} [{swl[2]}, {swl[3]}] (Luo {swl[4]}, the rig {swl[7]}).")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)

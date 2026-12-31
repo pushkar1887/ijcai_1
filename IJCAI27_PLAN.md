@@ -94,6 +94,8 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E4 (30 Dec, Pushkar's go) | **PASS, 19 of 19** (set, K) pairs within the promise on the seven development sets; every K = all fold repeats round 5 exactly. With K = 5 the limit is infinite and VOUCH blames nobody; the single fit blames more than VOUCH's rule on the plants (TEP 0.110 against 0.010). A new mode or new activities: within the promise at the promise (0.011, 0.015), clearly not at α = 0.20 (0.215, 0.331) (§10, E4) |
 | E4L (30 Dec, Pushkar's go) | **PASS, 11 of 11** (set, K) pairs within the promise on the locked round-2 sets (sixth use); every K = all fold repeats E1R-3 exactly. Luo 0.070, the rig 0.028, VitalDB 0.089 at K = all; on the rig at K = 10 the single fit blames 0.119 against VOUCH's 0.037. [FLAG] VitalDB at K = 100 is 0.102 as a number (passes on its interval) (§10, E4L) |
 | E5 (31 Dec, Pushkar's go) | **12 of 15 parts help** on the seven development sets (§9.5's level 1 applied to a part). The inside checks (+0.111), the boundary rule (+0.108) and the joint relation (+0.080) carry most; pairs and recheck add +0.139 and +0.068 on two broken sensors. Scale by worlds (−0.006), the gate (−0.004) and the spread relations (−0.029) hurt; the between relations add +0.004. V3 repeats round 5 on every fold (17 of 69 within the CPU kernel). [FLAG] Seven verdicts lie within noise; E5 does not support §5.2's "core of the method" for the left-out scales (§10, E5) |
+| E5X (31 Dec, Pushkar's go) | **The relations between sensors help, +0.114 [+0.077, +0.138]** over the seven development sets when the between and joint kinds are taken out together (DSADS +0.153, REALDISP +0.190, PAMAP2 +0.074, CinC +0.107, VTaC +0.246; the plant's +0.041 and −0.013 are E5's); more than the two single Δs added on 5 of 5 sets. [FLAG] The family names the sensor, not either kind alone; not on the development plants (§10, E5X) |
+| E5L (31 Dec, Pushkar's go) | **13 of 15 parts help** on the locked round-2 sets (seventh use); the same verdict as E5 for 12 of 15 (scale by worlds, the spread relations and agreement differ, each within noise in both). The relations between sensors +0.187 [+0.063, +0.234]; on the rig the between relations carry the naming (+0.290) and the inside checks add +0.017. V3 repeats E1R-3 and the copy check's arm E1R's VOUCH-2 on 17 of 17 folds (§10, E5L) |
 | Next | Review with Pushkar |
 
 ---
@@ -319,7 +321,7 @@ For every training world k: fit the relations without k, and keep the largest er
 
 `s_j = 95% quantile over k of p_kj` and `q_j = r_j / s_j`
 
-A relation that some world can break gets a large s_j, so it says little later. This is the core of the method: on TEP it gave +0.141 net right over relations learned from normal running only (§15). E5 (§10) measured a narrower part, the left-out scales alone (the relations still learned across worlds, the limit still from left-out peaks): they add −0.006 [−0.015, +0.007] over five sets (TEP +0.024).
+A relation that some world can break gets a large s_j, so it says little later. This is the core of the method: on TEP it gave +0.141 net right over relations learned from normal running only (§15). E5 (§10) measured a narrower part, the left-out scales alone (the relations still learned across worlds, the limit still from left-out peaks): they add −0.006 [−0.015, +0.007] over five sets (TEP +0.024). On the locked sets (E5L): +0.038 [−0.018, +0.065] (Luo +0.086, the rig −0.009).
 
 ### 5.3 Step 3: the smallest set that explains
 
@@ -1216,6 +1218,8 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E4 (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | 19 (set, K) pairs | **PASS, 19 of 19** | the same line |
 | E4L (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | 11 (set, K) pairs | **PASS, 11 of 11** | the same line |
 | E5 (31 Dec) | VOUCH-3 without one part (the card's own line: §9.5's level 1 applied to a part) | 15 parts; hurt: scale by worlds −0.006, gate −0.004, spread relations −0.029 | **12 of 15 help** | the same line |
+| E5X (31 Dec) | VOUCH-3 without its relations between sensors (E5's line) | 7 sets: +0.114 [+0.077, +0.138] | **helps** | the same line |
+| E5L (31 Dec) | VOUCH-3 without one part, on the locked sets (E5's line) | 15 parts; hurt: gate −0.003, agreement −0.003 | **13 of 15 help** | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -2152,6 +2156,34 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Forecast (Claude, written before the run):** they help, by more than either kind alone. Wearables +0.05 to +0.15 per set: their inside checks already see bias, gain, drift and noise through the length of gravity and the gyroscope's turn, and only a misplaced IMU is seen by relations alone. The ICU more: CinC +0.10 to +0.25, VTaC +0.20 to +0.40 (E5's joint relation carried the ICU, +0.080 and +0.208). With the plant's +0.041 and −0.013 from E5, a mean of +0.08 to +0.18 over the seven sets. On at least four of the five sets Δ is above the sum of E5's two single Δs.
 - [FLAG] **Two of the seven values are known before the run** (the plant's, from E5), and the arm was proposed after E5's result. The line is E5's own and the arm is fixed here, before any code; the paper says that E5X was added after E5.
 
+**Run card E5X** (2026-12-31)
+
+- **Commits and commands:** written down at 2e44072, code at 13b8340 (`dev2.cross`, variant set `e5x`, `e5_test.py --cross`; the same commit carries the tag `e5l` of E5L). Here: `dev2.py <cinc, vtac> e5x --procs 1`, `dev2.py <pamap2, dsads> e5x --procs 2`, `dev2.py realdisp e5x --procs 3` and `dev2.py realdisp e5x --procs 5 --folds 12,13,14,15,16` (deviation 1); `e5_test.py --cross` → `caf/results/e5/e5x.txt`. Every fold is present (DSADS 8, REALDISP 17, PAMAP2 8, CinC 5, VTaC 1) and the arm's cases equal E5's on every set; on the plant the arm is E5's own files (TEP 5, multi-mode TEP 25).
+- **Time:** CinC 1 s per fold, VTaC 3 s; PAMAP2 104 to 322 s; DSADS 182 to 233 s; REALDISP 131 to 984 s (up to eight folds at a time). **Seeds:** round 5's benches and folds; resamples 0, drawn as in E5, so the plant's two values are E5's to the last digit. **Warnings (rule 20):** only the known All-NaN slice at `caf/fields/icu.py` line 66 (CinC 1,003 and VTaC 446 times, as in E5); none on DSADS, PAMAP2 or REALDISP (`logs/e5x_*.log`).
+- **Deviation from the card:**
+  1. *REALDISP's fold 13 ran twice.* To finish earlier, a second process took folds 12 to 16 when the first had finished two of its seventeen folds. The first then skipped folds 12, 14, 15 and 16, whose files existed, but it started fold 13 about three seconds before the second wrote it (13:09). Both runs are the same code on the same machine and the same cases (3,234 each time); the later write replaced the earlier one. No result had been read.
+
+**Result.** Δ = VOUCH-3 minus VOUCH-3 without its relations between sensors [95%, resamples of test worlds], net right at equal measured false blame = the promise; the plant's arm is E5's "no between relations":
+
+| Set | DSADS | REALDISP | PAMAP2 | TEP | multi-mode TEP | CinC | VTaC |
+|---|---|---|---|---|---|---|---|
+| Δ: relations between sensors removed (one broken) | +0.153 [+0.132, +0.178] | +0.190 [+0.171, +0.210] | +0.074 [−0.069, +0.156] | +0.041 [−0.016, +0.069] | −0.013 [−0.179, +0.064] | +0.107 [+0.058, +0.139] | +0.246 [+0.097, +0.328] |
+| E5's single Δs: between + joint = sum | +0.039 + +0.043 = +0.082 | +0.012 + +0.037 = +0.049 | −0.044 + +0.035 = −0.009 | – (no joint relation) | – (no joint relation) | +0.016 + +0.080 = +0.096 | −0.022 + +0.208 = +0.186 |
+| Δ on two broken sensors (shown) | +0.019 [+0.013, +0.026] | +0.027 [+0.020, +0.035] | −0.015 [−0.040, +0.000] | – | – | +0.086 [+0.039, +0.121] | +0.194 [+0.090, +0.298] |
+| the arm's false blame at the limit minus the promise | −0.125 | −0.068 | −0.121 | −0.060 | −0.036 | +0.004 | +0.007 |
+
+**Line: the relations between sensors help**, +0.114 [+0.077, +0.138] over the seven sets (on two broken sensors, shown: +0.062 [+0.038, +0.084] over five). Removing both kinds together costs more than the sum of removing each alone on 5 of 5 sets.
+
+**Forecast against result.** More than either kind alone: right (above the sum on 5 of 5 sets). Wearables +0.05 to +0.15 per set: right for PAMAP2 (+0.074), too low for DSADS (+0.153) and REALDISP (+0.190): the inside checks cover for the relations less than I said. CinC +0.10 to +0.25 (+0.107) and VTaC +0.20 to +0.40 (+0.246): right. A mean of +0.08 to +0.18: right (+0.114).
+
+- [FLAG] **The relations between sensors name the broken sensor on wearables and in the ICU, as a family.** Together they add +0.107 to +0.246 on four of the five sets with a joint relation, against +0.004 (between) and +0.080 (joint) alone over their sets in E5. On REALDISP the pair is worth +0.190 against +0.012 and +0.037 alone. The paper can say that looking across sensors is what names the broken sensor there, and must say that two kinds which overlap carry it: E5's one-at-a-time table understates both.
+- [FLAG] **Not on the development plants.** TEP +0.041 [−0.016, +0.069] and multi-mode TEP −0.013 [−0.179, +0.064]: there the inside checks carry the naming (+0.287, +0.219 in E5). E5L's rig is the opposite case (§10, E5L), so no single sentence covers plants.
+- [FLAG] **Two broken sensors gain little from the relations on wearables** (DSADS +0.019, REALDISP +0.027, PAMAP2 −0.015 [−0.040, +0.000]), against the ICU's +0.086 and +0.194. A likely reason, not tested: with two IMUs broken, each one's relations pass through the other. PAMAP2's one-sensor interval also reaches below 0 (+0.074 [−0.069, +0.156]).
+
+**Errors found:** none in a number. One in the process: REALDISP's fold 13 ran twice (deviation 1).
+
+**Next:** E5L (below), then stop for review with Pushkar.
+
 ### E5L. E5 on the locked round-2 test sets (written down on 2026-12-31, before any of them is read for it; Pushkar's go)
 
 > **In plain words.** E5 and E5X measure what each part of VOUCH-3 adds on the seven development sets, the sets VOUCH-3 was built on, where a part can look useful by chance. E5L measures the same parts once on the three locked sets (Luo 2020, the hydraulic rig, VitalDB). Seventh use of these sets. VOUCH-3 is fixed (Appendix B, 2026-12-29): nothing seen here changes the method or E5's verdicts.
@@ -2164,6 +2196,77 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Where:** Luo and the rig on GitHub (`.github/workflows/e5l.yml`, one job per fold, the data from their sources with checksums, as in E1R-3), VitalDB here; `caf/exp/e5l.py <luo|hydraulic|vitaldb>`, refused unless the tag `e5l` exists. Scored here by `caf/exp/e5_test.py --locked` → `caf/results/e5/e5l.txt`. Outcomes in `data/proc/e5l/`. One run; no second run because a number looks bad.
 - **Forecast (Claude, written before the run):** the parts that clearly helped on development data help here too: the inside checks (most on the rig, +0.15 to +0.30, as on TEP), the joint relation (VitalDB +0.05 to +0.20, Luo +0.02 to +0.05), waiting, pairs and recheck on two broken sensors, and E5X's relations between sensors. The copy check repeats E1R-2 against E1R, so it is known in advance: about +0.087 on the rig, +0.056 on Luo, +0.038 on VitalDB (§10, E1R-2). The parts within noise on development data (scale by worlds, the gate, the between relations, the spread relations, longer windows, pooled scales, the evidence sum, agreement) land within ±0.03 per set, their signs as by chance. E5L: 10 to 13 of 15 parts help; the same verdict as E5 (E5X) for 10 to 12 of 15.
 - [FLAG] **Seventh use of these sets** (E1R, E1R-2, E1R-3, E3R, E8R, E4L, now E5L), at Pushkar's request. Their VOUCH-3 numbers are known (E1R-2, E1R-3's "V3 check"), and so is the copy check's worth (E1R-2 against E1R). A part that helps here and not on development data, or the reverse, is reported as such; it does not choose VOUCH-3's parts.
+
+**Run card E5L** (2026-12-31)
+
+- **Commits and commands:** written down at 2e44072, code at 13b8340 (tag `e5l`: `caf/exp/e5l.py`, `e5_test.py --locked`, `.github/workflows/e5l.yml`), pushed before any locked set was opened for it. `e5l.py vitaldb --procs 1` here (1 fold, 3 s); the rig and Luo 2020 on GitHub (runs 52920812154 and 52920807999, one job per fold: the rig 173 to 295 s, Luo 617 to 1,124 s per fold; the data from their sources, checksums OK, the code tests passed in every job: 86, 2 skipped); `e5_test.py --locked` here → `caf/results/e5/e5l.txt`. Every fold of E1R is present (Luo 10, the rig 6, VitalDB 1). Only E5L's arms ran; nothing else was computed on these sets.
+- **Repeat checks:** V3 gives back E1R-3's "V3 check" outcomes exactly on 17 of 17 folds, and the copy check's arm gives back E1R's VOUCH-2 exactly on 17 of 17 folds; the cases equal both files' on every fold. The GitHub jobs ran on five kinds of CPU (AMD EPYC 7763, 9V74 and 9V45; Intel Xeon 6975P-C and Platinum 8573C; OpenBLAS kernels Haswell and SkylakeX), and still no outcome differs.
+- **Seeds:** E1R's cases; resamples 0, the sets drawn in the order Luo, rig, VitalDB. **Warnings (rule 20):** only the known All-NaN slice at `caf/fields/icu.py` line 66 on VitalDB (233 times, as in E1R-3); none in the 16 GitHub logs.
+
+**VOUCH-3.** Net right at equal measured false blame = the promise 0.10 (E1R's measure):
+
+| Set | Luo 2020 (wearables) | hydraulic rig (plant) | VitalDB (ICU) |
+|---|---|---|---|
+| VOUCH-3, one broken | 0.714 | 0.795 | 0.509 |
+| VOUCH-3, two broken (both and only both named) | 0.205 | – | 0.266 |
+
+**Δ per part** = VOUCH-3 minus VOUCH-3 without the part [95%, 10,000 resamples of test worlds]; the line judges the mean over the locked sets where the part exists, each set the same weight; pairs and recheck are judged on two broken sensors. "E5's line" is E5's verdict on the development sets (E5X's for the relations between sensors):
+
+| Part removed | Mean Δ over its sets [95%] | Line | E5's line | Luo 2020 (wearables) | hydraulic rig (plant) | VitalDB (ICU) |
+|---|---|---|---|---|---|---|
+| scale by worlds | +0.038 [−0.018, +0.065] | **helps** | hurts | +0.086 [−0.025, +0.137] | −0.009 [−0.020, +0.007] | – |
+| gate | −0.003 [−0.028, +0.005] | **hurts** | hurts | +0.011 [−0.011, +0.025] | −0.006 [−0.015, +0.008] | −0.016 [−0.078, +0.010] |
+| inside checks | +0.069 [+0.035, +0.091] | **helps** | helps | +0.103 [+0.072, +0.117] | +0.017 [−0.018, +0.066] | +0.086 [+0.007, +0.135] |
+| between relations | +0.111 [+0.041, +0.142] | **helps** | helps | +0.045 [−0.157, +0.101] | +0.290 [+0.255, +0.338] | −0.001 [−0.075, +0.055] |
+| joint relation | +0.099 [+0.039, +0.123] | **helps** | helps | +0.059 [−0.019, +0.098] | – | +0.138 [+0.061, +0.179] |
+| copy check | +0.060 [+0.033, +0.084] | **helps** | helps | +0.056 [+0.011, +0.093] | +0.087 [+0.063, +0.112] | +0.037 [−0.037, +0.081] |
+| spread relations | +0.011 [−0.018, +0.041] | **helps** | hurts | – | +0.011 [−0.018, +0.041] | – |
+| longer windows | +0.024 [−0.048, +0.059] | **helps** | helps | +0.056 [−0.084, +0.127] | −0.008 [−0.039, +0.010] | – |
+| waiting | +0.038 [−0.020, +0.064] | **helps** | helps | +0.077 [−0.044, +0.124] | −0.001 [−0.013, +0.021] | – |
+| pairs (two broken) | +0.154 [+0.106, +0.186] | **helps** | helps | +0.107 [+0.062, +0.127] | – | +0.201 [+0.118, +0.266] |
+| pairs (one broken; shown) | −0.003 [−0.033, +0.013] | – | – | −0.005 [−0.011, +0.009] | – | −0.002 [−0.062, +0.026] |
+| recheck (two broken) | +0.086 [+0.053, +0.113] | **helps** | helps | +0.046 [+0.024, +0.060] | – | +0.127 [+0.064, +0.179] |
+| recheck (one broken; shown) | +0.001 [−0.021, +0.007] | – | – | −0.000 [−0.004, +0.000] | – | +0.002 [−0.040, +0.015] |
+| pooled scales | +0.023 [−0.014, +0.036] | **helps** | helps | +0.045 [−0.007, +0.058] | −0.007 [−0.023, +0.010] | +0.032 [−0.041, +0.080] |
+| evidence sum | +0.051 [−0.025, +0.083] | **helps** | helps | +0.131 [−0.042, +0.189] | −0.061 [−0.079, −0.018] | +0.082 [−0.037, +0.148] |
+| agreement of the left-out fits | −0.003 [−0.021, +0.026] | **hurts** | helps | +0.016 [−0.015, +0.066] | −0.021 [−0.037, +0.004] | – |
+| relations between sensors | +0.187 [+0.063, +0.234] | **helps** | helps | +0.127 [−0.223, +0.214] | +0.290 [+0.255, +0.338] | +0.146 [+0.060, +0.228] |
+
+**Measured false blame at the promised limit minus the promise** (level 2, shown; the limit comes from left-out peaks in every arm):
+
+| Arm | Luo 2020 (wearables) | hydraulic rig (plant) | VitalDB (ICU) |
+|---|---|---|---|
+| VOUCH-3 | −0.030 | −0.072 | −0.011 |
+| no scale by worlds | −0.030 | −0.100 | – |
+| no gate | −0.030 | −0.072 | −0.011 |
+| no inside checks | −0.030 | −0.094 | −0.016 |
+| no between relations | −0.030 | −0.044 | −0.001 |
+| no joint relation | −0.030 | – | +0.029 |
+| no copy check (VOUCH-2) | −0.030 | −0.100 | +0.009 |
+| no spread relations | – | −0.100 | – |
+| no longer windows | −0.030 | −0.061 | – |
+| no waiting | −0.030 | −0.072 | – |
+| no pairs | −0.030 | – | +0.009 |
+| no recheck | −0.030 | – | −0.001 |
+| no pooled scales | −0.030 | −0.100 | +0.019 |
+| no evidence sum | −0.030 | −0.044 | +0.014 |
+| no agreement (VOUCH-3's rule "one") | −0.030 | −0.067 | – |
+| no relations between sensors (E5X's arm) | −0.052 | −0.044 | −0.001 |
+
+**Line: 13 of 15 parts help** on the locked sets. Helps: scale by worlds, inside checks, between relations, joint relation, copy check, spread relations, longer windows, waiting, pooled scales, evidence sum, relations between sensors, pairs, recheck. No effect: none. Hurts: gate, agreement of the left-out fits. **The same verdict as E5 (E5X) for 12 of 15**; not the same: scale by worlds (helps here, hurts in E5), spread relations (helps here, hurts in E5), agreement of the left-out fits (hurts here, helps in E5). All three lie within noise in both runs (E5: −0.006 [−0.015, +0.007], −0.029 [−0.097, +0.020], +0.004 [−0.015, +0.036]; E5L above).
+
+**Forecast against result.** The parts that clearly helped on development data help here too: right for every one (the inside checks +0.069, the joint relation +0.099, waiting +0.038, pairs +0.154 and recheck +0.086 on two broken sensors, the relations between sensors +0.187). The inside checks most on the rig (+0.15 to +0.30, as on TEP): wrong, the rig +0.017 [−0.018, +0.066] (Luo +0.103, VitalDB +0.086). The joint relation: VitalDB +0.05 to +0.20, right (+0.138); Luo +0.02 to +0.05, just above (+0.059). The copy check, known in advance: right (the rig +0.087, Luo +0.056, VitalDB +0.037), and its arm repeats E1R's VOUCH-2 exactly. The parts within noise on development data within ±0.03 per set: wrong for most; only the gate, the spread relations and agreement stayed there. On the rig the between relations add +0.290 [+0.255, +0.338] and the evidence sum −0.061 [−0.079, −0.018]; on Luo scale by worlds +0.086, waiting +0.077, longer windows +0.056, pooled scales +0.045 and the evidence sum +0.131; on VitalDB the evidence sum +0.082 and pooled scales +0.032. 10 to 13 of 15 help: right (13). The same verdict for 10 to 12 of 15: right (12).
+
+- [FLAG] **On the rig the between relations name the faults, not the inside checks:** +0.290 [+0.255, +0.338] against +0.017 [−0.018, +0.066]. On TEP it was the reverse (+0.041 against +0.287, E5). Which kind carries a plant depends on the plant, its sensors and its faults; E5L may not ask why (no breakdown by fault kind on these sets). The paper reports both plants and generalises neither.
+- [FLAG] **The relations between sensors, as a family, help on all three locked sets:** +0.187 [+0.063, +0.234] (Luo +0.127, the rig +0.290, VitalDB +0.146), more than on the development sets (+0.114, E5X). With E5X this is the paper's best evidence for its main idea: on 9 of 10 sets (all but multi-mode TEP) looking across sensors adds to what each sensor's own checks find. Luo's interval runs from −0.223 to +0.214, so there the gain depends on the person.
+- [FLAG] **Luo's intervals are wide for many parts** (between relations [−0.157, +0.101], the evidence sum [−0.042, +0.189], longer windows [−0.084, +0.127]): resamples of 30 test people swing far. The cause is not looked for: these sets are not split by person.
+- [FLAG] **The evidence sum costs the rig −0.061 [−0.079, −0.018]**, the only per-set interval of E5L wholly below 0; on the development plants it also pointed down (TEP −0.011, multi-mode TEP −0.035) while it helps wearables and the ICU. A part chosen per field would be a new method chosen after the result, and is not made here.
+- [FLAG] **VitalDB at the limit:** VOUCH-3 measures 0.089 at the promised 0.10, but several arms pass the promise as a number (no joint relation 0.129, no pooled scales 0.119, no evidence sum 0.114, no copy check and no pairs 0.109). As on VTaC in E5, the ICU's split fit is the one whose promise depends on the parts.
+- [FLAG] **Seventh use of these sets.** The three verdicts that differ from E5 are noise in both runs; E5 and E5L are reported side by side, and E5L does not choose VOUCH-3's parts.
+
+**Errors found:** none.
+
+**Next:** stop for review with Pushkar. VOUCH-3 does not change (Appendix B, 2026-12-29). E6 and E7 have no go yet.
 
 ### E6. How small, how fast, and two at once?
 
@@ -2607,7 +2710,9 @@ D:\ijcai\
 | 2026-12-30 | E4L | `e4.py <vitaldb, hydraulic, luo> k` here; `e4_test.py --locked` | afbdcfb (written before), 0468518 (tag e4l) | Luo 2020, hydraulic rig, VitalDB (locked, sixth use) | **Pass, 11 of 11**; repeat of E1R-3 17 of 17 folds |
 | 2026-12-30 | E5: written down | none | 2eb8a4a (dc01edd, 918d96b before any code) | none | E5's parts, measure, line and forecast before any code or run (§10, E5) |
 | 2026-12-31 | E5 | `dev2.py <dsads, realdisp, pamap2, tep, cinc, vtac> e5` and `e5.py` here; `dev2.py plant e5` on GitHub (52843865010); `e5_test.py` | 2eb8a4a (written before), 5dd2c26, 6e4c5bd (scorer), fd6d2f7 and e94503f (runner) | the seven development sets | **12 of 15 parts help**; hurt: scale by worlds −0.006, gate −0.004, spread relations −0.029; repeat of round 5 exact on 52 of 69 folds, 17 within the CPU kernel; fewer IMUs 25 of 25 subsets |
-| 2026-12-31 | E5X and E5L: written down | none | this commit | none | E5X's arm (relations between sensors as a whole) and E5L (E5 with E5X's arm on the locked sets), measure, line and forecast before any code or run (§10, E5X and E5L) |
+| 2026-12-31 | E5X and E5L: written down | none | 2e44072 | none | E5X's arm (relations between sensors as a whole) and E5L (E5 with E5X's arm on the locked sets), measure, line and forecast before any code or run (§10, E5X and E5L) |
+| 2026-12-31 | E5X | `dev2.py <cinc, vtac, pamap2, dsads, realdisp> e5x` here; `e5_test.py --cross` | 2e44072 (written before), 13b8340 | the five development sets with a joint relation (the plant from E5's files) | **The relations between sensors help**, +0.114 [+0.077, +0.138] over seven sets; above the sum of the two single Δs on 5 of 5; REALDISP's fold 13 ran twice (same code, machine and cases) |
+| 2026-12-31 | E5L | `e5l.py vitaldb` here; `e5l.py <hydraulic, luo>` on GitHub (52920812154, 52920807999); `e5_test.py --locked` | 2e44072 (written before), 13b8340 (tag e5l) | Luo 2020, hydraulic rig, VitalDB (locked, seventh use) | **13 of 15 parts help**; the same verdict as E5 for 12 of 15; repeat of E1R-3 and of E1R's VOUCH-2 17 of 17 folds |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2691,6 +2796,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-30 | E5 on the seven development sets as written in §10 (one part of VOUCH-3 removed at a time; fewer IMUs on DSADS), in parallel here and on GitHub; the warm-up left for a design talk | Pushkar ("start e5 , do in parallel") |
 | 2026-12-31 | E5: 12 of 15 parts of VOUCH-3 help on the development sets; scale by worlds, the gate and the spread relations hurt (−0.006, −0.004, −0.029), and the between relations add +0.004. VOUCH-3 does not change in E5; dropping a part is Pushkar's decision (§10, E5) | result (§10, E5) |
 | 2026-12-31 | E5X: VOUCH-3 without its relations between sensors (between and joint together) on the development sets, and E5L: E5 with E5X's arm once on the locked round-2 sets (seventh use), both as written in §10; VOUCH-3 does not change | Pushkar ("omplete Claude's proposed additional cross-sensor ablation on development data", "run the the e5 on locked set") |
+| 2026-12-31 | E5X: the relations between sensors help as a family, +0.114 [+0.077, +0.138] over the seven development sets, more than the between and joint kinds alone added together on 5 of 5 sets; E5L: 13 of 15 parts help on the locked sets, the same verdict as E5 for 12 of 15; VOUCH-3 does not change (§10, E5X and E5L) | result (§10, E5X and E5L) |
 
 ## Appendix C. Sources
 

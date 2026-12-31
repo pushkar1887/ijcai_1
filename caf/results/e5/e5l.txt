@@ -1,0 +1,53 @@
+E5L (plan 10, written down on 2026-12-31 before the run): E5 with E5X's arm on the locked round-2 sets (Luo 2020, the hydraulic rig, VitalDB), seventh use
+
+Files; the repeat of E1R-3 (V3 against its "V3 check") and of E1R (the copy check's arm against E1R's VOUCH-2), every fold; the cases equal both files' or the scorer stops:
+  Luo: 10 of 10 folds; repeat of E1R-3: 10 equal, 0 differ; the copy check's arm against E1R's VOUCH-2: 10 equal, 0 differ
+  rig: 6 of 6 folds; repeat of E1R-3: 6 equal, 0 differ; the copy check's arm against E1R's VOUCH-2: 6 equal, 0 differ
+  VitalDB: 1 of 1 folds; repeat of E1R-3: 1 equal, 0 differ; the copy check's arm against E1R's VOUCH-2: 1 equal, 0 differ
+
+== VOUCH-3 ("V3"): net right at equal measured false blame = the promise 0.10, one broken sensor (large, stuck left out); two broken (both and only both named) ==
+  one broken: Luo 0.714  rig 0.795  VitalDB 0.509
+  two broken: Luo 0.205  VitalDB 0.266
+
+== Delta = V3 minus V3 without the part [95%, resamples of test worlds]; mean over the locked sets where the part exists, each set the same weight; the line: helps above 0, no effect at 0, hurts below 0 ==
+  scale by worlds                  +0.038 [-0.018, +0.065]  helps     | Luo +0.086 [-0.025, +0.137]  rig -0.009 [-0.020, +0.007]
+  gate                             -0.003 [-0.028, +0.005]  hurts     | Luo +0.011 [-0.011, +0.025]  rig -0.006 [-0.015, +0.008]  VitalDB -0.016 [-0.078, +0.010]
+  inside checks                    +0.069 [+0.035, +0.091]  helps     | Luo +0.103 [+0.072, +0.117]  rig +0.017 [-0.018, +0.066]  VitalDB +0.086 [+0.007, +0.135]
+  between relations                +0.111 [+0.041, +0.142]  helps     | Luo +0.045 [-0.157, +0.101]  rig +0.290 [+0.255, +0.338]  VitalDB -0.001 [-0.075, +0.055]
+  joint relation                   +0.099 [+0.039, +0.123]  helps     | Luo +0.059 [-0.019, +0.098]  VitalDB +0.138 [+0.061, +0.179]
+  copy check                       +0.060 [+0.033, +0.084]  helps     | Luo +0.056 [+0.011, +0.093]  rig +0.087 [+0.063, +0.112]  VitalDB +0.037 [-0.037, +0.081]
+  spread relations                 +0.011 [-0.018, +0.041]  helps     | rig +0.011 [-0.018, +0.041]
+  longer windows                   +0.024 [-0.048, +0.059]  helps     | Luo +0.056 [-0.084, +0.127]  rig -0.008 [-0.039, +0.010]
+  waiting                          +0.038 [-0.020, +0.064]  helps     | Luo +0.077 [-0.044, +0.124]  rig -0.001 [-0.013, +0.021]
+  pairs                            -0.003 [-0.033, +0.013]  hurts     (one broken; judged on two below) | Luo -0.005 [-0.011, +0.009]  VitalDB -0.002 [-0.062, +0.026]
+  recheck                          +0.001 [-0.021, +0.007]  helps     (one broken; judged on two below) | Luo -0.000 [-0.004, +0.000]  VitalDB +0.002 [-0.040, +0.015]
+  pooled scales                    +0.023 [-0.014, +0.036]  helps     | Luo +0.045 [-0.007, +0.058]  rig -0.007 [-0.023, +0.010]  VitalDB +0.032 [-0.041, +0.080]
+  evidence sum                     +0.051 [-0.025, +0.083]  helps     | Luo +0.131 [-0.042, +0.189]  rig -0.061 [-0.079, -0.018]  VitalDB +0.082 [-0.037, +0.148]
+  agreement of the left-out fits   -0.003 [-0.021, +0.026]  hurts     | Luo +0.016 [-0.015, +0.066]  rig -0.021 [-0.037, +0.004]
+  relations between sensors        +0.187 [+0.063, +0.234]  helps     | Luo +0.127 [-0.223, +0.214]  rig +0.290 [+0.255, +0.338]  VitalDB +0.146 [+0.060, +0.228]
+
+== Pairs and recheck, judged on two broken sensors (large; both and only both named), at equal measured false blame = 0.10 ==
+  pairs                            +0.154 [+0.106, +0.186]  helps     | Luo +0.107 [+0.062, +0.127]  VitalDB +0.201 [+0.118, +0.266]
+  recheck                          +0.086 [+0.053, +0.113]  helps     | Luo +0.046 [+0.024, +0.060]  VitalDB +0.127 [+0.064, +0.179]
+
+== Measured false blame at the promised limit minus the promise, per arm (shown; the limit is from left-out peaks in every arm) ==
+  V3                               Luo -0.030  rig -0.072  VitalDB -0.011
+  scale by worlds                  Luo -0.030  rig -0.100
+  gate                             Luo -0.030  rig -0.072  VitalDB -0.011
+  inside checks                    Luo -0.030  rig -0.094  VitalDB -0.016
+  between relations                Luo -0.030  rig -0.044  VitalDB -0.001
+  joint relation                   Luo -0.030  VitalDB +0.029
+  copy check                       Luo -0.030  rig -0.100  VitalDB +0.009
+  spread relations                 rig -0.100
+  longer windows                   Luo -0.030  rig -0.061
+  waiting                          Luo -0.030  rig -0.072
+  pairs                            Luo -0.030  VitalDB +0.009
+  recheck                          Luo -0.030  VitalDB -0.001
+  pooled scales                    Luo -0.030  rig -0.100  VitalDB +0.019
+  evidence sum                     Luo -0.030  rig -0.044  VitalDB +0.014
+  agreement of the left-out fits   Luo -0.030  rig -0.067
+  relations between sensors        Luo -0.052  rig -0.044  VitalDB -0.001
+
+  verdicts not the same as E5's (E5X's): scale by worlds (helps here, hurts in E5), spread relations (helps here, hurts in E5), agreement of the left-out fits (hurts here, helps in E5)
+
+E5L: 13 of 15 parts help; helps: scale by worlds, inside checks, between relations, joint relation, copy check, spread relations, longer windows, waiting, pooled scales, evidence sum, relations between sensors, pairs, recheck; no effect: none; hurts: gate, agreement of the left-out fits; the same verdict as E5 (E5X) for 12 of 15
