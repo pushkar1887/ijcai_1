@@ -1,0 +1,62 @@
+E5 (plan 10, written down on 2026-12-30 before any code or run): which parts of VOUCH-3 matter, on the seven development sets.
+
+Files; the repeat of round 5 (V3 against round 5's "V3 check", every fold); round 4's cases for the copy check:
+  DSADS: 8 of 8 folds; repeat: 3 equal, 5 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+  REALDISP: 17 of 17 folds; repeat: 5 equal, 12 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+  PAMAP2: 8 of 8 folds; repeat: 8 equal, 0 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+  TEP: 5 of 5 folds; repeat: 5 equal, 0 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+  multi-mode TEP: 25 of 25 folds; repeat: 25 equal, 0 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+  CinC: 5 of 5 folds; repeat: 5 equal, 0 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+  VTaC: 1 of 1 folds; repeat: 1 equal, 0 differ, 0 without round 5's file; round 4's cases equal to E5's: yes
+
+== VOUCH-3 ("V3"): net right at equal measured false blame = the promise, one broken sensor (large, stuck left out) ==
+  DSADS 0.672  REALDISP 0.776  PAMAP2 0.680  TEP 0.508  multi-mode TEP 0.421  CinC 0.468  VTaC 0.566
+
+== Delta = V3 minus V3 without the part [95%, resamples of test worlds]; mean over the sets where the part exists, each set the same weight; the line: helps above 0, no effect at 0, hurts below 0 ==
+  scale by worlds                  -0.006 [-0.015, +0.007]  hurts     | DSADS -0.022 [-0.033, -0.007]  REALDISP -0.010 [-0.018, +0.003]  PAMAP2 -0.007 [-0.017, +0.015]  TEP +0.024 [-0.010, +0.068]  multi-mode TEP -0.014 [-0.046, +0.019]
+  gate                             -0.004 [-0.015, +0.027]  hurts     | DSADS -0.006 [-0.013, +0.000]  REALDISP -0.005 [-0.008, -0.000]  PAMAP2 -0.004 [-0.016, +0.007]  TEP +0.007 [-0.063, +0.186]  multi-mode TEP +0.044 [-0.004, +0.125]  CinC -0.028 [-0.047, -0.001]  VTaC -0.034 [-0.048, +0.027]
+  inside checks                    +0.111 [+0.087, +0.131]  helps     | DSADS +0.007 [-0.008, +0.021]  REALDISP +0.013 [-0.008, +0.036]  PAMAP2 +0.112 [+0.058, +0.178]  TEP +0.287 [+0.239, +0.327]  multi-mode TEP +0.219 [+0.123, +0.302]  CinC +0.028 [-0.005, +0.049]  VTaC +0.109 [-0.009, +0.162]
+  between relations                +0.004 [-0.027, +0.026]  helps     | DSADS +0.039 [+0.021, +0.060]  REALDISP +0.012 [+0.002, +0.025]  PAMAP2 -0.044 [-0.156, +0.019]  TEP +0.041 [-0.016, +0.069]  multi-mode TEP -0.013 [-0.179, +0.064]  CinC +0.016 [-0.016, +0.030]  VTaC -0.022 [-0.143, +0.039]
+  joint relation                   +0.080 [+0.052, +0.093]  helps     | DSADS +0.043 [+0.033, +0.058]  REALDISP +0.037 [+0.026, +0.051]  PAMAP2 +0.035 [-0.011, +0.047]  CinC +0.080 [+0.033, +0.105]  VTaC +0.208 [+0.084, +0.264]
+  copy check                       +0.037 [+0.015, +0.062]  helps     | DSADS +0.027 [+0.021, +0.043]  REALDISP +0.015 [+0.010, +0.029]  PAMAP2 +0.055 [+0.011, +0.121]  TEP +0.055 [-0.033, +0.102]  multi-mode TEP +0.027 [-0.060, +0.077]  CinC +0.049 [+0.009, +0.067]  VTaC +0.033 [-0.058, +0.156]
+  boundary rule                    +0.108 [+0.017, +0.227]  helps     | TEP +0.063 [-0.013, +0.289]  multi-mode TEP +0.153 [+0.012, +0.289]
+  spread relations                 -0.029 [-0.097, +0.020]  hurts     | TEP -0.015 [-0.044, +0.008]  multi-mode TEP -0.043 [-0.177, +0.054]
+  longer windows                   +0.029 [-0.009, +0.063]  helps     | DSADS -0.007 [-0.022, +0.007]  REALDISP +0.015 [+0.003, +0.029]  PAMAP2 +0.042 [+0.011, +0.091]  TEP +0.055 [-0.054, +0.185]  multi-mode TEP +0.038 [-0.126, +0.116]
+  waiting                          +0.037 [+0.015, +0.050]  helps     | DSADS +0.028 [+0.002, +0.042]  REALDISP +0.028 [+0.004, +0.051]  PAMAP2 +0.029 [-0.047, +0.049]  TEP +0.049 [+0.008, +0.070]  multi-mode TEP +0.051 [-0.009, +0.113]
+  pairs                            -0.016 [-0.029, -0.005]  hurts     (one broken; judged on two below) | DSADS -0.011 [-0.023, -0.001]  REALDISP -0.005 [-0.011, +0.004]  PAMAP2 -0.007 [-0.018, +0.012]  CinC -0.019 [-0.042, -0.002]  VTaC -0.039 [-0.099, +0.006]
+  recheck                          -0.003 [-0.013, -0.002]  hurts     (one broken; judged on two below) | DSADS -0.000 [-0.001, -0.000]  REALDISP -0.002 [-0.005, -0.000]  PAMAP2 -0.002 [-0.005, +0.000]  CinC -0.006 [-0.010, -0.002]  VTaC -0.005 [-0.055, +0.000]
+  pooled scales                    +0.010 [-0.006, +0.029]  helps     | DSADS -0.016 [-0.030, -0.002]  REALDISP -0.001 [-0.014, +0.011]  PAMAP2 -0.024 [-0.045, +0.001]  TEP +0.010 [-0.041, +0.081]  multi-mode TEP +0.020 [-0.036, +0.076]  CinC +0.035 [+0.001, +0.051]  VTaC +0.048 [+0.003, +0.160]
+  evidence sum                     +0.036 [+0.000, +0.054]  helps     | DSADS +0.062 [+0.050, +0.078]  REALDISP +0.049 [+0.036, +0.067]  PAMAP2 +0.068 [-0.007, +0.096]  TEP -0.011 [-0.098, +0.057]  multi-mode TEP -0.035 [-0.190, +0.040]  CinC +0.036 [-0.012, +0.059]  VTaC +0.082 [-0.071, +0.170]
+  agreement of the left-out fits   +0.004 [-0.015, +0.036]  helps     | DSADS -0.011 [-0.021, -0.002]  REALDISP +0.004 [-0.002, +0.013]  PAMAP2 +0.006 [-0.004, +0.038]  TEP -0.009 [-0.083, +0.112]  multi-mode TEP +0.031 [-0.029, +0.118]
+
+== Pairs and recheck, judged on two broken sensors (large; both and only both named), at equal measured false blame = the promise ==
+  V3 on two broken: DSADS 0.143  REALDISP 0.187  PAMAP2 0.163  CinC 0.290  VTaC 0.338
+  pairs                            +0.139 [+0.121, +0.161]  helps     | DSADS +0.088 [+0.076, +0.098]  REALDISP +0.115 [+0.103, +0.130]  PAMAP2 +0.090 [+0.067, +0.119]  CinC +0.208 [+0.150, +0.250]  VTaC +0.193 [+0.129, +0.286]
+  recheck                          +0.068 [+0.054, +0.082]  helps     | DSADS +0.025 [+0.018, +0.033]  REALDISP +0.049 [+0.040, +0.057]  PAMAP2 +0.034 [+0.022, +0.047]  CinC +0.100 [+0.069, +0.129]  VTaC +0.135 [+0.071, +0.193]
+
+== Measured false blame at the promised limit minus the promise, per arm (shown; the limit is from left-out peaks in every arm) ==
+  V3                               DSADS -0.125  REALDISP -0.062  PAMAP2 -0.121  TEP -0.115  multi-mode TEP -0.061  CinC -0.009  VTaC +0.006
+  no scale by worlds               DSADS -0.125  REALDISP -0.064  PAMAP2 -0.121  TEP -0.090  multi-mode TEP -0.061
+  no gate                          DSADS -0.125  REALDISP -0.062  PAMAP2 -0.125  TEP -0.090  multi-mode TEP -0.054  CinC -0.013  VTaC +0.003
+  no inside checks                 DSADS -0.125  REALDISP -0.073  PAMAP2 -0.125  TEP -0.070  multi-mode TEP -0.066  CinC -0.020  VTaC +0.060
+  no between relations             DSADS -0.125  REALDISP -0.059  PAMAP2 -0.121  TEP -0.060  multi-mode TEP -0.036  CinC -0.003  VTaC +0.002
+  no joint relation                DSADS -0.125  REALDISP -0.071  PAMAP2 -0.121  CinC -0.013  VTaC +0.026
+  copy check                       DSADS -0.125  REALDISP -0.058  PAMAP2 -0.121  TEP -0.125  multi-mode TEP -0.095  CinC -0.020  VTaC +0.016
+  no boundary rule                 TEP -0.075  multi-mode TEP -0.095
+  no spread relations              TEP -0.110  multi-mode TEP -0.082
+  no longer windows                DSADS -0.125  REALDISP -0.074  PAMAP2 -0.125  TEP -0.100  multi-mode TEP -0.091
+  no waiting                       DSADS -0.122  REALDISP -0.059  PAMAP2 -0.125  TEP -0.120  multi-mode TEP -0.068
+  no pairs                         DSADS -0.125  REALDISP -0.067  PAMAP2 -0.125  CinC -0.020  VTaC -0.007
+  no recheck                       DSADS -0.125  REALDISP -0.062  PAMAP2 -0.121  CinC -0.009  VTaC +0.006
+  no pooled scales                 DSADS -0.122  REALDISP -0.077  PAMAP2 -0.125  TEP -0.105  multi-mode TEP -0.055  CinC +0.008  VTaC +0.015
+  no evidence sum                  DSADS -0.125  REALDISP -0.061  PAMAP2 -0.121  TEP -0.105  multi-mode TEP -0.062  CinC -0.026  VTaC +0.015
+  agreement of the left-out fits   DSADS -0.122  REALDISP -0.056  PAMAP2 -0.121  TEP -0.015  multi-mode TEP -0.027
+
+== Fewer IMUs, DSADS (described only): V3's net right at equal measured false blame 0.125 per subset of the 5 IMUs, 25 of 25 subsets present; each subset its own bench and cases ==
+  2 IMUs: mean 0.586 over 10 subsets, smallest 0.554 (IMUs (0, 4)), largest 0.643 (IMUs (3, 4))
+  3 IMUs: mean 0.665 over 10 subsets, smallest 0.643 (IMUs (0, 1, 3)), largest 0.706 (IMUs (0, 3, 4))
+  4 IMUs: mean 0.663 over 5 subsets, smallest 0.642 (IMUs (0, 1, 2, 4)), largest 0.680 (IMUs (1, 2, 3, 4))
+  5 IMUs: 0.672 (E5's V3 on DSADS)
+  IMUs: 0 torso, 1 right arm, 2 left arm, 3 right leg, 4 left leg
+
+E5: 12 of 15 parts help; helps: inside checks, between relations, joint relation, copy check, boundary rule, longer windows, waiting, pooled scales, evidence sum, agreement of the left-out fits, pairs, recheck; no effect: none; hurts: scale by worlds, gate, spread relations

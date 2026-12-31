@@ -832,6 +832,55 @@ for blk_ in re.finditer(r"^  (\S.*?) \(promise (\S+)\):\n((?:    K = .*\n)+)", e
 has("9.5 row E4L", f"| E4L (30 Dec) | the promise α (a check of the promise, no method; the card's own line) | {m4l[2]} (set, K) pairs | **PASS, {m4l[1]} of {m4l[2]}** |")
 has("E4L in Appendix B", "| 2026-12-30 | E4L passes, 11 of 11 (set, K) pairs within the promise on the locked round-2 sets")
 
+# ---- E5's result (plan 10), from caf/results/e5/e5.txt
+e5t = (R / "e5" / "e5.txt").read_text(encoding="utf-8")
+m5 = re.search(r"^E5: (\d+) of (\d+) parts help; helps: (.*?); no effect: (.*?); hurts: (.*)$", e5t, re.M)
+check("E5 judged in the result file", bool(m5) and m5[2] == "15", str(m5 and m5.groups()))
+has("E5 line in the card", f"**Line: {m5[1]} of {m5[2]} parts help.** Helps: {m5[3]}. No effect: {m5[4]}. Hurts: {m5[5]}.")
+rp5 = re.findall(r"^  (\S.*?): (\d+) of (\d+) folds; repeat: (\d+) equal, (\d+) differ, (\d+) without round 5's file; "
+                 r"round 4's cases equal to E5's: (\w+)", e5t, re.M)
+check("E5 every fold present and compared, round 4's cases equal",
+      len(rp5) == 7 and all(a == b and int(c) + int(d) == int(a) and e == "0" and f == "yes" for _, a, b, c, d, e, f in rp5), str(rp5))
+check("E5 repeats round 5 exactly outside DSADS and REALDISP (run here, round 5 on GitHub)",
+      all(x[4] == "0" for x in rp5 if x[0] not in ("DSADS", "REALDISP")), str(rp5))
+has("E5 repeat count", f"exactly on {sum(int(x[3]) for x in rp5)} of {sum(int(x[1]) for x in rp5)} folds")
+S5, SET5 = ["DSADS", "REALDISP", "PAMAP2", "TEP", "multi-mode TEP", "CinC", "VTaC"], r"(multi-mode TEP|DSADS|REALDISP|PAMAP2|TEP|CinC|VTaC)"
+IV5 = r"([+-]\d\.\d{3}) \[([+-]\d\.\d{3}), ([+-]\d\.\d{3})\]"
+v5 = dict(re.findall(rf"{SET5} (\d\.\d{{3}})", e5t[e5t.index("== VOUCH-3"):].split("\n")[1]))
+has("E5 VOUCH-3 row", "| VOUCH-3, one broken | " + " | ".join(v5.get(s, "–") for s in S5) + " |")
+D5 = {}
+for two, sec in ((False, "== Delta = "), (True, "== Pairs and recheck")):
+    for ln in e5t[e5t.index(sec):].split("\n\n")[0].splitlines()[1:]:
+        mm = re.match(rf"^  (.{{32}}) {IV5}  (helps|no effect|hurts)\s*(\(one broken; judged on two below\))? \| (.*)$", ln)
+        if not mm:
+            continue                                                        # the line of V3 on two broken
+        lab = mm[1].strip() + (" (two broken)" if two else (" (one broken; shown)" if mm[6] else ""))
+        cells = {s: f"{a} [{b}, {c}]" for s, a, b, c in re.findall(rf"{SET5} {IV5}", mm[7])}
+        D5[lab] = (f"{mm[2]} [{mm[3]}, {mm[4]}]", cells)
+        has(f"E5 table, {lab}", f"| {lab} | {mm[2]} [{mm[3]}, {mm[4]}] | {'–' if mm[6] else '**' + mm[5] + '**'} | "
+                                + " | ".join(cells.get(s, "–") for s in S5) + " |")
+check("E5 table has every part", len(D5) == 17, str(len(D5)))
+FB5 = {"V3": "VOUCH-3", "copy check": "no copy check (VOUCH-2, round 4's run)", "agreement of the left-out fits": "no agreement (VOUCH-3's rule \"one\")"}
+for ln in e5t[e5t.index("== Measured false blame"):].split("\n\n")[0].splitlines()[1:]:
+    lab = FB5.get(ln[2:34].strip(), ln[2:34].strip())
+    cells = dict(re.findall(rf"{SET5} ([+-]\d\.\d{{3}})(?=\s|$)", ln[34:]))
+    has(f"E5 false blame, {lab}", f"| {lab} | " + " | ".join(cells.get(s, "–") for s in S5) + " |")
+for nI, mean, kI in re.findall(r"^  (\d) IMUs: mean (\d\.\d{3}) over (\d+) subsets", e5t, re.M):
+    has(f"E5 fewer IMUs, {nI}", f"| {nI} | {kI} | {mean} | ")
+five5 = re.search(r"^  5 IMUs: (\d\.\d{3})", e5t, re.M)[1]
+has("E5 five IMUs", f"| 5 (E5's VOUCH-3) | 1 | {five5} |")
+sw, sp = D5["scale by worlds"], D5["spread relations"]
+has("5.2 carries E5's number", f"they add {sw[0]} over five sets (TEP {sw[1]['TEP'].split()[0]}).")
+has("15 spread relations in E5", f"there they did not: {sp[0]} on the plants (§10, E5) |")
+check("5.1 no longer says the warm-up is tested in E5", '("warm-up") is tested in E5' not in plan)
+has("E5 in 0.3", f"| E5 (31 Dec, Pushkar's go) | **{m5[1]} of {m5[2]} parts help** on the seven development sets")
+has("9.5 row E5", f"| E5 (31 Dec) | VOUCH-3 without one part (the card's own line: §9.5's level 1 applied to a part) | {m5[2]} parts; hurt: ")
+has("9.5 row E5 verdict", f"| **{m5[1]} of {m5[2]} help** | the same line |")
+has("17 E5 written down", "| 2026-12-30 | E5: written down | none | 2eb8a4a (dc01edd, 918d96b before any code) | none |")
+has("17 E5 result", f"| **{m5[1]} of {m5[2]} parts help**; hurt: scale by worlds ")
+has("E5 in Appendix B", f"| 2026-12-31 | E5: {m5[1]} of {m5[2]} parts of VOUCH-3 help on the development sets;")
+has("15 mistake 34", "| 34 | A run whose warnings were filtered from the screen:")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)
