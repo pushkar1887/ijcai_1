@@ -96,6 +96,7 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 | E5 (31 Dec, Pushkar's go) | **12 of 15 parts help** on the seven development sets (§9.5's level 1 applied to a part). The inside checks (+0.111), the boundary rule (+0.108) and the joint relation (+0.080) carry most; pairs and recheck add +0.139 and +0.068 on two broken sensors. Scale by worlds (−0.006), the gate (−0.004) and the spread relations (−0.029) hurt; the between relations add +0.004. V3 repeats round 5 on every fold (17 of 69 within the CPU kernel). [FLAG] Seven verdicts lie within noise; E5 does not support §5.2's "core of the method" for the left-out scales (§10, E5) |
 | E5X (31 Dec, Pushkar's go) | **The relations between sensors help, +0.114 [+0.077, +0.138]** over the seven development sets when the between and joint kinds are taken out together (DSADS +0.153, REALDISP +0.190, PAMAP2 +0.074, CinC +0.107, VTaC +0.246; the plant's +0.041 and −0.013 are E5's); more than the two single Δs added on 5 of 5 sets. [FLAG] The family names the sensor, not either kind alone; not on the development plants (§10, E5X) |
 | E5L (31 Dec, Pushkar's go) | **13 of 15 parts help** on the locked round-2 sets (seventh use); the same verdict as E5 for 12 of 15 (scale by worlds, the spread relations and agreement differ, each within noise in both). The relations between sensors +0.187 [+0.063, +0.234]; on the rig the between relations carry the naming (+0.290) and the inside checks add +0.017. V3 repeats E1R-3 and the copy check's arm E1R's VOUCH-2 on 17 of 17 folds (§10, E5L) |
+| E6 (31 Dec, Pushkar's go) | **No pass, 1 of 3 sets** (level 1): on bias, drift and noise from 1 to 10σ (k = 0.5 to 3), VOUCH-3 minus the best of B1 to B4 at equal false blame is −0.059 [−0.086, −0.041] on DSADS (B4), −0.004 [−0.027, +0.021] on REALDISP (B4) and +0.023 [−0.054, +0.097] on multi-mode TEP (B3, every method below 0.08). The accelerometer is named from 1σ, DSADS's gyroscope and the plant's sensors at no size; two broken one after the other are named about as often as at once. [FLAG] On level faults B4 is as good as VOUCH-3 or better (§10, E6) |
 | Next | Review with Pushkar |
 
 ---
@@ -1220,6 +1221,7 @@ So the promise is **tested** properly only in the ICU. Elsewhere we can only say
 | E5 (31 Dec) | VOUCH-3 without one part (the card's own line: §9.5's level 1 applied to a part) | 15 parts; hurt: scale by worlds −0.006, gate −0.004, spread relations −0.029 | **12 of 15 help** | the same line |
 | E5X (31 Dec) | VOUCH-3 without its relations between sensors (E5's line) | 7 sets: +0.114 [+0.077, +0.138] | **helps** | the same line |
 | E5L (31 Dec) | VOUCH-3 without one part, on the locked sets (E5's line) | 15 parts; hurt: gate −0.003, agreement −0.003 | **13 of 15 help** | the same line |
+| E6 (31 Dec) | best of B1 to B4 (bias, drift and noise over the published sizes) | DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 | no pass, 1 of 3 | the same line |
 | E8 (27 Dec) | equal weights while broken | plant +0.7, wearables +6.5, ICU +4.5 points | **PASS, 3 of 3** | no pass: trust wrongly taken 0.104 on VTaC |
 | E8R (27 Dec) | equal weights while broken | plant +12.4, wearables +9.3, ICU +3.7 points | **PASS, 3 of 3** | pass, 3 of 3 |
 
@@ -2285,6 +2287,72 @@ False blame / net right at each arm's own operating point (VOUCH around it: at t
 - **Forecast (Claude, written before the run):** (a) passes, 3 of 3: VOUCH-3 at least ties B4 on the wearables and leads B1 clearly on the plant, the lead largest at medium sizes and near 0 at small ones, where every method is near 0. Small bias (1 to 3σ) and weak noise (k = 0.5) stay mostly invisible, as first sketched. Smallest size named half of the time: wearables, bias 3 to 5σ and noise k = 1 to 1.5 (the accelerometer's bias earlier than the gyroscope's, through gravity's length), drift one size later than bias; the plant, bias 5 to 8σ on continuous sensors, later or none on analysers and boundary sensors, drift 8 to 10σ or none (it reaches its size only at the end of the 8 h horizon). (b) Median delay at large sizes 5 to 15 s on wearables and 2 to 4 h on the plant (VOUCH-3 waits two windows before it blames, §5.7); small sizes slower. (c) Named completely 0.15 to 0.35 at the same start; the same or less when the second starts 20 s later.
 - [FLAG] **B5 to B7 are not rerun.** The level-1 line compares with the best of B1 to B4 only. In E1 B7 came within 0.06 to 0.08 of B4 on the wearables, and it was trained on added faults; at small sizes it might do better, and E6 cannot say.
 
+**Run card E6** (2026-12-31)
+
+- **Commits and commands:** written down at a5f5760, code at b2c8f93 (`caf/exp/e6.py`, `caf/exp/e6_test.py`, `faults.draw(..., at=)`, `caf/tests/test_e6.py`, what = `e6` in `dev2.yml`). DSADS and REALDISP on GitHub (`dev2.yml`, runs 52935262468 and 52935266817, one job per fold; 102 tests passed in every job); multi-mode TEP here, `e6.py plant --procs 4` and `e6.py plant --procs 1 --folds 24,23` (deviations 1 and 2); `e6_test.py` → `caf/results/e6/e6.txt`. Every fold is present (DSADS 8, REALDISP 17, multi-mode TEP 25).
+- **Repeat check:** V3's false-blame outcomes on the clean runs equal round 5's "V3 check" on 50 of 50 folds, the 25 GitHub folds included (seven kinds of CPU).
+- **Time:** DSADS 398 to 755 s per fold and REALDISP 407 to 2,207 s on GitHub (9,660 and 4,536 to 13,608 one-sensor cases, 214 to 646 pair cases per fold); multi-mode TEP 1,052 to 1,417 s per fold here (13,776 to 20,664 cases). **Seeds:** cases `[0, 61, fold]` and `[0, 61, mode, fold]`, pairs `[0, 62, fold]`; resamples 0. **Warnings (rule 20):** none in any log (25 GitHub logs, both plant logs).
+- **Deviations from the card:**
+  1. *The plant run was stopped once.* With five workers this machine had 0.7 GB free and was paging (other programs held about 15 GB). The run was stopped after six minutes, before any fold was written, and started again with four workers (`logs/e6_plant_stopped_5procs.log`).
+  2. *A second plant process.* To finish earlier, jobs 24 and 23 (mode 6, folds 4 and 3) ran in a second process with one worker; the first skipped both, whose files existed by then. No fold ran twice.
+
+**(a) Level 1.** Net right at equal measured false blame = the promise, over all of a set's one-sensor cases (bias, drift and noise at every size; each kind and size the same number of cases):
+
+| Set (promise) | Test worlds | VOUCH-3 | B1 | B2 | B3 | B4 | VOUCH-3 minus the best of B1 to B4 [95%] | Level 1 |
+|---|---|---|---|---|---|---|---|---|
+| DSADS (0.125) | 8 | 0.691 | 0.360 | 0.408 | 0.516 | **0.750** | −0.059 [−0.086, −0.041] against B4 | does not pass |
+| REALDISP (0.10) | 17 | 0.846 | 0.361 | 0.421 | 0.462 | **0.850** | −0.004 [−0.027, +0.021] against B4 | does not pass |
+| multi-mode TEP (0.10) | 28 | 0.070 | 0.043 | 0.007 | **0.047** | 0.023 | +0.023 [−0.054, +0.097] against B3 | **passes** |
+
+**Pass line met? No: no pass, 1 of 3 sets.** VOUCH-3 loses to B4 on DSADS (−0.059, the interval wholly below 0) and on REALDISP by −0.004 (a tie within the interval, a loss as a number, so "close" in §9.5's words); it leads on multi-mode TEP, where every method names few of these faults.
+
+**(a) Shown:** VOUCH-3 minus the set's best of B1 to B4 per kind and size band (bias and drift: small 1 to 3σ, medium 4 to 6σ, large 8 and 10σ; noise: small k = 0.5 and 1, medium and large k = 1.5 to 3), at equal measured false blame = the promise [95%]:
+
+| Set (against) | bias small | bias medium | bias large | drift small | drift medium | drift large | noise small | noise medium and large |
+|---|---|---|---|---|---|---|---|---|
+| DSADS (B4) | −0.031 [−0.054, −0.019] | −0.059 [−0.073, −0.042] | −0.045 [−0.065, −0.029] | −0.031 [−0.049, −0.022] | −0.073 [−0.099, −0.051] | −0.084 [−0.107, −0.060] | −0.074 [−0.153, −0.044] | −0.084 [−0.163, −0.037] |
+| REALDISP (B4) | +0.006 [−0.013, +0.027] | +0.007 [−0.010, +0.022] | +0.004 [−0.009, +0.013] | −0.010 [−0.036, +0.019] | −0.001 [−0.023, +0.024] | +0.003 [−0.014, +0.021] | −0.042 [−0.099, +0.014] | −0.006 [−0.041, +0.031] |
+| multi-mode TEP (B3) | −0.003 [−0.035, +0.017] | −0.041 [−0.149, +0.045] | −0.096 [−0.227, +0.053] | −0.001 [−0.013, +0.004] | −0.024 [−0.091, +0.018] | −0.076 [−0.182, +0.021] | +0.036 [+0.005, +0.070] | +0.318 [+0.077, +0.534] |
+
+**The smallest size named half of the time** (VOUCH-3's net right at its own promised limit ≥ 0.5 at that size and every larger one; the whole curves in `caf/results/e6/e6.txt`):
+
+| Set | Sensor type | Bias (σ) | Drift (σ) | Noise (k) |
+|---|---|---|---|---|
+| DSADS | accelerometer | 1 | 2 | none |
+| DSADS | gyroscope | none | none | none |
+| REALDISP | accelerometer | 1 | 1 | 0.5 |
+| REALDISP | gyroscope | 2 | 3 | 1 |
+| multi-mode TEP | continuous | none | none | none |
+| multi-mode TEP | boundary | none | none | none |
+| multi-mode TEP | analyser | none | none | none |
+
+**(b) How fast:** time from the fault's start to VOUCH-3's first blame in the cases it names right at its promised limit, median / 90th percentile (cases):
+
+| Set | bias small | bias medium | bias large | drift small | drift medium | drift large | noise small | noise medium and large |
+|---|---|---|---|---|---|---|---|---|
+| DSADS | 5.1 / 17.9 s (3854) | 5.1 / 7.7 s (5586) | 5.1 / 5.1 s (3824) | 30.7 / 51.2 s (3342) | 25.6 / 43.5 s (5351) | 20.5 / 30.7 s (3769) | none named | 23.0 / 38.4 s (40) |
+| REALDISP | 7.7 / 30.7 s (17447) | 5.1 / 23.0 s (20222) | 5.1 / 17.9 s (14224) | 25.6 / 48.6 s (15011) | 17.9 / 41.0 s (18579) | 15.4 / 38.4 s (13399) | 15.4 / 43.5 s (8659) | 12.8 / 35.8 s (17723) |
+| multi-mode TEP | 6.0 / 7.0 h (60) | 6.0 / 7.0 h (226) | 6.0 / 7.0 h (479) | 5.0 / 7.0 h (29) | 7.0 / 7.0 h (68) | 6.0 / 7.0 h (117) | 6.0 / 7.0 h (261) | 6.0 / 7.0 h (6321) |
+
+**(c) Two at once (wearables):** VOUCH-3's share named completely at its promised limit, net of the healthy runs:
+
+| Set | Same start [95%] | Second 20 s later [95%] |
+|---|---|---|
+| DSADS | 0.163 [0.150, 0.179] (1829 cases) | 0.158 [0.144, 0.175] (1829 cases) |
+| REALDISP | 0.453 [0.434, 0.475] (3682 cases) | 0.432 [0.413, 0.454] (3682 cases) |
+
+**Forecast against result.** (a) Passes 3 of 3: wrong, 1 of 3. VOUCH-3 at least ties B4 on the wearables: wrong on DSADS (−0.059, and below 0 in every size band), a loss by −0.004 on REALDISP. It leads B1 clearly on the plant: wrong, B3 is the best there (0.047) and the lead is +0.023 with every method below 0.08. Small bias and weak noise stay mostly invisible: wrong for the accelerometer (named at 1σ on both wearable sets: 0.51 on DSADS, 0.87 on REALDISP) and for REALDISP's noise (0.61 at k = 0.5); right for DSADS's gyroscope and noise and for the plant, where nothing reaches 0.5 at any size. Smallest sizes on wearables, bias 3 to 5σ: wrong (the accelerometer 1σ, REALDISP's gyroscope 2σ, DSADS's gyroscope none); the accelerometer before the gyroscope, and drift one size after bias: right except REALDISP's accelerometer (1σ for both). The plant, bias 5 to 8σ on continuous sensors: wrong, none. (b) 5 to 15 s at large sizes on wearables: right for bias (5.1 s, the two windows VOUCH-3 waits), above for drift (15.4 and 20.5 s) and noise (12.8 and 23.0 s); 2 to 4 h on the plant: wrong, 6 h. (c) 0.15 to 0.35 at the same start: right on DSADS (0.163), above on REALDISP (0.453); the same or less when the second starts 20 s later: right (0.158, 0.432).
+
+- [FLAG] **On faults that shift a level or add noise, B4 is as good as VOUCH-3 or better.** B4 (Kullaa's regression with remove and re-test) beats VOUCH-3 on DSADS in every size band of bias, drift and noise, and ties it on REALDISP. On E1's whole menu VOUCH-3 leads B4 on the same DSADS benches (0.672 in E5 against B4's 0.636 in E1); since it trails on these three kinds, its lead there comes from the other kinds of the menu (gain, spikes, clipping, loss, replay, a misplaced IMU), which E6 did not measure one by one. The paper cannot claim that VOUCH-3 names small level faults better than the classic methods; it can claim what E1 to E5 measured.
+- [FLAG] **On multi-mode TEP no method names these faults.** At VOUCH-3's promised limit, bias and drift up to 10σ are named in at most 2 of 100 cases, noise in at most 25 of 100 (k = 3, continuous sensors), and at equal false blame VOUCH-3 reaches 0.070 against B3's 0.047. A likely reason, not tested: the process faults, the plant's worlds, move the sensors by more than ten normal-running SDs, so a level shift of that size looks like a world. Most of the plant's E1 and E5 numbers (VOUCH-3 0.421 in E5) must then come from the other fault kinds of the menu. When the plant does name, it names late (median 6 h of the 8 h horizon).
+- [FLAG] **DSADS at its promised limit names the accelerometer only.** The gyroscope's bias and drift reach at most 0.04 and noise at most 0.01 at any size, while REALDISP's gyroscope is named from 2σ and its noise from k = 1; at equal measured false blame VOUCH-3 reaches 0.691 on DSADS, so many more cases are named below the limit. DSADS's limit at α = 0.125 is the largest healthy peak of all seven left-out people (K = 7 makes 1/(K+1) = α, §10, E4); REALDISP's at 0.10, with 16 people, lies below its largest. A likely reason, not tested: one person's highest healthy peak sets DSADS's limit, and the gyroscope's evidence stays under it.
+- [FLAG] **Two broken sensors one after the other are named about as often as at the same time** (−0.005 on DSADS, −0.021 on REALDISP). REALDISP names both completely in 0.453 of the pairs, DSADS in 0.163, the same order as their single-sensor curves at the limit.
+- [FLAG] **A level-1 fail, reported as it is.** VOUCH-3 does not change after E6 (Appendix B, 2026-12-29), and nothing is run again on these data. The paper reports E6 beside E1 to E5 as where VOUCH-3's naming is weaker than the best classic method.
+
+**Errors found:** none in a number. In the process: the plant run was stopped once for memory (deviation 1).
+
+**Next:** stop for review with Pushkar. E7 has no go yet.
+
 ### E7. Real changes on one sensor
 
 - **Why.** This is where "one sensor = fault" fails, and where no method can win completely (T3).
@@ -2724,7 +2792,8 @@ D:\ijcai\
 | 2026-12-31 | E5X and E5L: written down | none | 2e44072 | none | E5X's arm (relations between sensors as a whole) and E5L (E5 with E5X's arm on the locked sets), measure, line and forecast before any code or run (§10, E5X and E5L) |
 | 2026-12-31 | E5X | `dev2.py <cinc, vtac, pamap2, dsads, realdisp> e5x` here; `e5_test.py --cross` | 2e44072 (written before), 13b8340 | the five development sets with a joint relation (the plant from E5's files) | **The relations between sensors help**, +0.114 [+0.077, +0.138] over seven sets; above the sum of the two single Δs on 5 of 5; REALDISP's fold 13 ran twice (same code, machine and cases) |
 | 2026-12-31 | E5L | `e5l.py vitaldb` here; `e5l.py <hydraulic, luo>` on GitHub (52920812154, 52920807999); `e5_test.py --locked` | 2e44072 (written before), 13b8340 (tag e5l) | Luo 2020, hydraulic rig, VitalDB (locked, seventh use) | **13 of 15 parts help**; the same verdict as E5 for 12 of 15; repeat of E1R-3 and of E1R's VOUCH-2 17 of 17 folds |
-| 2026-12-31 | E6: written down | none | this commit | none | E6's sets, fault sizes, methods, measure, line and forecast before any code or run (§10, E6) |
+| 2026-12-31 | E6: written down | none | a5f5760 | none | E6's sets, fault sizes, methods, measure, line and forecast before any code or run (§10, E6) |
+| 2026-12-31 | E6 | `dev2.py`'s what = `e6` on GitHub (52935262468, 52935266817) for DSADS and REALDISP; `e6.py plant` here; `e6_test.py` | a5f5760 (written before), b2c8f93 | DSADS, REALDISP, multi-mode TEP (development) | **No pass, 1 of 3**: DSADS −0.059, REALDISP −0.004, multi-mode TEP +0.023 against the best of B1 to B4; repeat of round 5 50 of 50 folds |
 
 **Template for a run card** (goes under its experiment in §10):
 
@@ -2810,6 +2879,7 @@ The full log up to 2026-12-19 is in git at `e60d048`. Decisions that still bind 
 | 2026-12-31 | E5X: VOUCH-3 without its relations between sensors (between and joint together) on the development sets, and E5L: E5 with E5X's arm once on the locked round-2 sets (seventh use), both as written in §10; VOUCH-3 does not change | Pushkar ("omplete Claude's proposed additional cross-sensor ablation on development data", "run the the e5 on locked set") |
 | 2026-12-31 | E5X: the relations between sensors help as a family, +0.114 [+0.077, +0.138] over the seven development sets, more than the between and joint kinds alone added together on 5 of 5 sets; E5L: 13 of 15 parts help on the locked sets, the same verdict as E5 for 12 of 15; VOUCH-3 does not change (§10, E5X and E5L) | result (§10, E5X and E5L) |
 | 2026-12-31 | E6 on the development sets as written in §10 (fault sizes over the published ranges against B1 to B4, the delay, two broken at once and one after the other) | Pushkar ("Start E6") |
+| 2026-12-31 | E6: no pass, 1 of 3 sets; on bias, drift and noise B4 is as good as VOUCH-3 or better on the wearables, and no method names them on multi-mode TEP. VOUCH-3 does not change (§10, E6) | result (§10, E6) |
 
 ## Appendix C. Sources
 

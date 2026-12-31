@@ -1,0 +1,50 @@
+E6 (plan 10, written down on 2026-12-31 before any code or run): how small a fault, how fast, and two at once, on DSADS, REALDISP and
+
+Files; the repeat of round 5 (V3's false blame on the clean runs against round 5's "V3 check", every fold):
+  DSADS: 8 of 8 folds; repeat: 8 equal, 0 differ, 0 without round 5's file
+  REALDISP: 17 of 17 folds; repeat: 17 equal, 0 differ, 0 without round 5's file
+  multi-mode TEP: 25 of 25 folds; repeat: 25 equal, 0 differ, 0 without round 5's file
+
+== (a) level 1: net right at equal measured false blame = the promise, all one-sensor cases of the set; VOUCH-3 minus the best of B1 to B4 [95%, resamples of test worlds] ==
+  DSADS (promise 0.125, 8 test worlds): V3 0.691, B1 0.360, B2 0.408, B3 0.516, B4 0.750; V3 minus B4 -0.059 [-0.086, -0.041] -> does not pass
+  REALDISP (promise 0.1, 17 test worlds): V3 0.846, B1 0.361, B2 0.421, B3 0.462, B4 0.850; V3 minus B4 -0.004 [-0.027, +0.021] -> does not pass
+  multi-mode TEP (promise 0.1, 28 test worlds): V3 0.070, B1 0.043, B2 0.007, B3 0.047, B4 0.023; V3 minus B3 +0.023 [-0.054, +0.097] -> passes
+
+== (a) shown: V3 minus the set's best of B1 to B4 per kind and size band, at equal measured false blame = the promise [95%] ==
+  DSADS (against B4): bias small -0.031 [-0.054, -0.019]; bias medium -0.059 [-0.073, -0.042]; bias large -0.045 [-0.065, -0.029]; drift small -0.031 [-0.049, -0.022]; drift medium -0.073 [-0.099, -0.051]; drift large -0.084 [-0.107, -0.060]; noise small -0.074 [-0.153, -0.044]; noise medium and large -0.084 [-0.163, -0.037]
+  REALDISP (against B4): bias small +0.006 [-0.013, +0.027]; bias medium +0.007 [-0.010, +0.022]; bias large +0.004 [-0.009, +0.013]; drift small -0.010 [-0.036, +0.019]; drift medium -0.001 [-0.023, +0.024]; drift large +0.003 [-0.014, +0.021]; noise small -0.042 [-0.099, +0.014]; noise medium and large -0.006 [-0.041, +0.031]
+  multi-mode TEP (against B3): bias small -0.003 [-0.035, +0.017]; bias medium -0.041 [-0.149, +0.045]; bias large -0.096 [-0.227, +0.053]; drift small -0.001 [-0.013, +0.004]; drift medium -0.024 [-0.091, +0.018]; drift large -0.076 [-0.182, +0.021]; noise small +0.036 [+0.005, +0.070]; noise medium and large +0.318 [+0.077, +0.534]
+
+== (a) shown: V3's net right at its own promised limit, per kind, size and sensor type (mean over test worlds); the smallest size named half of the time (net right >= 0.5 there and at every larger size) ==
+  DSADS bias acc: 1 0.51  2 0.66  3 0.90  4 0.97  5 0.99  6 1.00  8 1.00  10 1.00 | smallest named half of the time: 1
+  DSADS bias gyro: 1 0.00  2 0.01  3 0.02  4 0.02  5 0.03  6 0.03  8 0.04  10 0.04 | smallest named half of the time: none
+  DSADS drift acc: 1 0.39  2 0.61  3 0.80  4 0.91  5 0.96  6 0.98  8 0.99  10 1.00 | smallest named half of the time: 2
+  DSADS drift gyro: 1 0.00  2 0.00  3 0.01  4 0.02  5 0.02  6 0.02  8 0.03  10 0.03 | smallest named half of the time: none
+  DSADS noise acc: 0.5 0.00  1 0.00  1.5 0.00  2 0.00  3 0.01 | smallest named half of the time: none
+  DSADS noise gyro: 0.5 0.00  1 0.00  1.5 0.00  2 0.00  3 0.01 | smallest named half of the time: none
+  REALDISP bias acc: 1 0.87  2 0.97  3 0.99  4 0.99  5 0.99  6 0.99  8 0.99  10 0.99 | smallest named half of the time: 1
+  REALDISP bias gyro: 1 0.46  2 0.62  3 0.72  4 0.78  5 0.82  6 0.85  8 0.90  10 0.94 | smallest named half of the time: 2
+  REALDISP drift acc: 1 0.72  2 0.91  3 0.98  4 0.99  5 0.99  6 0.99  8 0.99  10 0.99 | smallest named half of the time: 1
+  REALDISP drift gyro: 1 0.34  2 0.46  3 0.54  4 0.61  5 0.67  6 0.72  8 0.79  10 0.83 | smallest named half of the time: 3
+  REALDISP noise acc: 0.5 0.61  1 0.75  1.5 0.81  2 0.85  3 0.89 | smallest named half of the time: 0.5
+  REALDISP noise gyro: 0.5 0.35  1 0.53  1.5 0.64  2 0.71  3 0.81 | smallest named half of the time: 1
+  multi-mode TEP bias continuous: 1 0.00  2 0.00  3 0.00  4 0.01  5 0.01  6 0.01  8 0.02  10 0.02 | smallest named half of the time: none
+  multi-mode TEP bias boundary: 1 0.00  2 0.00  3 0.00  4 0.00  5 0.00  6 0.00  8 0.00  10 0.00 | smallest named half of the time: none
+  multi-mode TEP bias analyser: 1 0.00  2 0.00  3 0.00  4 0.00  5 0.00  6 0.00  8 0.00  10 0.01 | smallest named half of the time: none
+  multi-mode TEP drift continuous: 1 0.00  2 0.00  3 0.00  4 0.00  5 0.00  6 0.00  8 0.00  10 0.01 | smallest named half of the time: none
+  multi-mode TEP drift boundary: 1 0.00  2 0.00  3 0.00  4 0.00  5 0.00  6 0.00  8 0.00  10 0.00 | smallest named half of the time: none
+  multi-mode TEP drift analyser: 1 0.00  2 0.00  3 0.00  4 0.00  5 0.00  6 0.00  8 0.00  10 0.00 | smallest named half of the time: none
+  multi-mode TEP noise continuous: 0.5 0.01  1 0.02  1.5 0.07  2 0.14  3 0.25 | smallest named half of the time: none
+  multi-mode TEP noise boundary: 0.5 0.00  1 0.00  1.5 0.01  2 0.02  3 0.04 | smallest named half of the time: none
+  multi-mode TEP noise analyser: 0.5 0.00  1 0.00  1.5 0.02  2 0.06  3 0.16 | smallest named half of the time: none
+
+== (b) shown: V3's time from the fault's start to the first blame, cases it names right at its promised limit; median and 90th percentile ==
+  DSADS: bias small 5.1 / 17.9 s (3854 cases); bias medium 5.1 / 7.7 s (5586 cases); bias large 5.1 / 5.1 s (3824 cases); drift small 30.7 / 51.2 s (3342 cases); drift medium 25.6 / 43.5 s (5351 cases); drift large 20.5 / 30.7 s (3769 cases); noise small none named; noise medium and large 23.0 / 38.4 s (40 cases)
+  REALDISP: bias small 7.7 / 30.7 s (17447 cases); bias medium 5.1 / 23.0 s (20222 cases); bias large 5.1 / 17.9 s (14224 cases); drift small 25.6 / 48.6 s (15011 cases); drift medium 17.9 / 41.0 s (18579 cases); drift large 15.4 / 38.4 s (13399 cases); noise small 15.4 / 43.5 s (8659 cases); noise medium and large 12.8 / 35.8 s (17723 cases)
+  multi-mode TEP: bias small 6.0 / 7.0 h (60 cases); bias medium 6.0 / 7.0 h (226 cases); bias large 6.0 / 7.0 h (479 cases); drift small 5.0 / 7.0 h (29 cases); drift medium 7.0 / 7.0 h (68 cases); drift large 6.0 / 7.0 h (117 cases); noise small 6.0 / 7.0 h (261 cases); noise medium and large 6.0 / 7.0 h (6321 cases)
+
+== (c) shown, wearables: V3's "named completely" at its promised limit, net of the healthy runs, mean over test worlds [95%] ==
+  DSADS: same start 0.163 [0.150, 0.179] (1829 cases); second 20 s later 0.158 [0.144, 0.175] (1829 cases)
+  REALDISP: same start 0.453 [0.434, 0.475] (3682 cases); second 20 s later 0.432 [0.413, 0.454] (3682 cases)
+
+E6: no pass, 1 of 3 sets with VOUCH-3 at least as good as the best of B1 to B4

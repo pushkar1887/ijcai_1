@@ -951,6 +951,45 @@ has("9.5 row E5L", f"| E5L (31 Dec) | VOUCH-3 without one part, on the locked se
 has("9.5 row E5L verdict", f"| **{ml[1]} of {ml[2]} help** | the same line |")
 has("17 E5L result", f"| **{ml[1]} of {ml[2]} parts help**; the same verdict as E5 for {ml[6]} of {ml[7]}; repeat of E1R-3 and of E1R's VOUCH-2 {nf} of {nf} folds |")
 has("E5X and E5L in Appendix B", f"E5L: {ml[1]} of {ml[2]} parts help on the locked sets, the same verdict as E5 for {ml[6]} of {ml[7]}")
+# ---- E6's result (plan 10), from caf/results/e6/e6.txt
+e6t = (R / "e6" / "e6.txt").read_text(encoding="utf-8")
+mn = lambda x: x.replace("-", "−") if x.startswith("-") else x                                        # noqa: E731
+m6 = re.search(r"^E6: (PASS|no pass), (\d) of (\d) sets with VOUCH-3 at least as good as the best of B1 to B4$", e6t, re.M)
+check("E6 judged in the result file", bool(m6))
+has("E6 pass line in the card", f"**Pass line met? {'Yes: PASS' if m6[1] == 'PASS' else 'No: no pass'}, {m6[2]} of {m6[3]} sets.**")
+f6 = re.findall(r"^  (\S.*?): (\d+) of (\d+) folds; repeat: (\d+) equal, (\d+) differ, (\d+) without round 5's file", e6t, re.M)
+check("E6 every fold present and repeated", len(f6) == 3 and all(a == b == c and d == e == "0" for _, a, b, c, d, e in f6), str(f6))
+n6 = sum(int(x[1]) for x in f6)
+has("E6 repeat count", f"equal round 5's \"V3 check\" on {n6} of {n6} folds")
+S6, SET6 = ["DSADS", "REALDISP", "multi-mode TEP"], r"(multi-mode TEP|DSADS|REALDISP)"
+for x in re.finditer(rf"^  {SET6} \(promise (\S+), (\d+) test worlds\): V3 (\S+), B1 (\S+), B2 (\S+), B3 (\S+), B4 (\S+); V3 minus (B\d) {IV5} -> (passes|does not pass)$", e6t, re.M):
+    bs = dict(zip(("B1", "B2", "B3", "B4"), x.groups()[4:8]))                  # groups: set, promise, worlds, V3, B1 to B4, best, delta
+    a6 = {"0.1": "0.10"}.get(x[2], x[2])
+    has(f"E6 level-1 row, {x[1]}", f"| {x[1]} ({a6}) | {x[3]} | {x[4]} | " + " | ".join(f"**{bs[k]}**" if k == x[9] else bs[k] for k in bs)
+        + f" | {x[10]} [{x[11]}, {x[12]}] against {x[9]} | {'**passes**' if x[13] == 'passes' else 'does not pass'} |")
+BD6 = [("bias", "small"), ("bias", "medium"), ("bias", "large"), ("drift", "small"), ("drift", "medium"), ("drift", "large"), ("noise", "small"), ("noise", "medium and large")]
+for x in re.finditer(rf"^  {SET6} \(against (B\d)\): (.*)$", e6t, re.M):
+    c6 = {(k, b): f"{p} [{lo}, {hi}]" for k, b, p, lo, hi in re.findall(rf"(bias|drift|noise) (small|medium and large|medium|large) {IV5}", x[3])}
+    has(f"E6 band row, {x[1]}", f"| {x[1]} ({x[2]}) | " + " | ".join(c6[b] for b in BD6) + " |")
+TY6 = {"DSADS": ("acc", "gyro"), "REALDISP": ("acc", "gyro"), "multi-mode TEP": ("continuous", "boundary", "analyser")}
+TN6 = {"acc": "accelerometer", "gyro": "gyroscope"}
+sm6 = {(a, k, t): v for a, k, t, v in re.findall(rf"^  {SET6} (bias|drift|noise) (\S+): .*\| smallest named half of the time: (\S+)$", e6t, re.M)}
+check("E6 smallest sizes parsed", len(sm6) == 21, str(len(sm6)))
+for s_ in S6:
+    for ty in TY6[s_]:
+        has(f"E6 smallest size, {s_} {ty}", f"| {s_} | {TN6.get(ty, ty)} | " + " | ".join(sm6[s_, k, ty] for k in ("bias", "drift", "noise")) + " |")
+for x in re.finditer(rf"^  {SET6}: (bias small .*)$", e6t[e6t.index("== (b)"):], re.M):
+    c6 = dict((tuple(q.split(" ", 2)[:2]) if not q.startswith("noise medium") else ("noise", "medium and large"),
+               q.split(" ", 2)[2] if not q.startswith("noise medium") else q[len("noise medium and large "):]) for q in x[2].split("; "))
+    has(f"E6 delay row, {x[1]}", f"| {x[1]} | " + " | ".join(re.sub(r" \((\d+) cases\)$", r" (\1)", c6[b]) for b in BD6) + " |")
+for x in re.finditer(rf"^  {SET6}: same start (\S+) \[(\S+), (\S+)\] \((\d+) cases\); second 20 s later (\S+) \[(\S+), (\S+)\] \((\d+) cases\)$", e6t, re.M):
+    has(f"E6 pairs row, {x[1]}", f"| {x[1]} | {mn(x[2])} [{mn(x[3])}, {mn(x[4])}] ({x[5]} cases) | {mn(x[6])} [{mn(x[7])}, {mn(x[8])}] ({x[9]} cases) |")
+has("E6 in 0.3", f"| E6 (31 Dec, Pushkar's go) | **No pass, {m6[2]} of {m6[3]} sets** (level 1)")
+has("9.5 row E6", f"| E6 (31 Dec) | best of B1 to B4 (bias, drift and noise over the published sizes) |")
+has("9.5 row E6 verdict", f"| no pass, {m6[2]} of {m6[3]} | the same line |")
+has("17 E6 written down", "| 2026-12-31 | E6: written down | none | a5f5760 | none |")
+has("17 E6 result", f"| **No pass, {m6[2]} of {m6[3]}**: DSADS ")
+has("E6 in Appendix B", f"| 2026-12-31 | E6: no pass, {m6[2]} of {m6[3]} sets;")
 swl = re.search(rf"^  scale by worlds\s+{IV5}.*?\| Luo {IV5}  rig {IV5}", e5l, re.M)
 has("5.2 carries E5L's number", f"On the locked sets (E5L): {swl[1]} [{swl[2]}, {swl[3]}] (Luo {swl[4]}, the rig {swl[7]}).")
 
