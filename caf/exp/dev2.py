@@ -42,6 +42,8 @@ def VARIANTS(name, data):
                 "R4A+R4B": (R(v2, kinds=cp, context=5), 1)}
     if name == "e5":                                                        # E5 (plan 10): VOUCH-3 and VOUCH-3 with one part removed
         return E5(f)
+    if name == "e5x":                                                       # E5X (plan 10): one arm, scored against E5's V3 on E5's cases;
+        return {CROSS: (cross(f), 1)} if f != "plant" else {}              # on the plant it is E5's "no between relations"
     if name == "r5":                                                        # round 5 (plan 5.14): each change on VOUCH-3, VOUCH-3 itself again
         v3 = recipe.V3[f][0]                                                # (must repeat r4a's "R4A copy"), and the ICU's combination
         out = {"V3 check": (v3, 1), "R5C copy branch": (R(v3, branch=("copy",)), 1)}
@@ -86,6 +88,16 @@ def E5(f):
     if v3.smax > 1:
         out |= {"no pairs": R(v3, smax=1), "no recheck": R(v3, recheck=False)}
     return {n: (o, 1) for n, o in out.items()}
+
+
+CROSS = "no relations between sensors"                                     # E5X (plan 10)
+
+
+def cross(f):
+    """E5X (plan 10, written down on 2026-12-31 before any code or run): VOUCH-3 without its relations between sensors, the kinds between
+    (ICU: timing) and joint removed together, so that each sensor's own checks (inside, copy) are left. On the plant: E5's "no between relations"."""
+    v3 = recipe.V3[f][0]
+    return replace(v3, kinds=tuple(x for x in v3.kinds if x not in ("between", "timing", "joint")))
 
 
 SPREAD_OFF = {"no spread relations"}                                        # E5: these arms get a plant field without spread relations
@@ -153,7 +165,7 @@ def job(a):
     p = KEEP / f"{data}_{what}_{part}_{k}.pkl"
     if p.exists():
         return f"{p.name} exists"
-    t0, B = time.time(), get(data, part, copy=what in ("r4a", "r5", "e5"))
+    t0, B = time.time(), get(data, part, copy=what in ("r4a", "r5", "e5", "e5x"))
     tr, _ = B.worlds(k)
     fd = B.field(tr)
     icu = FIELD[data] == "icu"

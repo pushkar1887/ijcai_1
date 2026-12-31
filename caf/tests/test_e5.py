@@ -56,6 +56,33 @@ MORE = {"wearables": {"no scale by worlds", "no longer windows", "no waiting", "
 INSIDE = {"wearables": ("between", "joint", "copy"), "plant": ("between", "copy"), "icu": ("timing", "joint", "copy")}
 
 
+def test_e5x_arm():
+    """E5X: the between (ICU timing) and joint kinds removed together, nothing else; on the plant it is E5's "no between relations"."""
+    for d, f in dev2.FIELD.items():
+        arms, v3 = dev2.VARIANTS("e5x", d), recipe.V3[f][0]
+        if f == "plant":
+            assert arms == {} and dev2.cross(f) == dev2.E5(f)["no between relations"][0]
+            continue
+        (name, (o, nrel)), = arms.items()
+        assert name == dev2.CROSS and nrel == 1 and o.kinds == ("inside", "copy") and replace(o, kinds=v3.kinds) == v3, d
+
+
+def test_e5l_arms():
+    """E5L: E5's arms of each locked set's field, the copy check as an arm (VOUCH-2's options), no boundary rule, E5X's arm where there is
+    a joint relation; no locked set is read."""
+    import e5l
+    n = {"luo": 14, "hydraulic": 11, "vitaldb": 11}
+    for d, f in e5l.FIELD.items():
+        arms, v3 = e5l.arms(d), recipe.V3[f][0]
+        assert len(arms) == n[d] and list(arms)[0] == "V3" and arms["V3"] == v3, d
+        assert arms[e5l.COPY] == recipe.V2[f][0] and "no boundary rule" not in arms
+        assert (dev2.CROSS in arms) == (f != "plant")
+        assert set(arms) - {e5l.COPY, dev2.CROSS} == set(dev2.E5(f)) - {"no boundary rule"}, d
+        for name, o in arms.items():
+            diff = [x.name for x in fields(core.Options) if getattr(o, x.name) != getattr(v3, x.name)]
+            assert len(diff) == (0 if name == "V3" or name in dev2.SPREAD_OFF else 1), (d, name, diff)
+
+
 def test_e5_arms():
     for d, f in dev2.FIELD.items():
         arms = dev2.VARIANTS("e5", d)
