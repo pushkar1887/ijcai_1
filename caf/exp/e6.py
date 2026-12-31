@@ -42,27 +42,38 @@ def jobs(data):
     return [(data, "e6", p, k) for _, _, p, k in dev2.jobs(data, "e6")]
 
 
+def tested(B, k):
+    """[(person, first run)]: the fold's test people and where each one's runs start in the stack of clean runs (B.clean): one person on
+    DSADS and REALDISP, three on Luo 2020 (caf/bench_fresh.py, fold_imu_bench; E6L)."""
+    ps = list(B.worlds(k)[1])
+    return list(zip(ps, np.cumsum([0] + [B.I.runs(p) for p in ps[:-1]]).tolist()))
+
+
 def imu_cases(B, k):
-    """(a): one IMU's accelerometer or gyroscope, one kind and size, every run of the test person; starts as E1 (windows 12 to 20)."""
+    """(a): one IMU's accelerometer or gyroscope, one kind and size, every run of the test people in turn (one stream for the fold);
+    starts as E1 (windows 12 to 20)."""
     from caf.fields.imu import BLOCK
-    I, p = B.I, B.people[k]
+    I = B.I
     I.reference(B.worlds(k)[0])
     g = np.random.default_rng([0, 61, k])
-    L, n, dur = I.L, I.runs(p), int(60 * I.fs)
-    for kind, sizes in GRID.items():
-        for size in sizes:
-            for t, cols in (("acc", slice(0, 3)), ("gyro", slice(3, 6))):
-                for c in range(I.M):
-                    br, st = [], []
-                    for r in range(n):
-                        w0 = int(g.integers(12, 21))
-                        a = (r * BLOCK + w0) * L
-                        f = faults.draw(kind, g, "large", a, a + dur, len(I.X[p]), I.fs, win=L, ramp=dur, min_lag=dur, at=size)
-                        br.append({c: [(cols, f)]}), st.append(w0)
-                    bad = np.zeros((n, I.M), bool)
-                    bad[:, c] = True
-                    q = np.arange(n)
-                    yield dict(batch=I.batch(p, q, br), broken=bad, names=[f"{kind} {size:g} {t}"] * n, size="large", run=q, start=np.array(st))
+    L, dur = I.L, int(60 * I.fs)
+    for p, at in tested(B, k):
+        n = I.runs(p)
+        for kind, sizes in GRID.items():
+            for size in sizes:
+                for t, cols in (("acc", slice(0, 3)), ("gyro", slice(3, 6))):
+                    for c in range(I.M):
+                        br, st = [], []
+                        for r in range(n):
+                            w0 = int(g.integers(12, 21))
+                            a = (r * BLOCK + w0) * L
+                            f = faults.draw(kind, g, "large", a, a + dur, len(I.X[p]), I.fs, win=L, ramp=dur, min_lag=dur, at=size)
+                            br.append({c: [(cols, f)]}), st.append(w0)
+                        bad = np.zeros((n, I.M), bool)
+                        bad[:, c] = True
+                        q = np.arange(n)
+                        yield dict(batch=I.batch(p, q, br), broken=bad, names=[f"{kind} {size:g} {t}"] * n, size="large", run=q + at,
+                                   start=np.array(st))
 
 
 def plant_types(P):
@@ -130,34 +141,36 @@ def imu_pairs(B, k):
     pair; variant 0 both from the same window, variant 1 the second LATER windows later (to the run's end). Both variants on the same runs
     and faults; a run where a fault cannot be placed is left out, as in E1."""
     from caf.fields.imu import BLOCK
-    I, p = B.I, B.people[k]
+    I = B.I
     I.reference(B.worlds(k)[0])
     g = np.random.default_rng([0, 62, k])
-    L, n, dur = I.L, I.runs(p), int(60 * I.fs)
-    for c in range(I.M):
-        br, names, st, good, bad = ([], []), [], [], [], np.zeros((n, I.M), bool)
-        for r in range(n):
-            w0 = int(g.integers(12, 21))
-            a = (r * BLOCK + w0) * L
-            js = [c, int(g.choice([x for x in range(I.M) if x != c]))]
-            d, late, nm = {}, {}, []
-            for j in js:
-                f0 = faults.draw(str(g.choice(PAIR_MENU)), g, "large", a, a + dur, len(I.X[p]), I.fs, win=L, ramp=dur, min_lag=dur)
-                cols = [slice(0, 3), slice(3, 6), slice(0, 6)][int(g.integers(3))]
-                nm.append("none" if f0 is None else f0["name"])
-                if f0 is not None:
-                    d[j] = [(cols, f0)]
-                    if j == js[1]:                                          # the second fault later, its own parameters kept
-                        a2 = a + LATER * L
-                        f0 = dict(f0, a=a2, b=min(a2 + dur, (r + 1) * BLOCK * L))
-                    late[j] = [(cols, f0)]
-            bad[r, js] = True
-            good.append("none" not in nm)
-            br[0].append(d), br[1].append(late), names.append("+".join(nm)), st.append(w0)
-        q = np.flatnonzero(good)
-        for v in (0, 1):
-            yield dict(batch=I.batch(p, q, [br[v][x] for x in q]), broken=bad[q], names=[names[x] for x in q], run=q, variant=v,
-                       start=np.array(st)[q], start2=np.array(st)[q] + LATER * v)
+    L, dur = I.L, int(60 * I.fs)
+    for p, at in tested(B, k):
+        n = I.runs(p)
+        for c in range(I.M):
+            br, names, st, good, bad = ([], []), [], [], [], np.zeros((n, I.M), bool)
+            for r in range(n):
+                w0 = int(g.integers(12, 21))
+                a = (r * BLOCK + w0) * L
+                js = [c, int(g.choice([x for x in range(I.M) if x != c]))]
+                d, late, nm = {}, {}, []
+                for j in js:
+                    f0 = faults.draw(str(g.choice(PAIR_MENU)), g, "large", a, a + dur, len(I.X[p]), I.fs, win=L, ramp=dur, min_lag=dur)
+                    cols = [slice(0, 3), slice(3, 6), slice(0, 6)][int(g.integers(3))]
+                    nm.append("none" if f0 is None else f0["name"])
+                    if f0 is not None:
+                        d[j] = [(cols, f0)]
+                        if j == js[1]:                                      # the second fault later, its own parameters kept
+                            a2 = a + LATER * L
+                            f0 = dict(f0, a=a2, b=min(a2 + dur, (r + 1) * BLOCK * L))
+                        late[j] = [(cols, f0)]
+                bad[r, js] = True
+                good.append("none" not in nm)
+                br[0].append(d), br[1].append(late), names.append("+".join(nm)), st.append(w0)
+            q = np.flatnonzero(good)
+            for v in (0, 1):
+                yield dict(batch=I.batch(p, q, [br[v][x] for x in q]), broken=bad[q], names=[names[x] for x in q], run=q + at, variant=v,
+                           start=np.array(st)[q], start2=np.array(st)[q] + LATER * v)
 
 
 def pairs(B, k, m):

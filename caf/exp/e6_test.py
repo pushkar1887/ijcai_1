@@ -9,6 +9,7 @@ multi-mode TEP. Reads data/proc/e6/ (and data/proc/dev2/<set>_r5_* for the repea
 (c) shown, wearables: V3's "named completely" at its promised limit, net of the healthy runs, the same start and the second 20 s later.
 
 Run from D:\\ijcai:  .venv\\Scripts\\python -I caf\\exp\\e6_test.py   ->  caf/results/e6/e6.txt
+                     .venv\\Scripts\\python -I caf\\exp\\e6_test.py --locked   ->  caf/results/e6/e6l.txt (E6L, data/proc/e6l/)
 """
 from __future__ import annotations
 
@@ -175,6 +176,100 @@ def main():
     print("\n".join(L))
 
 
+LNAME = {"luo": "Luo 2020", "hydraulic": "hydraulic rig"}
+LUNIT = {"luo": (2.56, "s"), "hydraulic": (1.0, "min")}
+
+
+def locked():
+    """E6L (plan 10, written down on 2026-12-31 before the run): E6 on the locked sets Luo 2020 and the hydraulic rig, at the promise 0.10.
+    Only the card's numbers, each over all of a set's cases (Pushkar's rule for these sets): no split by kind, size or sensor type."""
+    import e1r
+    import e6l
+    out = OUT.with_name("e6l.txt")
+    proc = ROOT / "data" / "proc"
+    L = ["E6L (plan 10, written down on 2026-12-31 before the run): E6 on the locked round-2 sets Luo 2020 and the hydraulic rig, eighth "
+         "use; every number over all of a set's cases", ""]
+    L.append("Files; the repeat of E1R-3 (V3's false blame on the clean runs and the worlds against its \"V3 check\", every fold):")
+    S, P2 = {}, {}
+    for d in e6l.SETS:
+        fs = [e6l.KEEP / f"{d}_e6l_0_{k}.pkl" for k in range(e1r.FOLDS[d])]
+        R, eq, df = [], 0, 0
+        for f in (f for f in fs if f.exists()):
+            r = pickle.loads(f.read_bytes())
+            o = pickle.loads((proc / "e1r3" / f.name.replace("_e6l_", "_vouch_")).read_bytes())
+            same = np.array_equal(o["world"], r["world"]) and np.array_equal(o["false"]["V3 check", "all"], r["false"]["V3", "all"])
+            eq, df = eq + same, df + (not same)
+            R.append(r)
+        L.append(f"  {LNAME[d]}: {len(R)} of {len(fs)} folds; repeat: {eq} equal, {df} differ")
+        if len(R) == len(fs):
+            S[d] = bench.stack(R)
+            if "pairs" in R[0]:
+                P2[d] = {x: np.concatenate([r["pairs"][x] for r in R], 1 if x in ("code", "null") else 0) for x in R[0]["pairs"]}
+    L.append("")
+    if len(S) < len(e6l.SETS):
+        L.append("E6L: not all folds present; not judged")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("\n".join(L) + "\n", encoding="utf-8")
+        print("\n".join(L))
+        return
+
+    al, ia = 0.10, bench.ALPHAS.index(0.10)
+    g = np.random.default_rng(0)
+    idx, passed = {}, 0
+    L.append("== (a) level 1: net right at equal measured false blame = the promise 0.10, all one-sensor cases of the set; VOUCH-3 minus the "
+             "best of B1 to B4 [95%, resamples of test worlds]; V3's net right at its own promised limit (shown) ==")
+    for d in e6l.SETS:
+        o = S[d]
+        n = len(np.unique(o["world"]))
+        idx[d] = g.integers(0, n, (B, n))
+        s = o["meta"][:, 3] == 1
+        W = {m: t.per_world(o, (m, "all" if m == "V3" else "one"), s) for m in ["V3"] + BASE}
+        v = {m: t.value([W[m]], np.arange(n), al) for m in W}
+        best = max(BASE, key=lambda m: v[m])
+        bt = np.array([t.value([W["V3"]], idx[d][b], al) - t.value([W[best]], idx[d][b], al) for b in range(B)])
+        delta = v["V3"] - v[best]
+        lo, hi = np.quantile(bt, [.025, .975])
+        passed += delta >= 0
+        lim = bench.net(o, ("V3", "all"), ia, s)[1].mean()
+        L.append(f"  {LNAME[d]} ({n} test worlds, {s.sum()} cases): V3 {v['V3']:.3f}, " + ", ".join(f"{m.split()[0]} {v[m]:.3f}" for m in BASE)
+                 + f"; V3 minus {best.split()[0]} {delta:+.3f} [{lo:+.3f}, {hi:+.3f}] -> {'passes' if delta >= 0 else 'does not pass'}"
+                 + f"; V3 at its promised limit {lim:.3f}")
+    L.append("")
+
+    L.append("== (b) shown: V3's time from the fault's start to the first blame, all one-sensor cases it names right at its promised limit; "
+             "median and 90th percentile ==")
+    for d in e6l.SETS:
+        o = S[d]
+        code, dl = o["code"]["V3", "all"][ia], o["delay"]["V3", "all"][ia]
+        s = (o["meta"][:, 3] == 1) & ((code == 1) | (code == 2))
+        x = dl[s] * LUNIT[d][0]
+        L.append(f"  {LNAME[d]}: " + (f"{np.median(x):.1f} / {np.quantile(x, .9):.1f} {LUNIT[d][1]} ({s.sum()} cases)" if s.any() else "none named"))
+    L.append("")
+
+    L.append("== (c) shown, Luo 2020: V3's \"named completely\" at its promised limit, net of the healthy runs, mean over test worlds [95%] ==")
+    for d in e6l.SETS:
+        if d not in P2:
+            continue
+        q = P2[d]
+        u = np.unique(q["world"])
+        res = []
+        for v_, lab in ((0, "same start"), (1, "second 20 s later")):
+            s = q["variant"] == v_
+            x = (q["code"][ia, s] == 2).astype(float) - (q["null"][ia, s] == 2).astype(float)
+            w, pw = bench.by_world(x, q["world"][s])
+            assert np.array_equal(w, u)
+            bt = pw[idx[d]].mean(1)
+            lo, hi = np.quantile(bt, [.025, .975])
+            res.append(f"{lab} {pw.mean():.3f} [{lo:.3f}, {hi:.3f}] ({s.sum()} cases)")
+        L.append(f"  {LNAME[d]}: " + "; ".join(res))
+    L.append("")
+    L.append(f"E6L: {'PASS' if passed >= 2 else 'no pass'}, {passed} of {len(e6l.SETS)} sets with VOUCH-3 at least as good as the best of B1 "
+             "to B4")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    locked() if "--locked" in sys.argv[1:] else main()
