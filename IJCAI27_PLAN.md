@@ -57,7 +57,9 @@ These are hypotheses until the fresh-data runs of §13. If one fails, we report 
 
 **By the pass lines of §9.5 (2026-12-29):** the first half of C1 holds at level 1 on the locked sets with VOUCH-3 (E1R-2, 3 of 3 fields; at level 3 the lead is significant in none); its second half, faults we did not create, does not (E2, 0 of 2). With round 5's two changes added (E1R-3, run on the locked sets after round 5's rule had rejected them), level 1 holds in 3 of 3 fields and the interval clears 0 in 2 of 3 (wearables, ICU).
 
-### 0.3 Where we stand (2026-12-22, Stage 1 finished, E1 run)
+**C2 and C3 (2027-01-01, after E4 to E8 and their locked runs):** C2's first half holds: false blame stays within the promise in every (set, K) pair, 19 of 19 on the development sets (E4) and 11 of 11 on the locked sets (E4L). Its second half holds on the locked sets (E8R, side conditions met in all 3 fields) but not on VTaC's true alarms, where the trust wrongly taken is 0.104 against the promise 0.10 (E8). For C3, π is measured on real data: 0.163 on multi-mode TEP, 0.153 on VTaC and at most 0.033 on the development wearables (E7); 0.210 on Luo 2020, 0.134 on VitalDB and 0.000 on the rig (E7L). So T3's ceiling falls below 1 on the plant, in the ICU and on Luo (0.477 to 0.748). Beside T3, VOUCH-3 blames real one-sensor changes no more than the count rule on the development sets (E7 passes) and on Luo, but far more on VitalDB (0.481 against 0.071), so E7L does not pass.
+
+### 0.3 Where we stand (2027-01-01, after E7L; the first rows from 2026-12-22, Stage 1)
 
 | Item | State |
 |---|---|

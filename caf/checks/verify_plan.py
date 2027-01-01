@@ -1160,6 +1160,20 @@ has("17 E7L result", f"| **No pass**: Δ1 {m7l[2]} (Luo {lo7[5]}, VitalDB {vi7[5
 has("E7L in Appendix B", f"| 2026-12-31 | E7L: no pass; number 2 passes ({m7l[5]}), number 1 fails ({m7l[2]}): on VitalDB VOUCH-3 blames {vi7[3]} of the "
     f"real one-channel rhythm onsets against the count rule's {vi7[4]}, on Luo 2020 the two tie; the rig does not count.")
 
+
+# ---- 0.2: C2 and C3 by the runs (2027-01-01), every number from the parsed results above
+has("0.2 C2", f"every (set, K) pair, {m4[1]} of {m4[2]} on the development sets (E4) and {m4l[1]} of {m4l[2]} on the locked sets (E4L). Its second half "
+    f"holds on the locked sets (E8R, side conditions met in all 3 fields) but not on VTaC's true alarms, where the trust wrongly taken is "
+    f"{L8d['vtac'][0]} against the promise 0.10 (E8).")
+cs7 = [h7["multi-mode TEP"][15], h7["VTaC"][15], hlu7[15], hv7[15]]
+has("0.2 C3, pi", f"π is measured on real data: {h7['multi-mode TEP'][12]} on multi-mode TEP, {h7['VTaC'][12]} on VTaC and at most "
+    f"{max((h7[d][12] for d in ('PAMAP2', 'DSADS', 'REALDISP')), key=float)} on the development wearables (E7); {hlu7[12]} on Luo 2020, {hv7[12]} on "
+    f"VitalDB and {hg7[12]} on the rig (E7L). So T3's ceiling falls below 1 on the plant, in the ICU and on Luo ({min(cs7, key=float)} to "
+    f"{max(cs7, key=float)}).")
+check("0.2 C3, the ceilings below 1 are the four named", all(float(x) < 1 for x in cs7) and hg7[15] == "1.000", str(cs7))
+has("0.2 C3, E7 and E7L", f"sets (E7 passes) and on Luo, but far more on VitalDB ({vi7[3]} against {vi7[4]}), so E7L does not pass."
+    if m7[1] == "PASS" and m7l[1] == "no pass" else "0.2 C3: the verdicts of E7 and E7L changed")
+
 # ------------------------------------------------------------------------------------- structure
 secs = {m[1] for m in re.finditer(r"^#{2,3} (\d+(?:\.\d+)?|E\d|Appendix [A-C])[. ]", plan, re.M)}
 contents = re.findall(r"^\| (\d+) \| [A-Z]", plan[:plan.index("## 0. Summary")], re.M)
